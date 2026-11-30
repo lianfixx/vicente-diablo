@@ -2,9 +2,10 @@
 """Verificación local del repositorio Vicente Diablo. Sin red y sin dependencias.
 
 Uso: python3 pruebas/verificar.py
-Comprueba: (1) hashes del manifiesto de la copia recuperada, (2) enlaces y recursos
-locales de las páginas HTML de la raíz, (3) que cada entrada del CHANGELOG tenga
-«Agente:», y (4) que no haya patrones de secretos en archivos versionables.
+Comprueba: (1) hashes del manifiesto de la copia recuperada, (2) enlaces, recursos y cabecera
+de las páginas de sitio/, (3) traducciones completas, (4) que cada entrada del CHANGELOG tenga
+«Agente:» y (5) que no haya patrones de secretos en archivos versionables.
+Las pruebas de comportamiento en navegador están en pruebas/navegador.js.
 """
 import hashlib, pathlib, re, sys
 
@@ -33,21 +34,46 @@ def hashes():
 
 
 def enlaces():
+    """Recursos y enlaces internos de sitio/: rutas absolutas resueltas contra sitio/."""
+    sitio = RAIZ / "sitio"
     total = 0
-    for pagina in sorted(RAIZ.glob("*.html")):
+    cabeceras = {}
+    for pagina in sorted(sitio.rglob("*.html")):
         texto = pagina.read_text(encoding="utf-8")
+        rel = pagina.relative_to(RAIZ)
         for ref in re.findall(r'(?:href|src)="([^"]+)"', texto):
             if re.match(r"(https?:|mailto:|tel:|#|data:)", ref):
-                if ref.startswith("http") and "chatgpt.site/images" in ref:
-                    fallos.append(f"{pagina.name}: imagen enlazada al sitio de origen ({ref})")
                 continue
             total += 1
-            if not (RAIZ / ref.split("#")[0].split("?")[0]).is_file():
-                fallos.append(f"{pagina.name}: recurso local inexistente ({ref})")
-        for etiqueta in re.findall(r"<a [^>]*target=\"_blank\"[^>]*>", texto):
+            ruta = ref.split("#")[0].split("?")[0]
+            destino = sitio / ruta.lstrip("/") if ruta.startswith("/") else pagina.parent / ruta
+            if not (destino.is_file() or (destino / "index.html").is_file()):
+                fallos.append(f"{rel}: recurso o página inexistente ({ref})")
+        for etiqueta in re.findall(r'<a [^>]*target="_blank"[^>]*>', texto):
             if "noopener" not in etiqueta:
-                fallos.append(f"{pagina.name}: target=_blank sin rel=noopener ({etiqueta[:70]})")
+                fallos.append(f"{rel}: target=_blank sin rel=noopener ({etiqueta[:70]})")
+        if re.search(r'<script[^>]+src="https?://', texto) and "spotify-player" not in str(rel):
+            fallos.append(f"{rel}: carga scripts de terceros")
+        m = re.search(r'<header class="site-header">.*?</header>', texto, re.S)
+        if m:
+            cabeceras.setdefault(m.group(0), []).append(str(rel))
+    if len(cabeceras) > 1:
+        fallos.append("cabecera distinta entre páginas: " + " | ".join(v[0] for v in cabeceras.values()))
+    for vieja in ("index.html", "contratar.html", "apoyar.html", "epk.html"):
+        if (RAIZ / vieja).exists():
+            fallos.append(f"{vieja}: la reconstrucción simplificada se retiró; no debe volver a la raíz")
     return total
+
+
+def traducciones():
+    """Cada texto de sitio/assets/js/i18n.js trae inglés, neerlandés y francés."""
+    import json
+    fuente = (RAIZ / "sitio/assets/js/i18n.js").read_text(encoding="utf-8")
+    textos = json.loads(re.search(r"textos: (\{.*?\n\}),\n  paginas", fuente, re.S).group(1))
+    for clave, valor in textos.items():
+        if not (isinstance(valor, list) and len(valor) == 3 and all(valor)):
+            fallos.append(f"i18n: traducción incompleta para «{clave[:50]}»")
+    return len(textos)
 
 
 def registro():
@@ -80,7 +106,8 @@ def secretos():
 
 if __name__ == "__main__":
     print(f"manifiesto: {hashes()} archivos comprobados")
-    print(f"enlaces locales: {enlaces()} comprobados")
+    print(f"enlaces del sitio: {enlaces()} comprobados")
+    print(f"traducciones: {traducciones()} textos")
     print(f"registro: {registro()} entradas")
     print(f"secretos: {secretos()} archivos revisados")
     for f in fallos:

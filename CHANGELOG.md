@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-11-30 · Sitio reconstruido desde cero, textos legales y cuestionario
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026, en esta sesión: (1) abrir PR; (2) construir el sitio desde cero; (3) hacer lo razonable con la reconstrucción simplificada; (4) rehacer el cuestionario para Vicente, claro y sin preguntas de más; (5) pedir los datos del responsable en el mismo cuestionario; (6) revisión jurídica completa.
+- Cambios: `sitio/` nuevo, en HTML, CSS y JavaScript sin dependencias. Conserva el diseño, las rutas, los 4 idiomas, las animaciones, el reproductor de Spotify con consentimiento, el globo y el calendario del sitio publicado. La hoja de estilos es la vigente, formateada. La configuración editable está en `config.js`. Formulario de WhatsApp como hoy, ahora con el teléfono. Propinas por enlaces de pago, apagadas mientras falten datos del responsable. Páginas `/pago`, 404, robots, mapa del sitio y cabeceras de seguridad. Textos legales reescritos conforme a la LFPDPPP 2025, la LFPC y el Código Civil de Oaxaca, más aviso simplificado en el formulario. Plantillas de contrato, cotización y rider corregidas; revisión jurídica con fundamento verificado; cuestionario de 29 preguntas en `.md` y `.pdf`. Se retiró la reconstrucción simplificada de la raíz. Se corrigió una falla del sitio vivo (título oculto al cargar en pantallas grandes).
+- Archivos: `sitio/` (nuevo), `documentos/` (nuevo), `pruebas/navegador.js` (nuevo), `pruebas/verificar.py`, `README.md`, `docs/AUDITORIA-2026-11-18.md`, `CHANGELOG.md`; eliminados `index.html`, `contratar.html`, `apoyar.html`, `epk.html`, `legal-privacidad.html`, `legal-terminos.html`, `legal-apoyo.html`.
+- Verificación: comparación píxel a píxel contra el sitio vivo en 7 páginas, en escritorio, modo animado, celular, tema oscuro y 4 idiomas → diferencias menores a 0.3 %, salvo los cambios intencionales; `node pruebas/navegador.js` → aprobado (40 comprobaciones); `python3 pruebas/verificar.py` → aprobado; `python3 ia/verificar.py ci` → aprobado; verificación legal en fuentes oficiales → hecha; revisión por abogado con cédula → no ejecutada; despliegue → no ejecutado (requiere autorización).
+- Pendiente: datos del responsable y enlaces de pago en `config.js`; respuestas de Vicente; alojamiento, dominio y publicación; pendientes jurídicos de `documentos/REVISION-JURIDICA.md` (registro ante Profeco, reglamento LFPDPPP, fiscal).
+
 ## 2026-11-30 · Retira caché de Python subida por error
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: corrección propia en la misma sesión del 30/11/2026.

@@ -148,3 +148,15 @@ y YouTube no se pudieron leer entonces; el sitio publicado ya los tiene.
 5. **Revisión jurídica** de los 8 documentos del prototipo y de los 3 textos publicados.
 6. **Completar las piezas del protocolo** que siguen faltando (2.4): hooks, política y skill del proyecto.
 7. Si Emi lo autoriza, **archivar aquí el proyecto de Claude Design** como propuesta, sin el teléfono no confirmado.
+
+## Actualización 30/11/2026 · decisiones de Emi
+
+1. PR de la rama hacia `main`: autorizado.
+2. Fuente editable: se construye desde cero → `sitio/`.
+3. Reconstrucción simplificada de la raíz: retirada.
+4. Cuestionario para Vicente: rehecho → `documentos/cuestionario-vicente.md` y `.pdf`.
+5. Datos del responsable: se piden en el mismo cuestionario (bloque 7) y se capturan en `config.js`.
+6. Revisión jurídica: `documentos/REVISION-JURIDICA.md`; textos legales del sitio y plantillas reescritos.
+
+Sobre 2.4 (protocolo): las piezas faltantes siguen pendientes; no se pidieron en esta ronda.
+
