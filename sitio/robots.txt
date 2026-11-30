@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /pago
+Disallow: /spotify-player
+
+Sitemap: https://vicente-diablo.emilianomilla.chatgpt.site/sitemap.xml

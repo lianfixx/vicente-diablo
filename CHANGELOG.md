@@ -1,5 +1,37 @@
 # Registro de cambios
 
+## 2026-11-30 · Contrato opcional en las condiciones de contratación
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026: las contrataciones serán «por aparte y sin contrato».
+- Cambios: en `/legal/terminos` la fecha se aparta al aceptar la cotización por escrito y recibir el anticipo; el contrato firmado queda como opcional. La revocación de 5 días hábiles corre desde la aceptación o la firma. Traducciones y revisión jurídica actualizadas.
+- Archivos: `sitio/legal/terminos/index.html`, `sitio/assets/js/i18n.js`, `documentos/REVISION-JURIDICA.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/navegador.js` → aprobado.
+- Pendiente: confirmar con Emi el alcance de «sin contrato».
+
+## 2026-11-30 · Sitio reconstruido desde cero, textos legales y cuestionario
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026, en esta sesión: (1) abrir PR; (2) construir el sitio desde cero; (3) hacer lo razonable con la reconstrucción simplificada; (4) rehacer el cuestionario para Vicente, claro y sin preguntas de más; (5) pedir los datos del responsable en el mismo cuestionario; (6) revisión jurídica completa.
+- Cambios: `sitio/` nuevo, en HTML, CSS y JavaScript sin dependencias. Conserva el diseño, las rutas, los 4 idiomas, las animaciones, el reproductor de Spotify con consentimiento, el globo y el calendario del sitio publicado. La hoja de estilos es la vigente, formateada. La configuración editable está en `config.js`. Formulario de WhatsApp como hoy, ahora con el teléfono. Propinas por enlaces de pago, apagadas mientras falten datos del responsable. Páginas `/pago`, 404, robots, mapa del sitio y cabeceras de seguridad. Textos legales reescritos conforme a la LFPDPPP 2025, la LFPC y el Código Civil de Oaxaca, más aviso simplificado en el formulario. Plantillas de contrato, cotización y rider corregidas; revisión jurídica con fundamento verificado; cuestionario de 29 preguntas en `.md` y `.pdf`. Se retiró la reconstrucción simplificada de la raíz. Se corrigió una falla del sitio vivo (título oculto al cargar en pantallas grandes).
+- Archivos: `sitio/` (nuevo), `documentos/` (nuevo), `pruebas/navegador.js` (nuevo), `pruebas/verificar.py`, `README.md`, `docs/AUDITORIA-2026-11-18.md`, `CHANGELOG.md`; eliminados `index.html`, `contratar.html`, `apoyar.html`, `epk.html`, `legal-privacidad.html`, `legal-terminos.html`, `legal-apoyo.html`.
+- Verificación: comparación píxel a píxel contra el sitio vivo en 7 páginas, en escritorio, modo animado, celular, tema oscuro y 4 idiomas → diferencias menores a 0.3 %, salvo los cambios intencionales; `node pruebas/navegador.js` → aprobado (40 comprobaciones); `python3 pruebas/verificar.py` → aprobado; `python3 ia/verificar.py ci` → aprobado; verificación legal en fuentes oficiales → hecha; revisión por abogado con cédula → no ejecutada; despliegue → no ejecutado (requiere autorización).
+- Pendiente: datos del responsable y enlaces de pago en `config.js`; respuestas de Vicente; alojamiento, dominio y publicación; pendientes jurídicos de `documentos/REVISION-JURIDICA.md` (registro ante Profeco, reglamento LFPDPPP, fiscal).
+
+## 2026-11-30 · Retira caché de Python subida por error
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: corrección propia en la misma sesión del 30/11/2026.
+- Cambios: el commit de integración incluyó `ia/__pycache__/test_verificar.cpython-313.pyc`, generado al correr las pruebas. Solo contiene los datos de ejemplo de esas pruebas, no secretos reales. Se retira, `.gitignore` excluye `__pycache__/` y `*.pyc`, y `pruebas/verificar.py` omite esas carpetas.
+- Archivos: `ia/__pycache__/test_verificar.cpython-313.pyc` (eliminado), `.gitignore`, `pruebas/verificar.py`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `python3 ia/verificar.py ci --base origin/main` → aprobado.
+- Pendiente: ninguno.
+
+## 2026-11-30 · Integración de main y actualización de la auditoría
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026, en esta sesión: «dime qué sigue».
+- Cambios: se integró en esta rama el control automático que claude.ai instaló en `main` el 25/11. El único conflicto fue `CHANGELOG.md`: se conservaron todas las entradas, de la más reciente a la más antigua. La auditoría registra que el control ligero ya existe y qué piezas del protocolo siguen faltando.
+- Archivos: `CHANGELOG.md`, `docs/AUDITORIA-2026-11-18.md` y, por la integración, `ia/verificar.py`, `ia/test_verificar.py`, `ia/REGLAS.md`, `.github/workflows/control-ia.yml`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `python3 -m unittest discover -s ia -p "test_*.py"` → aprobado; `python3 ia/verificar.py ci --base origin/main` sobre el rango de esta rama → aprobado.
+- Pendiente: los de `docs/AUDITORIA-2026-11-18.md`, sección 4.
+
 ## 2026-11-25 · Control automático entre IA (registro y secretos)
 
 - Agente: claude.ai (sesión en la nube desde Claude in Chrome, claude-opus-5-5)
@@ -9,58 +41,22 @@
 - Verificación: `python3 -m unittest discover -s ia -p 'test_*.py'` → aprobado (5); `python3 ia/verificar.py ci` sobre este commit → aprobado.
 - Pendiente: ninguno.
 
-## 2026-11-12 · Inicialización documental del repositorio
+## 2026-11-18 · Auditoría de fondo, copia fiel del sitio publicado y correcciones
+- Agente: Claude Code
+- Solicitud: Emi, 18/11/2026, en sesión de Claude Code: leer todo, auditar de fondo (incluido el trabajo previo en Claude Design), arreglar e indicar lo que sigue.
+- Cambios: (1) se descargó en solo lectura la salida compilada del sitio publicado (7 páginas, scripts, estilos, 9 imágenes y configuración pública) con manifiesto de hashes; es recuperación parcial, no fuente editable. (2) Se corrigieron encabezados e introducciones de las tres transcripciones legales para que coincidan con el sitio; el cuerpo ya coincidía. (3) La portada reconstruida usa las imágenes recuperadas en lugar de enlazarlas al sitio de origen; enlaces externos con `rel="noopener noreferrer"`; `&` escapado en el EPK; el enlace al aviso de privacidad del formulario ya no se dibuja como botón. (4) Se documentó la auditoría: la reconstrucción de la raíz no es fiel al diseño publicado, fe de erratas de la inspección del 12/11, antecedente de Claude Design y piezas del protocolo que faltan. (5) Se añadió una verificación local. (6) Este registro se reordenó de lo más reciente a lo más antiguo, como pide `ia/PROTOCOLO.md`; el texto de las entradas anteriores no cambió.
+- Archivos: `recuperado/2026-11-18/` (nuevo), `docs/AUDITORIA-2026-11-18.md` (nuevo), `pruebas/verificar.py` (nuevo), `index.html`, `contratar.html`, `epk.html`, `legal-privacidad.html`, `legal-terminos.html`, `legal-apoyo.html`, `docs/INSPECCION-PUBLICA.md`, `README.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; comparación visual en navegador de la copia contra el sitio (portada, 1280 px) → idéntica; cotejo frase por frase de los textos legales contra el sitio → cuerpo coincidente tras la corrección; `python3 ia/verificar.py inicio` → no ejecutado (el archivo no existe en este repositorio); revisión jurídica independiente → no ejecutada.
+- Pendiente: obtener la fuente editable de la plataforma de origen; decidir si la reconstrucción simplificada de la raíz se conserva o se retira; instalar las piezas comunes del protocolo; datos del prestador y de Vicente antes de habilitar solicitudes o cobros. Detalle en `docs/AUDITORIA-2026-11-18.md`.
+
+
+## 2026-11-12 · README actualizado
 - Agente: ChatGPT (GPT-6)
-- Solicitud: autorización del propietario para recuperar y documentar los seis proyectos web; creación de repositorios públicos para los proyectos 4, 5 y 6.
-- Cambios: incorporación de reglas de continuidad, preservación de diseño, seguridad y estado honesto de recuperación.
-- Archivos: README.md, AGENTS.md, ia/REGLAS.md, ia/PROTOCOLO.md, CHANGELOG.md.
-- Verificación: escritura inicial en GitHub → confirmada; revisión funcional del sitio → no ejecutada.
-- Pendiente: inventariar fuentes y recursos originales; recuperar o reconstruir implementación con evidencia; añadir pruebas.
-
-
-## 2026-11-12 · Reconstrucción inicial de la portada pública
-- Agente: ChatGPT (GPT-6)
-- Solicitud: recuperar el sitio público de Vicente Diablo y conservar diseño, contenidos y estado operativo observable.
-- Cambios: se añadió una portada estática reconstruida con enlaces de música, historia, redes y contratación; aportaciones permanecen deshabilitadas, sin cobros ni recepción de solicitudes.
-- Archivos: `index.html`.
-- Verificación: escritura en GitHub → confirmada; pruebas de navegador y comparación visual → no ejecutadas.
-- Pendiente: construir rutas de contratación, apoyo, EPK y páginas legales a partir de textos originales completos; recuperar activos originales y validar con el responsable.
-
-
-## 2026-11-12 · Rutas de contratación, apoyo y EPK
-- Agente: ChatGPT (GPT-6)
-- Solicitud: completar la reconstrucción pública del sitio manteniendo los límites de operación observados.
-- Cambios: se añadieron páginas de contratación (prepara un mensaje local a WhatsApp), apoyo (aportes deshabilitados) y EPK (biografía resumida y enlaces a plataformas).
-- Archivos: `contratar.html`, `apoyar.html`, `epk.html`.
-- Verificación: escrituras en GitHub → confirmadas; prueba real de envío/WhatsApp y comparación visual → no ejecutadas.
-- Pendiente: incorporar textos legales originales íntegros, confirmar biografía con artista/equipo, validar formularios y revisar rutas antes de despliegue.
-
-
-## 2026-11-12 · Corrección de enlaces legales
-- Agente: ChatGPT (GPT-6)
-- Solicitud: completar la navegación reconstruida sin presentar documentos legales incompletos como definitivos.
-- Cambios: el footer enlaza directamente a las páginas legales vigentes del sitio de origen.
-- Archivos: `index.html`.
-- Verificación: actualización en GitHub → confirmada; navegación automatizada → no ejecutada.
-- Pendiente: recuperar versiones legales completas y alojarlas localmente solo después de validarlas.
-
-
-## 2026-11-12 · Documentación de inspección pública
-- Agente: ChatGPT (GPT-6)
-- Solicitud: recuperación completa y documentada de los seis proyectos web.
-- Cambios: Inspección de portada, contratación, apoyo, EPK, música, redes, activos y estado deshabilitado de pagos.
-- Archivos: `docs/INSPECCION-PUBLICA.md`.
-- Verificación: archivo escrito y releído por GitHub → confirmado; auditoría visual independiente → no ejecutada.
-- Pendiente: resolver las fuentes originales, assets y pruebas indicadas en el informe.
-
-
-## 2026-11-12 · Protección de archivos privados
-- Agente: ChatGPT (GPT-6)
-- Solicitud: recuperación y documentación segura de los proyectos.
-- Cambios: se añadió `.gitignore` para excluir entornos, claves, certificados, bases de datos y artefactos privados; `.env.example` contiene solo nombres o comentarios y valores de sustitución ficticios.
-- Archivos: `.gitignore`, `.env.example`.
-- Verificación: archivos escritos en GitHub → confirmados; escaneo automático de secretos → no ejecutado.
-- Pendiente: ejecutar escáner de secretos y configurar variables protegidas si se incorporan integraciones reales.
+- Solicitud: recuperar y documentar los seis sitios web.
+- Cambios: el README enumera los archivos implementados y distingue reconstrucción de fuente original, integraciones desactivadas y pendientes.
+- Archivos: `README.md`.
+- Verificación: actualización en GitHub → confirmada; ejecución de build y comparación visual → no ejecutadas.
+- Pendiente: validar en navegador y completar recuperación de activos originales.
 
 
 ## 2026-11-12 · Documentos legales públicos y navegación local
@@ -72,10 +68,55 @@
 - Pendiente: confirmar identidad/domicilio/contacto del prestador antes de habilitar solicitudes o cobros; mantener pagos deshabilitados.
 
 
-## 2026-11-12 · README actualizado
+## 2026-11-12 · Protección de archivos privados
 - Agente: ChatGPT (GPT-6)
-- Solicitud: recuperar y documentar los seis sitios web.
-- Cambios: el README enumera los archivos implementados y distingue reconstrucción de fuente original, integraciones desactivadas y pendientes.
-- Archivos: `README.md`.
-- Verificación: actualización en GitHub → confirmada; ejecución de build y comparación visual → no ejecutadas.
-- Pendiente: validar en navegador y completar recuperación de activos originales.
+- Solicitud: recuperación y documentación segura de los proyectos.
+- Cambios: se añadió `.gitignore` para excluir entornos, claves, certificados, bases de datos y artefactos privados; `.env.example` contiene solo nombres o comentarios y valores de sustitución ficticios.
+- Archivos: `.gitignore`, `.env.example`.
+- Verificación: archivos escritos en GitHub → confirmados; escaneo automático de secretos → no ejecutado.
+- Pendiente: ejecutar escáner de secretos y configurar variables protegidas si se incorporan integraciones reales.
+
+
+## 2026-11-12 · Documentación de inspección pública
+- Agente: ChatGPT (GPT-6)
+- Solicitud: recuperación completa y documentada de los seis proyectos web.
+- Cambios: Inspección de portada, contratación, apoyo, EPK, música, redes, activos y estado deshabilitado de pagos.
+- Archivos: `docs/INSPECCION-PUBLICA.md`.
+- Verificación: archivo escrito y releído por GitHub → confirmado; auditoría visual independiente → no ejecutada.
+- Pendiente: resolver las fuentes originales, assets y pruebas indicadas en el informe.
+
+
+## 2026-11-12 · Corrección de enlaces legales
+- Agente: ChatGPT (GPT-6)
+- Solicitud: completar la navegación reconstruida sin presentar documentos legales incompletos como definitivos.
+- Cambios: el footer enlaza directamente a las páginas legales vigentes del sitio de origen.
+- Archivos: `index.html`.
+- Verificación: actualización en GitHub → confirmada; navegación automatizada → no ejecutada.
+- Pendiente: recuperar versiones legales completas y alojarlas localmente solo después de validarlas.
+
+
+## 2026-11-12 · Rutas de contratación, apoyo y EPK
+- Agente: ChatGPT (GPT-6)
+- Solicitud: completar la reconstrucción pública del sitio manteniendo los límites de operación observados.
+- Cambios: se añadieron páginas de contratación (prepara un mensaje local a WhatsApp), apoyo (aportes deshabilitados) y EPK (biografía resumida y enlaces a plataformas).
+- Archivos: `contratar.html`, `apoyar.html`, `epk.html`.
+- Verificación: escrituras en GitHub → confirmadas; prueba real de envío/WhatsApp y comparación visual → no ejecutadas.
+- Pendiente: incorporar textos legales originales íntegros, confirmar biografía con artista/equipo, validar formularios y revisar rutas antes de despliegue.
+
+
+## 2026-11-12 · Reconstrucción inicial de la portada pública
+- Agente: ChatGPT (GPT-6)
+- Solicitud: recuperar el sitio público de Vicente Diablo y conservar diseño, contenidos y estado operativo observable.
+- Cambios: se añadió una portada estática reconstruida con enlaces de música, historia, redes y contratación; aportaciones permanecen deshabilitadas, sin cobros ni recepción de solicitudes.
+- Archivos: `index.html`.
+- Verificación: escritura en GitHub → confirmada; pruebas de navegador y comparación visual → no ejecutadas.
+- Pendiente: construir rutas de contratación, apoyo, EPK y páginas legales a partir de textos originales completos; recuperar activos originales y validar con el responsable.
+
+
+## 2026-11-12 · Inicialización documental del repositorio
+- Agente: ChatGPT (GPT-6)
+- Solicitud: autorización del propietario para recuperar y documentar los seis proyectos web; creación de repositorios públicos para los proyectos 4, 5 y 6.
+- Cambios: incorporación de reglas de continuidad, preservación de diseño, seguridad y estado honesto de recuperación.
+- Archivos: README.md, AGENTS.md, ia/REGLAS.md, ia/PROTOCOLO.md, CHANGELOG.md.
+- Verificación: escritura inicial en GitHub → confirmada; revisión funcional del sitio → no ejecutada.
+- Pendiente: inventariar fuentes y recursos originales; recuperar o reconstruir implementación con evidencia; añadir pruebas.
