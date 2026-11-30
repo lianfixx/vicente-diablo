@@ -22,7 +22,7 @@ Preservar la versión aprobada, identidad, recursos, secciones y comportamiento.
 
 1. Enviar a Vicente `documentos/cuestionario-vicente.pdf` y capturar sus respuestas en `config.js` y en las plantillas, sin subir datos privados al repositorio.
 2. Llenar el responsable y los enlaces de pago en `config.js`.
-3. Elegir alojamiento y dominio y publicar `sitio/`, con autorización de Emi.
+3. Agregar el secreto `CLOUDFLARE_API_TOKEN` en GitHub para que se publique solo; después, elegir dominio.
 4. Resolver los pendientes jurídicos de `documentos/REVISION-JURIDICA.md`, sección 3.
 
 ## Qué contiene este repositorio
@@ -55,13 +55,15 @@ node pruebas/navegador.js                    # con el sitio servido en el puerto
 
 ## Publicar
 
-`sitio/` se publica tal cual en cualquier alojamiento estático. Cloudflare Pages lee `sitio/_headers` y sirve `404.html`; ahí, el directorio de salida es `sitio` y no hay comando de compilación. Antes de publicar:
+El sitio se publica en **Cloudflare Pages**, proyecto `vicente-diablo` (https://vicente-diablo.pages.dev), autorizado por Emi el 30/11/2026. GitHub lo publica solo en cada cambio a `main` que toque `sitio/` (`.github/workflows/publicar-cloudflare.yml`), o a mano desde Actions → «Publicar en Cloudflare Pages» → Run workflow. Antes de publicar corre `pruebas/verificar.py`.
+
+Requisito único: el secreto `CLOUDFLARE_API_TOKEN` en GitHub (Settings → Secrets and variables → Actions), con el permiso «Cloudflare Pages: Edit». Sin él, el flujo avisa y no publica.
+
+Antes de anunciar el sitio:
 
 1. Llenar `responsable.operador` y, si habrá propinas, `pagos` en `config.js`. Sin esos datos, los avisos legales dicen «pendiente de publicar» y las propinas quedan apagadas.
-2. En cada enlace de pago (Stripe Payment Links), configurar la redirección a `https://<dominio>/pago?estado=gracias`.
-3. Si el dominio cambia, reemplazar `https://vicente-diablo.emilianomilla.chatgpt.site` en `sitio/**/*.html`, `robots.txt` y `sitemap.xml`.
-
-Desde este repositorio no se ha desplegado nada.
+2. En cada enlace de pago de Stripe, redirigir a `https://vicente-diablo.pages.dev/pago?estado=gracias` (o al dominio definitivo).
+3. Si el dominio cambia, reemplazar `https://vicente-diablo.emilianomilla.chatgpt.site` en `sitio/**/*.html`, `robots.txt` y `sitemap.xml`. Mientras el sitio anterior siga en línea, las etiquetas canónicas apuntan a él.
 
 ## Diferencias con el sitio publicado
 

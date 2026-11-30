@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-11-30 · Publicación automática en Cloudflare Pages
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026: «Hazlo tú, tienes mi autorización» (fusionar el PR #1) y «Por ahora sí, Cloudflare» (publicar).
+- Cambios: PR #1 fusionado en `main`. Se creó el proyecto `vicente-diablo` en Cloudflare Pages (cuenta de Emi). La subida directa desde la sesión en la nube no es posible: el proxy de la sesión sustituye la credencial temporal que exige la subida de archivos de Pages. Las dos publicaciones de prueba que fallaron se borraron. Se añadió el flujo `.github/workflows/publicar-cloudflare.yml`, que verifica y publica `sitio/` en cada cambio a `main` usando el secreto `CLOUDFLARE_API_TOKEN`. README actualizado.
+- Archivos: `.github/workflows/publicar-cloudflare.yml` (nuevo), `README.md`, `CHANGELOG.md`.
+- Verificación: proyecto creado → confirmado por la API de Cloudflare; YAML válido; publicación de producción → bloqueada hasta que exista el secreto en GitHub.
+- Pendiente: Emi agrega el secreto `CLOUDFLARE_API_TOKEN` en GitHub; luego se lanza el flujo y se verifica https://vicente-diablo.pages.dev.
+
 ## 2026-11-30 · Contrato opcional en las condiciones de contratación
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026: las contrataciones serán «por aparte y sin contrato».

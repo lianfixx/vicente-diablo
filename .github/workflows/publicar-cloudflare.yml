@@ -1,0 +1,48 @@
+name: Publicar en Cloudflare Pages
+
+# Publica sitio/ en el proyecto «vicente-diablo» de Cloudflare Pages en cada cambio a main
+# que toque sitio/, o a mano desde la pestaña Actions. Autorizado por Emi el 30/11/2026.
+# Requiere el secreto CLOUDFLARE_API_TOKEN (permiso «Cloudflare Pages: Edit»). Sin él, avisa y no publica.
+on:
+  push:
+    branches: [main]
+    paths: ["sitio/**", ".github/workflows/publicar-cloudflare.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 8a60beba05af7c779437b39ea5b68911
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Comprobar la llave
+        id: llave
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Falta el secreto CLOUDFLARE_API_TOKEN; no se publicó. Ver README, sección Publicar."
+            echo "lista=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "lista=si" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verificar el sitio
+        if: steps.llave.outputs.lista == 'si'
+        run: python3 pruebas/verificar.py
+      - name: Publicar sitio/
+        if: steps.llave.outputs.lista == 'si'
+        run: >
+          npx --yes wrangler@4.20.0 pages deploy sitio
+          --project-name vicente-diablo --branch main
+          --commit-hash "$GITHUB_SHA" --commit-message "main ${GITHUB_SHA::7}" --commit-dirty=true
