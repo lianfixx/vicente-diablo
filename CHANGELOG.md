@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-11-30 · Contrato opcional en las condiciones de contratación
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026: las contrataciones serán «por aparte y sin contrato».
+- Cambios: en `/legal/terminos` la fecha se aparta al aceptar la cotización por escrito y recibir el anticipo; el contrato firmado queda como opcional. La revocación de 5 días hábiles corre desde la aceptación o la firma. Traducciones y revisión jurídica actualizadas.
+- Archivos: `sitio/legal/terminos/index.html`, `sitio/assets/js/i18n.js`, `documentos/REVISION-JURIDICA.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/navegador.js` → aprobado.
+- Pendiente: confirmar con Emi el alcance de «sin contrato».
+
 ## 2026-11-30 · Sitio reconstruido desde cero, textos legales y cuestionario
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026, en esta sesión: (1) abrir PR; (2) construir el sitio desde cero; (3) hacer lo razonable con la reconstrucción simplificada; (4) rehacer el cuestionario para Vicente, claro y sin preguntas de más; (5) pedir los datos del responsable en el mismo cuestionario; (6) revisión jurídica completa.

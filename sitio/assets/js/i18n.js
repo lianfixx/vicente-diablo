@@ -946,11 +946,6 @@ window.VD_I18N = {
     "Deze verklaring legt uit welke persoonsgegevens worden verwerkt wanneer je de website van Vicente Diablo bezoekt, een boekingsaanvraag opstelt of een fooi geeft, waarvoor ze worden gebruikt en hoe je je rechten uitoefent.",
     "Cet avis explique quelles données personnelles sont traitées lorsque vous visitez le site de Vicente Diablo, préparez une demande de prestation ou laissez un pourboire, à quoi elles servent et comment exercer vos droits."
   ],
-  "Estas condiciones explican cómo se solicita y contrata una presentación de Vicente Diablo. La cotización aceptada y el contrato firmado de cada evento las completan.": [
-    "These terms explain how to request and book a performance by Vicente Diablo. The accepted quote and the signed contract for each event complete them.",
-    "Deze voorwaarden leggen uit hoe je een optreden van Vicente Diablo aanvraagt en boekt. De geaccepteerde offerte en het ondertekende contract van elk evenement vullen ze aan.",
-    "Ces conditions expliquent comment demander et réserver une prestation de Vicente Diablo. Le devis accepté et le contrat signé de chaque événement les complètent."
-  ],
   "Versión del 30 de noviembre de 2026": [
     "Version of 30 November 2026",
     "Versie van 30 november 2026",
@@ -1010,6 +1005,11 @@ window.VD_I18N = {
     "Check dates",
     "Data bekijken",
     "Consulter les dates"
+  ],
+  "Estas condiciones explican cómo se solicita y contrata una presentación de Vicente Diablo. La cotización aceptada de cada evento y, si se firma, su contrato las completan.": [
+    "These terms explain how to request and book a performance by Vicente Diablo. The accepted quote for each event and, if one is signed, its contract complete them.",
+    "Deze voorwaarden leggen uit hoe je een optreden van Vicente Diablo aanvraagt en boekt. De geaccepteerde offerte van elk evenement en, als er een wordt ondertekend, het contract vullen ze aan.",
+    "Ces conditions expliquent comment demander et réserver une prestation de Vicente Diablo. Le devis accepté de chaque événement et, s’il est signé, son contrat les complètent."
   ]
 },
   paginas: {
