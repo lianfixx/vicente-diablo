@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-11-30 · Sitio publicado en Cloudflare Pages
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026: «Hazlo tú, tienes mi autorización de todo» (fusionar el PR #2, crear la llave y publicar).
+- Cambios: PR #2 fusionado. Publicación de producción de `sitio/` desde `main` (`65c331b`) en https://vicente-diablo.pages.dev, hecha con `wrangler` en la computadora en la nube de Emi; `wrangler` se autorizó con la sesión de Cloudflare del navegador. Se intentó crear la llave para GitHub con la sesión del panel: Cloudflare respondió 403 (protección contra automatización) y no se insistió. No se creó ninguna llave nueva; los scripts temporales se borraron del box.
+- Archivos: `README.md`, `CHANGELOG.md`.
+- Verificación: las 8 páginas responden 200, con 308 a la ruta con barra final y 404 propio; cabeceras de seguridad presentes; `node pruebas/navegador.js` contra producción → aprobado; comparación visual de producción contra el sitio original → 0.00 a 0.02 % de diferencia.
+- Pendiente: crear a mano la llave «Cloudflare Pages: Edit» y guardarla como secreto `CLOUDFLARE_API_TOKEN` en GitHub para publicar solo; correo del responsable; domicilio completo; enlaces de Stripe; dominio definitivo.
+
 ## 2026-11-30 · Responsable del sitio: Vicente García Torres
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026: responsable Vicente García Torres, domicilio «el de su contrato», correo pendiente.

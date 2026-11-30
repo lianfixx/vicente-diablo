@@ -22,7 +22,7 @@ Preservar la versión aprobada, identidad, recursos, secciones y comportamiento.
 
 1. Enviar a Vicente `documentos/cuestionario-vicente.pdf` y capturar sus respuestas en `config.js` y en las plantillas, sin subir datos privados al repositorio.
 2. Llenar el responsable y los enlaces de pago en `config.js`.
-3. Agregar el secreto `CLOUDFLARE_API_TOKEN` en GitHub para que se publique solo; después, elegir dominio.
+3. Agregar el secreto `CLOUDFLARE_API_TOKEN` en GitHub para que se publique solo; después, elegir dominio. *(Sitio ya publicado en https://vicente-diablo.pages.dev.)*
 4. Resolver los pendientes jurídicos de `documentos/REVISION-JURIDICA.md`, sección 3.
 
 ## Qué contiene este repositorio
@@ -58,6 +58,12 @@ node pruebas/navegador.js                    # con el sitio servido en el puerto
 El sitio se publica en **Cloudflare Pages**, proyecto `vicente-diablo` (https://vicente-diablo.pages.dev), autorizado por Emi el 30/11/2026. GitHub lo publica solo en cada cambio a `main` que toque `sitio/` (`.github/workflows/publicar-cloudflare.yml`), o a mano desde Actions → «Publicar en Cloudflare Pages» → Run workflow. Antes de publicar corre `pruebas/verificar.py`.
 
 Requisito único: el secreto `CLOUDFLARE_API_TOKEN` en GitHub (Settings → Secrets and variables → Actions), con el permiso «Cloudflare Pages: Edit». Sin él, el flujo avisa y no publica.
+
+**Estado al 30/11/2026:** publicado en producción desde `main` (`65c331b`) con `wrangler` desde la computadora en la nube de Emi (Simular Box «main», sesión de Cloudflare autorizada por OAuth). El secreto de GitHub aún no existe: Cloudflare bloquea la creación automática de llaves desde scripts, así que hay que crearla a mano. Mientras tanto, cada publicación se hace desde el box:
+
+```
+cd /workspace/vicente-diablo && git pull && /workspace/cf/node_modules/.bin/wrangler pages deploy sitio --project-name vicente-diablo --branch main
+```
 
 Antes de anunciar el sitio:
 
