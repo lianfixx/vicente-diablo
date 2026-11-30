@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-11-30 · Responsable del sitio: Vicente García Torres
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026: responsable Vicente García Torres, domicilio «el de su contrato», correo pendiente.
+- Cambios: `config.js` → operador Vicente García Torres; domicilio «Puerto Escondido, Oaxaca (domicilio completo en el contrato de cada evento)», que es lo único que consta en la plantilla de contrato; correo vacío. Mientras falte el correo, los avisos lo muestran como pendiente y las propinas siguen apagadas.
+- Archivos: `sitio/assets/js/config.js`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/navegador.js` → aprobado.
+- Pendiente: domicilio completo (pregunta 28 del cuestionario) y correo.
+
 ## 2026-11-30 · Publicación automática en Cloudflare Pages
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026: «Hazlo tú, tienes mi autorización» (fusionar el PR #1) y «Por ahora sí, Cloudflare» (publicar).

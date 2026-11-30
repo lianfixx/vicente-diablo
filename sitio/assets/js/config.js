@@ -16,7 +16,7 @@ window.VD_CONFIG = {
    * «artista»: quien presta las presentaciones. Pueden ser la misma persona.
    */
   responsable: {
-    operador: { nombre: "", domicilio: "", correo: "", telefono: "" },
+    operador: { nombre: "Vicente García Torres", domicilio: "Puerto Escondido, Oaxaca (domicilio completo en el contrato de cada evento)", correo: "", telefono: "" },
     artista: { nombre: "Vicente García Torres", nombreArtistico: "Vicente Diablo" },
   },
 
