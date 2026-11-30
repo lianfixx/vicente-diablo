@@ -68,7 +68,7 @@ def secretos():
     )
     total = 0
     for f in RAIZ.rglob("*"):
-        if not f.is_file() or ".git" in f.relative_to(RAIZ).parts:
+        if not f.is_file() or {".git", "__pycache__"} & set(f.relative_to(RAIZ).parts):
             continue
         if f.suffix.lower() in {".webp", ".png", ".jpg", ".ico"}:
             continue

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-11-30 · Retira caché de Python subida por error
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: corrección propia en la misma sesión del 30/11/2026.
+- Cambios: el commit de integración incluyó `ia/__pycache__/test_verificar.cpython-313.pyc`, generado al correr las pruebas. Solo contiene los datos de ejemplo de esas pruebas, no secretos reales. Se retira, `.gitignore` excluye `__pycache__/` y `*.pyc`, y `pruebas/verificar.py` omite esas carpetas.
+- Archivos: `ia/__pycache__/test_verificar.cpython-313.pyc` (eliminado), `.gitignore`, `pruebas/verificar.py`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `python3 ia/verificar.py ci --base origin/main` → aprobado.
+- Pendiente: ninguno.
+
 ## 2026-11-30 · Integración de main y actualización de la auditoría
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026, en esta sesión: «dime qué sigue».
