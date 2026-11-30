@@ -62,6 +62,13 @@ commits anteriores no llevan `IA-Actor:`. No se inventaron estas piezas: deben c
 repositorio que las mantiene, con una política propia de este proyecto aprobada por Emi.
 Mientras tanto existe `pruebas/verificar.py` (hashes, enlaces locales, registro y secretos).
 
+**Actualización 30/11/2026.** El 25/11 claude.ai instaló en `main` el control ligero común:
+`ia/verificar.py` (`inicio` y `ci`), `ia/test_verificar.py` y el workflow `control-ia.yml`, que en
+cada push revisa el registro con «Agente:» y que lo agregado no traiga secretos. Siguen faltando
+los hooks de git y de Claude Code (`ia/guard.py`, `ia/instalar.sh`, `.claude/settings.json`), la
+política (`ia/politica.json`), las plantillas y una skill del proyecto. `pruebas/verificar.py`
+se queda: cubre lo que el control común no revisa (hashes de la copia y enlaces locales).
+
 ### 2.5 Datos y seguridad
 - Sin secretos en el repositorio ni en la copia recuperada (búsqueda de claves de Stripe, tokens y llaves).
 - El número de WhatsApp de contacto del equipo aparece en `contratar.html` y en la copia; ya es
@@ -139,5 +146,5 @@ y YouTube no se pudieron leer entonces; el sitio publicado ya los tiene.
 4. **Datos del prestador** (identidad, domicilio, contacto, RFC) antes de habilitar solicitudes o
    cobros. Hasta entonces todo sigue deshabilitado.
 5. **Revisión jurídica** de los 8 documentos del prototipo y de los 3 textos publicados.
-6. **Instalar las piezas comunes del protocolo** (2.4) con una política para este proyecto.
+6. **Completar las piezas del protocolo** que siguen faltando (2.4): hooks, política y skill del proyecto.
 7. Si Emi lo autoriza, **archivar aquí el proyecto de Claude Design** como propuesta, sin el teléfono no confirmado.

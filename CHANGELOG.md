@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 2026-11-30 · Integración de main y actualización de la auditoría
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 30/11/2026, en esta sesión: «dime qué sigue».
+- Cambios: se integró en esta rama el control automático que claude.ai instaló en `main` el 25/11. El único conflicto fue `CHANGELOG.md`: se conservaron todas las entradas, de la más reciente a la más antigua. La auditoría registra que el control ligero ya existe y qué piezas del protocolo siguen faltando.
+- Archivos: `CHANGELOG.md`, `docs/AUDITORIA-2026-11-18.md` y, por la integración, `ia/verificar.py`, `ia/test_verificar.py`, `ia/REGLAS.md`, `.github/workflows/control-ia.yml`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `python3 -m unittest discover -s ia -p "test_*.py"` → aprobado; `python3 ia/verificar.py ci --base origin/main` sobre el rango de esta rama → aprobado.
+- Pendiente: los de `docs/AUDITORIA-2026-11-18.md`, sección 4.
+
+## 2026-11-25 · Control automático entre IA (registro y secretos)
+
+- Agente: claude.ai (sesión en la nube desde Claude in Chrome, claude-opus-5-5)
+- Solicitud: Emi, 25/11/2026, en chat: instalar los frenos del protocolo común donde faltan («sí»), a partir de la auditoría del Guardián de la Matriz (`lianfixx/MATRIZ`, `docs/GUARDIAN.md`).
+- Cambios: control ligero del protocolo común, el mismo que usan X, TikTok, LinkedIn, Instagram y REDES. `ia/verificar.py` (`inicio` y `ci`) y el workflow `control-ia.yml`: en cada push, registro con «Agente:» y revisión de lo agregado (llaves, contraseñas, CURP, tarjetas, archivos de credenciales). No instala hooks ni cambia las reglas propias de este repositorio.
+- Archivos: `ia/verificar.py`, `ia/test_verificar.py`, `.github/workflows/control-ia.yml`, `ia/REGLAS.md` (sección «Qué se aplica solo»), `CHANGELOG.md`.
+- Verificación: `python3 -m unittest discover -s ia -p 'test_*.py'` → aprobado (5); `python3 ia/verificar.py ci` sobre este commit → aprobado.
+- Pendiente: ninguno.
+
 ## 2026-11-18 · Auditoría de fondo, copia fiel del sitio publicado y correcciones
 - Agente: Claude Code
 - Solicitud: Emi, 18/11/2026, en sesión de Claude Code: leer todo, auditar de fondo (incluido el trabajo previo en Claude Design), arreglar e indicar lo que sigue.
