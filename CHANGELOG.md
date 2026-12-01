@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-12-01 · Vista previa del sitio nuevo en Cloudflare
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 01/12/2026: «acepto» (publicar la vista previa).
+- Cambios: publicada la rama en la vista previa de Cloudflare Pages (https://nuevo.vicente-diablo.pages.dev) con sus funciones, desde la computadora en la nube con `wrangler`. Secretos de prueba (llave del entorno de prueba de Stripe y firma del webhook) guardados solo en el entorno de vista previa de Cloudflare. Webhook de prueba registrado en Stripe para esa dirección. Producción sin cambios.
+- Archivos: `CHANGELOG.md`, `README.md`.
+- Verificación: `VD_BASE=https://nuevo.vicente-diablo.pages.dev VD_CON_STRIPE=1 node pruebas/navegador.js` → aprobado; reserva de prueba pagada en la vista previa → webhook entregado y factura del saldo emitida ($9,000 MXN con $1,241.38 de IVA, vence 7 días antes); cabeceras de seguridad presentes.
+- Pendiente: precios reales, alta de Vicente en Stripe real, llaves reales en producción, autorización para publicar en producción.
+
 ## 2026-12-01 · Sitio nuevo desde cero con reservas, propinas, Stripe Connect, Tax e Invoicing
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 01/12/2026: integrar Stripe (Payments, Connect, Invoicing, Tax) «de manera perfecta» y rehacer el sitio desde cero, minimalista, con 4 secciones (donar, conócelo, música y redes, contrataciones). Decisiones de Emi: Connect con comisión; reserva con pago inmediato (50 % al reservar y factura por el saldo); estilo entre blanco tipográfico y claro cálido, profesional; 4 idiomas; política de cancelación actual; paquetes por región; precios de prueba hasta que Vicente conteste.

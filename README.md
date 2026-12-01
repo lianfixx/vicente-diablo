@@ -53,6 +53,13 @@ python3 pruebas/verificar.py                 # enlaces, traducciones, registro, 
 node pruebas/navegador.js                    # con el sitio servido en el puerto 8930
 ```
 
+## Sitio nuevo (diciembre de 2026)
+
+- Vista previa con cobros de prueba: https://nuevo.vicente-diablo.pages.dev (rama `nuevo` de Cloudflare Pages).
+- `sitio/`: páginas estáticas; `functions/`: cobros (Stripe Checkout, Connect con cobros directos, Tax, Invoicing). Paquetes, precios y comisiones: `functions/_catalogo.js`. Contacto, canciones y redes: `sitio/assets/js/datos.js`. Textos en 4 idiomas: `sitio/assets/js/textos.js`; después de editarlos, `python3 herramientas/generar.py`.
+- Variables en Cloudflare: `STRIPE_SECRET_KEY` (llave restringida), `STRIPE_WEBHOOK_SECRET`, `STRIPE_CUENTA_VICENTE` (cuenta conectada; sin ella cobra en la plataforma, solo para pruebas). Nunca en el repositorio.
+- En local: `.dev.vars` (ignorado) y `wrangler pages dev sitio --port 8788`; `stripe listen --forward-to` y `--forward-connect-to` hacia `/api/webhook`.
+
 ## Publicar
 
 El sitio se publica en **Cloudflare Pages**, proyecto `vicente-diablo` (https://vicente-diablo.pages.dev), autorizado por Emi el 30/11/2026. GitHub lo publica solo en cada cambio a `main` que toque `sitio/` (`.github/workflows/publicar-cloudflare.yml`), o a mano desde Actions → «Publicar en Cloudflare Pages» → Run workflow. Antes de publicar corre `pruebas/verificar.py`.
