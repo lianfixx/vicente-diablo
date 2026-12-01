@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 2026-12-01 · Sitio nuevo desde cero con reservas, propinas, Stripe Connect, Tax e Invoicing
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 01/12/2026: integrar Stripe (Payments, Connect, Invoicing, Tax) «de manera perfecta» y rehacer el sitio desde cero, minimalista, con 4 secciones (donar, conócelo, música y redes, contrataciones). Decisiones de Emi: Connect con comisión; reserva con pago inmediato (50 % al reservar y factura por el saldo); estilo entre blanco tipográfico y claro cálido, profesional; 4 idiomas; política de cancelación actual; paquetes por región; precios de prueba hasta que Vicente conteste.
+- Cambios: sitio nuevo en `sitio/` (portada, Contratar con paquetes por región, calendario y resumen; Música y redes; Conócelo; Donar; preguntas; legales, gracias, 404) en es, en, nl y fr, con tipografías e iconos alojados en el sitio y sin llamadas a terceros al cargar. Servidor de cobros en `functions/` (Cloudflare Pages Functions): catálogo y disponibilidad desde Stripe, reserva con Checkout (cobro directo en la cuenta conectada de Vicente, comisión 15 %, IVA con Stripe Tax), propina (comisión 5 %, sin impuesto), webhook firmado que confirma la fecha y emite la factura del saldo con Stripe Invoicing. Recomendación de Connect: cobros directos con Vicente como vendedor, panel completo, comisiones y saldos negativos a cargo de Stripe. Textos legales reescritos para el flujo nuevo. Herramienta `herramientas/generar.py`. Pruebas actualizadas. El sitio anterior queda en el historial y en `recuperado/`.
+- Archivos: `sitio/` (reemplazado), `functions/` (nuevo), `herramientas/generar.py` (nuevo), `pruebas/verificar.py`, `pruebas/navegador.js`, `.gitignore`, `CHANGELOG.md`.
+- Verificación: entorno de prueba de Stripe → reserva pagada con tarjeta 4242, webhook 200, factura del saldo emitida y enviada ($4,750 MXN, vence 7 días antes), fecha bloqueada, doble reserva rechazada; IVA 16 % calculado con registro de prueba; `node pruebas/navegador.js` (con Stripe de prueba) → aprobado; `python3 pruebas/verificar.py` → aprobado; alta de la cuenta conectada de prueba → bloqueada por CAPTCHA de Stripe (la hace una persona).
+- Pendiente: precios reales; alta de Vicente en Stripe (real); llaves reales restringidas y webhook de Connect en producción; registro de IVA en la cuenta de Vicente; correo de contacto; tratamiento fiscal de propinas con contador; publicar en producción con autorización.
+
 ## 2026-11-30 · Sitio publicado en Cloudflare Pages
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026: «Hazlo tú, tienes mi autorización de todo» (fusionar el PR #2, crear la llave y publicar).

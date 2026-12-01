@@ -54,9 +54,9 @@ def enlaces():
                 fallos.append(f"{rel}: target=_blank sin rel=noopener ({etiqueta[:70]})")
         if re.search(r'<script[^>]+src="https?://', texto) and "spotify-player" not in str(rel):
             fallos.append(f"{rel}: carga scripts de terceros")
-        m = re.search(r'<header class="site-header">.*?</header>', texto, re.S)
+        m = re.search(r'<header class="cabecera">.*?</header>', texto, re.S)
         if m:
-            cabeceras.setdefault(m.group(0), []).append(str(rel))
+            cabeceras.setdefault(m.group(0).replace('href="/#', 'href="#'), []).append(str(rel))
     if len(cabeceras) > 1:
         fallos.append("cabecera distinta entre páginas: " + " | ".join(v[0] for v in cabeceras.values()))
     for vieja in ("index.html", "contratar.html", "apoyar.html", "epk.html"):
@@ -66,14 +66,28 @@ def enlaces():
 
 
 def traducciones():
-    """Cada texto de sitio/assets/js/i18n.js trae inglés, neerlandés y francés."""
-    import json
-    fuente = (RAIZ / "sitio/assets/js/i18n.js").read_text(encoding="utf-8")
-    textos = json.loads(re.search(r"textos: (\{.*?\n\}),\n  paginas", fuente, re.S).group(1))
-    for clave, valor in textos.items():
-        if not (isinstance(valor, list) and len(valor) == 3 and all(valor)):
-            fallos.append(f"i18n: traducción incompleta para «{clave[:50]}»")
-    return len(textos)
+    """Cada clave de sitio/assets/js/textos.js existe y no está vacía en es, en, nl y fr,
+    y cada data-t del HTML tiene su clave."""
+    fuente = (RAIZ / "sitio/assets/js/textos.js").read_text(encoding="utf-8")
+    bloques = dict(re.findall(r"\n  (es|en|nl|fr): \{(.*?)\n  \},", fuente, re.S))
+    claves = {}
+    for lengua in ("es", "en", "nl", "fr"):
+        pares = re.findall(r'"([^"]+)":\s*"((?:[^"\\]|\\.)*)"', bloques.get(lengua, ""))
+        claves[lengua] = {k: v for k, v in pares}
+        if not pares:
+            fallos.append(f"textos: falta el bloque «{lengua}»")
+    base = set(claves["es"])
+    for lengua in ("en", "nl", "fr"):
+        for k in sorted(base - set(claves[lengua])):
+            fallos.append(f"textos: falta «{k}» en {lengua}")
+        for k, v in claves[lengua].items():
+            if not v.strip():
+                fallos.append(f"textos: «{k}» vacío en {lengua}")
+    for pagina in (RAIZ / "sitio").rglob("*.html"):
+        for k in re.findall(r'data-t(?:-aria|-alt|-ph)?="([^"]+)"', pagina.read_text(encoding="utf-8")):
+            if k not in base:
+                fallos.append(f"{pagina.relative_to(RAIZ)}: data-t sin texto «{k}»")
+    return len(base)
 
 
 def registro():
@@ -93,8 +107,13 @@ def secretos():
         r"|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{30,}\."
     )
     total = 0
+    import subprocess
+    versionables = set(subprocess.run(["git", "-C", str(RAIZ), "ls-files", "-co", "--exclude-standard"],
+                                      capture_output=True, text=True).stdout.splitlines())
     for f in RAIZ.rglob("*"):
         if not f.is_file() or {".git", "__pycache__"} & set(f.relative_to(RAIZ).parts):
+            continue
+        if f.relative_to(RAIZ).as_posix() not in versionables:
             continue
         if f.suffix.lower() in {".webp", ".png", ".jpg", ".ico"}:
             continue

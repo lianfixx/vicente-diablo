@@ -1,121 +1,107 @@
 /*
- * Pruebas de comportamiento del sitio en navegador (Playwright + Chromium).
- * Uso: con el sitio servido en http://localhost:8930 (cd sitio && python3 -m http.server 8930):
+ * Pruebas del sitio en navegador (Playwright + Chromium).
+ * Con el sitio y sus funciones en local (wrangler pages dev sitio --port 8788, con .dev.vars de prueba):
  *   node pruebas/navegador.js
- * No envía mensajes ni pagos: solo revisa lo que el sitio prepara.
+ * VD_BASE cambia la dirección (por ejemplo, la vista previa de Cloudflare).
+ * No paga nada: solo comprueba que el sitio lleve al pago de Stripe en modo prueba.
  */
 const { chromium, devices } = require("playwright");
-const BASE = process.env.VD_BASE || "http://localhost:8930";
+const BASE = process.env.VD_BASE || "http://127.0.0.1:8788";
 const fallos = [];
 const ok = (cond, texto) => { console.log((cond ? "  ✓ " : "  ✗ ") + texto); if (!cond) fallos.push(texto); };
 
 (async () => {
   const navegador = await chromium.launch();
   const nueva = async (opciones = {}) => {
-    const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 }, ...opciones });
+    const ctx = await navegador.newContext({ viewport: { width: 1280, height: 860 }, locale: "es-MX", ...opciones });
     const p = await ctx.newPage();
-    p.errores = [];
+    p.errores = []; p.externas = [];
     p.on("pageerror", (e) => p.errores.push(e.message));
-    p.externas = [];
-    p.on("request", (r) => { const u = new URL(r.url()); if (u.origin !== new URL(BASE).origin) p.externas.push(u.host); });
+    p.on("console", (m) => { if (m.type() === "error") p.errores.push(m.text().slice(0, 140)); });
+    p.on("request", (r) => { const u = new URL(r.url()); if (u.origin !== new URL(BASE).origin && !u.protocol.startsWith("data")) p.externas.push(u.host); });
     return p;
   };
 
   console.log("Páginas");
-  for (const ruta of ["/", "/contratar/", "/apoyar/", "/epk/", "/pago/", "/legal/privacidad/", "/legal/terminos/", "/legal/apoyo/"]) {
+  for (const ruta of ["/", "/legal/privacidad/", "/legal/terminos/", "/legal/propinas/", "/gracias/?tipo=reserva", "/gracias/?tipo=propina"]) {
     const p = await nueva();
     const r = await p.goto(BASE + ruta, { waitUntil: "networkidle" });
     ok(r.status() === 200 && p.errores.length === 0, `${ruta} carga sin errores ${p.errores.join(" | ")}`);
     ok(p.externas.length === 0, `${ruta} no llama a terceros al cargar ${[...new Set(p.externas)].join(", ")}`);
+    ok(await p.locator("h1").count() === 1, `${ruta} tiene un solo h1`);
+    await p.context().close();
+  }
+  {
+    const p = await nueva();
+    const r = await p.goto(BASE + "/no-existe", { waitUntil: "networkidle" });
+    ok(r.status() === 404 && (await p.textContent("h1")).includes("no existe"), "una ruta inexistente responde 404 con su página");
     await p.context().close();
   }
 
-  console.log("Tema e idioma");
+  console.log("Idiomas y teclado");
   {
     const p = await nueva();
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
-    await p.click(".header-actions .icon-button");
-    ok(await p.evaluate(() => document.documentElement.dataset.theme) === "dark", "el botón cambia a tema oscuro");
-    await p.click(".language-button");
-    ok(await p.isVisible("#language-options"), "se abre el menú de idiomas");
-    await p.click('#language-options button[lang="nl"]');
-    ok((await p.textContent(".film-dock .button")).includes("Luisteren"), "la portada pasa a neerlandés");
-    ok((await p.getAttribute("html", "lang")) === "nl", "lang del documento = nl");
+    ok((await p.textContent("h1")).includes("en tu evento"), "español por defecto en un navegador en español");
+    await p.selectOption("#idioma", "nl");
+    ok((await p.textContent("h1")).includes("op jouw evenement") && (await p.getAttribute("html", "lang")) === "nl", "cambia a neerlandés");
     await p.reload({ waitUntil: "networkidle" });
-    ok(await p.evaluate(() => document.documentElement.dataset.theme) === "dark" && (await p.getAttribute("html", "lang")) === "nl", "tema e idioma se recuerdan al recargar");
-    await p.click(".language-button");
-    await p.click('#language-options button[lang="es"]');
-    ok((await p.textContent(".film-dock .button")).includes("Escuchar"), "regresa a español sin perder textos");
+    ok((await p.textContent("h1")).includes("op jouw evenement"), "recuerda el idioma");
+    await p.selectOption("#idioma", "fr");
+    ok((await p.textContent("#contratar h2")).includes("Réserver"), "cambia a francés");
+    await p.selectOption("#idioma", "es");
+    await p.keyboard.press("Tab");
+    ok(await p.evaluate(() => document.activeElement.classList.contains("saltar")), "el primer Tab llega a «Saltar al contenido»");
     await p.context().close();
   }
 
-  console.log("Reproductor");
+  console.log("Reserva");
   {
     const p = await nueva();
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
-    ok(await p.locator(".release-list button").count() === 3, "«Más recientes» muestra 3 canciones");
-    await p.click('[data-filtro="propias"]');
-    ok(await p.locator(".release-list button").count() === 6, "«Canciones propias» muestra 6 canciones");
-    await p.click(".release-list button:nth-child(5)");
-    ok((await p.textContent(".record-caption strong")) === "Jazzectro", "elegir una canción cambia la portada");
-    ok(await p.locator(".spotify-mount iframe").count() === 1, "Spotify se carga solo al pulsar");
-    ok((await p.getAttribute(".spotify-mount iframe", "src")).startsWith("/spotify-player/?uri=spotify%3Atrack%3A5ODj33fzH7vkzGx3URjkAR"), "el puente recibe la canción elegida");
-    await p.click(".spotify-disconnect");
-    ok(await p.locator(".spotify-mount").count() === 0 && await p.evaluate(() => localStorage.getItem("vd-spotify-consent")) === null, "desconectar quita Spotify y el permiso");
+    ok(!(await p.isHidden("#desde")) && /\$6,000/.test(await p.textContent("#desde")), "la portada muestra el precio desde, con IVA");
+    ok(await p.isDisabled("#pagar"), "sin paquete ni fecha no se puede pagar");
+    ok(await p.locator("#paquetes .paquete").count() === 3, "la costa ofrece 3 paquetes");
+    await p.click("#regiones button:nth-child(3)");
+    ok(/€/.test(await p.textContent("#paquetes")), "Europa muestra precios en euros");
+    await p.click("#regiones button:nth-child(1)");
+    await p.click("#paquetes .paquete:nth-child(2)");
+    const dia = p.locator("#cal-dias button:not([disabled])").first();
+    await dia.click();
+    ok(!(await p.isDisabled("#pagar")) && /4,750/.test(await p.textContent("#pagar")), "con dúo y fecha, el botón cobra el 50 % ($4,750)");
+    ok(/9,500/.test(await p.textContent("#resumen-total")) && /4,750/.test(await p.textContent("#resumen-saldo")), "el resumen muestra total y saldo");
+    await p.click("#pagar");
+    ok((await p.textContent("#reserva-error")).includes("Revisa"), "sin datos, avisa qué falta");
+    ok(await p.getAttribute('input[name="nombre"]', "aria-invalid") === "true", "marca los campos faltantes");
+    if (process.env.VD_CON_STRIPE === "1") {
+      await p.fill('input[name="nombre"]', "Cliente Prueba");
+      await p.fill('input[name="correo"]', "cliente.prueba@example.com");
+      await p.fill('input[name="lugar"]', "Hotel Prueba, Puerto Escondido");
+      await p.fill('input[name="hora"]', "20:00");
+      await p.check('input[name="acepto"]');
+      await Promise.all([p.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 }), p.click("#pagar")]);
+      ok(true, "lleva al pago de Stripe (modo prueba)");
+    }
     await p.context().close();
   }
 
-  console.log("Contratar");
+  console.log("Música y propinas");
   {
     const p = await nueva();
-    await p.goto(BASE + "/contratar/", { waitUntil: "networkidle" });
-    ok(await p.isDisabled(".form-submit"), "sin fecha, «Preparar mensaje» está deshabilitado");
-    const dias = p.locator(".calendar-days button:not([disabled])");
-    ok(await dias.count() > 0, "el calendario ofrece días");
-    await p.click(".calendar-heading button[aria-label]:last-child");
-    await p.locator(".calendar-days button").nth(14).click();
-    const fecha = await p.inputValue('input[type="date"]');
-    ok(/^\d{4}-\d{2}-15$/.test(fecha), "elegir un día llena la fecha del formulario");
-    await p.fill('input[name="name"]', "Prueba");
-    await p.fill('input[name="email"]', "prueba@example.com");
-    await p.fill('input[name="city"]', "Puerto Escondido, México");
-    await p.fill('input[name="event"]', "Boda");
-    await p.check('input[name="accepted"]');
-    await p.click(".form-submit");
-    const enlace = await p.getAttribute("[data-mensaje]", "href");
-    const texto = decodeURIComponent((enlace || "").split("text=")[1] || "");
-    ok(enlace && enlace.startsWith("https://wa.me/529541257547?text="), "prepara el enlace de WhatsApp sin enviarlo");
-    ok(texto.includes("Hola, quiero contratar a Vicente Diablo.") && texto.includes(fecha) && texto.includes("Boda") && texto.includes("Duración solicitada: 90 min"), "el mensaje lleva los datos del evento");
-    await p.context().close();
-  }
-
-  console.log("Propinas (sin configurar)");
-  {
-    const p = await nueva();
-    await p.goto(BASE + "/apoyar/", { waitUntil: "networkidle" });
-    ok(await p.isDisabled(".amount-options button >> nth=0"), "importes deshabilitados mientras no haya enlaces de pago");
-    ok((await p.textContent(".support-form .form-note")).includes("aún no están habilitadas"), "lo dice en pantalla");
-    await p.context().close();
-  }
-
-  console.log("Propinas (configuración simulada)");
-  {
-    const p = await nueva();
-    await p.route("**/assets/js/config.js", async (ruta) => {
-      const original = await (await ruta.fetch()).text();
-      const extra = `;Object.assign(window.VD_CONFIG.responsable.operador,{nombre:"Operador de prueba",domicilio:"Calle 1, Puerto Escondido, Oax.",correo:"pruebas@example.com"});
-        window.VD_CONFIG.pagos={activo:true,enlaces:{75:"https://pago.example/75",150:"https://pago.example/150",300:"",libre:"https://pago.example/libre"},minimo:20,maximo:10000};`;
-      await ruta.fulfill({ body: original + extra, contentType: "text/javascript" });
-    });
-    await p.route("https://pago.example/**", (ruta) => ruta.fulfill({ body: "pago simulado", contentType: "text/plain" }));
-    await p.goto(BASE + "/apoyar/", { waitUntil: "networkidle" });
-    ok(!(await p.isDisabled('[data-importe="75"]')) && await p.isDisabled('[data-importe="300"]'), "con enlaces, se habilitan solo los importes configurados");
-    await p.click('[data-importe="75"]');
-    await p.waitForURL("https://pago.example/75");
-    ok(true, "el botón de $75 abre su enlace de pago");
-    await p.goto(BASE + "/legal/privacidad/", { waitUntil: "networkidle" });
-    ok((await p.textContent(".legal-sections")).includes("Operador de prueba") && (await p.getAttribute('.legal-sections a[data-config]', "href")) === "mailto:pruebas@example.com", "el aviso muestra los datos del responsable");
-    ok((await p.textContent("[data-estado-legal]")).includes("Propinas habilitadas"), "el estado legal dice que las propinas están habilitadas");
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    ok(await p.locator("#canciones .cancion").count() === 4 && await p.locator("#redes a").count() === 4, "lista canciones y redes");
+    ok(await p.locator("#reproductor iframe").count() === 0, "Spotify no se carga hasta pulsar");
+    await p.click("#canciones .cancion >> nth=1");
+    ok((await p.getAttribute("#reproductor iframe", "src")).includes("track/66HvHJwrvl911i8CBeVYoS"), "al pulsar se carga la canción elegida");
+    ok(/150/.test(await p.textContent("#dar")), "la propina sugiere $150");
+    await p.fill('#propina input[name="otro"]', "5");
+    await p.click("#dar");
+    ok(!(await p.isHidden("#propina-error")), "rechaza menos de $20");
+    if (process.env.VD_CON_STRIPE === "1") {
+      await p.fill('#propina input[name="otro"]', "80");
+      await Promise.all([p.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 }), p.click("#dar")]);
+      ok(true, "la propina lleva al pago de Stripe (modo prueba)");
+    }
     await p.context().close();
   }
 

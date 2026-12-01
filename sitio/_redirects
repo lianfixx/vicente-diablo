@@ -1,0 +1,10 @@
+# Rutas del sitio anterior
+/contratar  /#contratar  301
+/contratar/  /#contratar  301
+/apoyar  /#donar  301
+/apoyar/  /#donar  301
+/epk  /#conocelo  301
+/epk/  /#conocelo  301
+/pago  /gracias/  301
+/legal/apoyo  /legal/propinas/  301
+/legal/apoyo/  /legal/propinas/  301
