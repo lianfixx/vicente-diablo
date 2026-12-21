@@ -14,7 +14,8 @@
 export const CATALOGO = {
   prueba: true,
 
-  /* Comisión de la plataforma (Emi), en puntos base: 1500 = 15 %. */
+  /* Solo se aplica si se usa una cuenta conectada (STRIPE_CUENTA_VICENTE); hoy no se usa.
+     En puntos base: 1500 = 15 %. */
   comision: { reserva: 1500, propina: 500 },
 
   /* Porcentaje que se paga al reservar; el saldo llega como factura de Stripe. */

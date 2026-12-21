@@ -1,6 +1,6 @@
 /*
- * POST /api/reservar · aparta una fecha con el anticipo (Stripe Checkout, cobro directo en la
- * cuenta de Vicente, comisión de la plataforma, IVA con Stripe Tax). El saldo lo factura el webhook.
+ * POST /api/reservar · aparta una fecha con el anticipo (Stripe Checkout, IVA con
+ * Stripe Tax). El saldo lo factura el webhook.
  */
 import { CATALOGO, buscarPaquete } from "../_catalogo.js";
 import { fechasOcupadas, rango } from "../_agenda.js";

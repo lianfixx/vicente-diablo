@@ -17,7 +17,7 @@ import re
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITIO = RAIZ / "sitio"
 DOMINIO = "https://vicente-diablo.pages.dev"
-VERSION = "1 de diciembre de 2026"
+VERSION = "21 de diciembre de 2026"
 
 
 def textos_es():
@@ -102,7 +102,7 @@ LEGAL = {
                 "No tomamos decisiones automatizadas sobre ti ni elaboramos perfiles.",
             ]),
             ("Con quién se comparten", [
-                "Tratan datos por cuenta del responsable, solo para prestar su servicio: el representante de Vicente, que administra el sitio y los cobros; el servicio de alojamiento del sitio, y Stripe, que procesa los pagos, emite las facturas y calcula los impuestos. Stripe trata además los datos de pago conforme a su propio aviso de privacidad. Algunos de estos proveedores están fuera de México.",
+                "Tratan datos por cuenta del responsable, solo para prestar su servicio: Sistemas Digitales, que administra el sitio, recibe los pagos en su cuenta de Stripe y emite las facturas del saldo por cuenta de Vicente; el servicio de alojamiento del sitio, y Stripe, que procesa los pagos, emite las facturas y calcula los impuestos. Stripe trata además los datos de pago conforme a su propio aviso de privacidad. Algunos de estos proveedores están fuera de México.",
                 "Conforme al artículo 36 de la ley, sin necesidad de tu consentimiento, compartimos únicamente lo indispensable con los músicos y técnicos que participan en tu evento y con el organizador o recinto, porque es necesario para cumplir el contrato celebrado en tu interés; con autoridades cuando una ley lo exija, y cuando sea necesario para ejercer o defender un derecho en un proceso judicial.",
                 "No realizamos otras transferencias. Si alguna vez fuera necesaria una que requiera tu consentimiento, te la pediremos antes y podrás aceptarla o no. No vendemos datos personales.",
             ]),
@@ -128,6 +128,7 @@ LEGAL = {
         secciones=[
             ("Quién presta el servicio", [
                 f"Las presentaciones las presta {R}, conocido artísticamente como Vicente Diablo, con domicilio en {DOM}. Aclaraciones y quejas: {CORREO}.",
+                "Los pagos los cobra Sistemas Digitales, que administra el sitio y los cobros por cuenta de Vicente. Ese es el nombre que verás en la página de pago, el recibo y la factura del saldo.",
             ]),
             ("Paquetes y precio", [
                 "Cada paquete indica la región, el formato (solo, dúo o banda), las horas de música y el número de músicos. El precio que ves es el total en la moneda indicada, con impuestos incluidos; Stripe muestra el desglose del impuesto antes de pagar. No se cobrará nada que no esté en el paquete o en una cotización aceptada por escrito.",
@@ -166,7 +167,7 @@ LEGAL = {
                 "Es un pago voluntario por la música que Vicente ya compartió. No paga una presentación futura ni aparta fechas, y no compra productos ni derechos. No es un donativo deducible de impuestos: solo lo son los que se hacen a donatarias autorizadas.",
             ]),
             ("Quién la recibe", [
-                f"La recibe {R}, con domicilio en {DOM}. Contacto: {CORREO}.",
+                f"Es para {R}, con domicilio en {DOM}. La cobra por su cuenta Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás en la página de pago y en el recibo. Contacto: {CORREO}.",
             ]),
             ("Importe y forma de pago", [
                 "Puedes elegir $75, $150 o $300 pesos mexicanos u otro importe entre $20 y $10,000 MXN. Es un pago único, sin suscripción ni cargos recurrentes. Stripe procesa el pago en su propia página; el sitio no ve tu tarjeta. Stripe puede mostrarte el importe en tu moneda con su tipo de cambio y tu banco puede cobrar comisiones por conversión.",

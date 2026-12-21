@@ -1,9 +1,7 @@
 /*
- * POST /api/webhook · eventos de Stripe (firmados). Con cobros directos, los eventos llegan del
- * webhook de Connect con `account` = cuenta de Vicente.
+ * POST /api/webhook · eventos de Stripe (firmados) de la cuenta que cobra.
  *
- * Reserva pagada → confirma la fecha y emite la factura del saldo (Stripe Invoicing) con IVA y
- * la comisión de la plataforma; Stripe la envía por correo al cliente.
+ * Reserva pagada → confirma la fecha y emite la factura del saldo (Stripe Invoicing) con IVA; Stripe la envía por correo al cliente.
  */
 import { CATALOGO } from "../_catalogo.js";
 import { sumarDias, hoyMexico } from "../_agenda.js";

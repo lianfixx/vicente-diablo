@@ -1,4 +1,4 @@
-/* POST /api/propina · propina voluntaria con importe libre (Checkout, cobro directo en la cuenta de Vicente). */
+/* POST /api/propina · propina voluntaria con importe libre (Checkout). */
 import { CATALOGO } from "../_catalogo.js";
 import { stripe, cuentaVicente, json, sufijo, ErrorStripe } from "../_stripe.js";
 

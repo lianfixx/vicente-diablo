@@ -4,8 +4,10 @@
  * Variables de entorno (Cloudflare Pages → Settings → Variables and secrets):
  *   STRIPE_SECRET_KEY      secreto · llave restringida (rk_…) o secreta (sk_…)
  *   STRIPE_WEBHOOK_SECRET  secreto · firma del webhook (whsec_…)
- *   STRIPE_CUENTA_VICENTE  acct_… de la cuenta conectada de Vicente. Si falta, cobra en la
- *                          cuenta de la plataforma (solo para pruebas).
+ *
+ * Cobra la cuenta dueña de la llave: la de Emi («SISTEMAS DIGITALES»), decisión del 01/12/2026.
+ * STRIPE_CUENTA_VICENTE es opcional y hoy no se usa: con una acct_… cobraría en una cuenta
+ * conectada de Vicente y se aplicaría la comisión del catálogo.
  */
 export const VERSION_API = "2026-11-18.endive";
 
