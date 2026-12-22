@@ -36,17 +36,22 @@
     poner("data-t", (e, s) => { e.textContent = s; });
     poner("data-t-aria", (e, s) => e.setAttribute("aria-label", s));
     poner("data-t-alt", (e, s) => e.setAttribute("alt", s));
-    if ($("#propina")) document.title = t("titulo.portada");
+    // Las legales se quedan en español: solo existen en ese idioma.
+    const titulo = $("#propina") ? t("titulo.portada") : $("[data-gracias]") ? `${t("gracias.titulo")} · Vicente Diablo`
+      : $("[data-t='nf.t']") ? `${t("nf.t").replace(/\.$/, "")} · Vicente Diablo` : "";
+    if (titulo) document.title = titulo;
     const sel = $("#idioma");
     if (sel) sel.value = idioma;
     pintores.forEach((p) => p());
   }
   const pintores = [];
+  /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
+  const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   $("#idioma")?.addEventListener("change", (e) => { idioma = e.target.value; guardar("vd-idioma", idioma); traducir(); });
 
   /* ---------- Estado del sitio ---------- */
   const estado = {
-    abierto: false,
+    abierto: null, // sin respuesta todavía: se intenta el pago; solo «false» manda a WhatsApp
     propina: {
       usd: { sugeridos: [500, 1000, 2000], minimo: 300, maximo: 50000 },
       mxn: { sugeridos: [10000, 20000, 40000], minimo: 6000, maximo: 1000000 },
@@ -55,15 +60,15 @@
   };
   async function consultar() {
     try {
-      const r = await fetch("/api/estado", { signal: AbortSignal.timeout(6000) });
+      const r = await fetch("/api/estado", { signal: limite(6000) });
       if (r.ok) Object.assign(estado, await r.json());
-    } catch { /* Sin respuesta: la propina se acuerda por WhatsApp. */ }
+    } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
     const correo = $("#pie-correo");
     if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
     pintores.forEach((p) => p());
   }
   const enviar = async (ruta, datos) => {
-    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos), signal: AbortSignal.timeout(20000) });
+    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos), signal: limite(20000) });
     const cuerpo = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(cuerpo.error || "red"), { codigo: cuerpo.error });
     return cuerpo;
@@ -85,9 +90,11 @@
     /** Centavos elegidos; null si «Otra cantidad» está vacía o no es un número. */
     function importe() {
       if (caja.hidden) return estado.propina[moneda].sugeridos[posicion];
-      const s = otra.value.trim().replace(/\s/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/,/g, "");
+      // Acepta «7,50», «1.000», «1,000», «$80» y «80 pesos».
+      const s = otra.value.replace(/[\s$\p{L}]/gu, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(",", ".");
       return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
     }
+    const porWhatsApp = () => wa(t("donar.mensaje", { monto: dinero(importe(), moneda) }));
     const valido = (c) => c !== null && c >= estado.propina[moneda].minimo && c <= estado.propina[moneda].maximo;
 
     function pintar() {
@@ -100,16 +107,20 @@
       });
       $("#otra-moneda").textContent = moneda === "usd" ? "US$" : "$";
       const c = importe();
-      const texto = enviando ? t("donar.abriendo") : c ? t(estado.abierto ? "donar.boton" : "donar.whatsapp", { monto: dinero(c, moneda) }) : t("donar.boton.vacio");
-      dar.textContent = texto;
-      botonBarra.textContent = enviando || !c ? texto : t("donar.boton", { monto: dinero(c, moneda) });
+      const texto = enviando ? t("donar.abriendo") : c ? t(estado.abierto === false ? "donar.whatsapp" : "donar.boton", { monto: dinero(c, moneda) }) : t("donar.boton.vacio");
+      dar.textContent = texto; botonBarra.textContent = texto;
       [dar, botonBarra].forEach((b) => b.setAttribute("aria-busy", String(enviando)));
-      $("#donar-nota").textContent = t(estado.abierto ? "donar.nota" : "donar.nota.whatsapp");
+      $("#donar-nota").textContent = t(estado.abierto === false ? "donar.nota.whatsapp" : "donar.nota");
       $("#moneda").textContent = t(moneda === "usd" ? "donar.pesos" : "donar.dolares");
     }
     function avisar(clave) {
       const { minimo, maximo } = estado.propina[moneda];
       falla.textContent = clave ? t(clave, { min: dinero(minimo, moneda), max: dinero(maximo, moneda) }) : "";
+      if (clave === "donar.error") {
+        const a = document.createElement("a");
+        a.href = porWhatsApp(); a.target = "_blank"; a.rel = "noopener"; a.textContent = t("pie.escribir");
+        falla.append(" ", a);
+      }
       falla.hidden = !clave;
       otra.setAttribute("aria-invalid", String(clave === "donar.limite"));
     }
@@ -141,13 +152,16 @@
         return;
       }
       avisar("");
-      if (!estado.abierto) { window.open(wa(t("donar.mensaje", { monto: dinero(c, moneda) })), "_blank", "noopener"); return; }
+      if (estado.abierto === false) { window.open(porWhatsApp(), "_blank", "noopener"); return; }
       enviando = true; pintar();
       try {
         const { url } = await enviar("/api/propina", { importe: c, moneda, idioma });
         location.assign(url);
       } catch (error) {
-        enviando = false; pintar();
+        enviando = false;
+        // Los cobros están cerrados y la portada aún no lo sabía: sigue por WhatsApp en la misma pestaña.
+        if (error.codigo === "cerrado") { estado.abierto = false; pintar(); location.assign(porWhatsApp()); return; }
+        pintar();
         avisar(error.codigo === "importe" ? "donar.limite" : "donar.error");
         falla.scrollIntoView({ block: "center" });
       }
@@ -234,20 +248,27 @@
   if (pedir) {
     const fecha = $("#p-fecha"), lugar = $("#p-lugar"), evento = $("#p-evento"), aviso = $("#p-aviso");
     fecha.min = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
-    let falta = false;
-    const pintarAviso = () => {
-      const ocupada = fecha.value && estado.ocupadas.includes(fecha.value);
-      aviso.textContent = falta ? t("contratar.falta") : ocupada ? t("contratar.ocupada") : "";
-      aviso.hidden = !aviso.textContent;
-      fecha.setAttribute("aria-invalid", String(falta && !fecha.value));
-      lugar.setAttribute("aria-invalid", String(falta && !lugar.value.trim()));
+    let intentado = false;
+    /** Qué falta corregir: «fecha», «lugar», «ambos», «pasada» o nada. */
+    const falta = () => {
+      const f = !fecha.value, l = !lugar.value.trim();
+      return f && l ? "ambos" : f ? "fecha" : fecha.value < fecha.min ? "pasada" : l ? "lugar" : "";
     };
-    [fecha, lugar].forEach((c) => c.addEventListener("input", () => { if (fecha.value && lugar.value.trim()) falta = false; pintarAviso(); }));
+    const pintarAviso = () => {
+      const x = intentado ? falta() : "";
+      const ocupada = fecha.value && estado.ocupadas.includes(fecha.value);
+      aviso.textContent = x ? t(`contratar.falta.${x}`) : ocupada ? t("contratar.ocupada") : "";
+      aviso.hidden = !aviso.textContent;
+      fecha.setAttribute("aria-invalid", String(["ambos", "fecha", "pasada"].includes(x)));
+      lugar.setAttribute("aria-invalid", String(["ambos", "lugar"].includes(x)));
+    };
+    [fecha, lugar].forEach((c) => c.addEventListener("input", () => { if (!falta()) intentado = false; pintarAviso(); }));
     pedir.addEventListener("submit", (e) => {
       e.preventDefault();
-      falta = !fecha.value || !lugar.value.trim();
+      intentado = true;
       pintarAviso();
-      if (falta) { (fecha.value ? lugar : fecha).focus(); return; }
+      if (falta()) { (falta() === "lugar" ? lugar : fecha).focus(); return; }
+      intentado = false;
       window.open(wa(t("contratar.mensaje", {
         fecha: enPalabras(fecha.value, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
         lugar: lugar.value.trim(), evento: evento.selectedOptions[0].textContent,
@@ -276,12 +297,17 @@
       for (let i = 0; i < 4; i++) {
         if (i) await new Promise((r) => setTimeout(r, 1500 * i));
         try {
-          const r = await fetch(`/api/gracias?sesion=${encodeURIComponent(sesion)}`, { signal: AbortSignal.timeout(8000) });
+          const r = await fetch(`/api/gracias?sesion=${encodeURIComponent(sesion)}`, { signal: limite(8000) });
           if (r.status === 404 || r.status === 400) { g.caso = "neutro"; break; }
           if (!r.ok) continue;
           const d = await r.json();
-          if (d.pagado) { g.datos = d; g.caso = d.tipo === "propina" ? "propina" : "anticipo"; g.mandado = Boolean(d.mensaje); break; }
-          g.caso = "pendiente";
+          if (!d.pagado) { g.caso = "pendiente"; continue; }
+          g.datos = d; g.mandado = Boolean(d.mensaje);
+          if (d.tipo === "propina") { g.caso = "propina"; break; }
+          // Que el anticipo esté pagado no basta: la fecha es suya solo si quedó apartada.
+          if (d.estado === "apartada" || d.estado === "liquidada") { g.caso = d.saldo === 0 ? "completo" : "anticipo"; break; }
+          if (d.estado === "conflicto" || d.estado === "cancelada") { g.caso = "conflicto"; break; }
+          g.caso = "apartando";
         } catch { /* se reintenta */ }
       }
       if (g.caso === "comprobando") g.caso = "neutro";

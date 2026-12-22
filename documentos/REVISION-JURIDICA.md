@@ -153,8 +153,9 @@ negocios restringidos de Stripe (versión del 22/09/2026).
 - **Seguridad, arts. 18 y 19:** el panel solo abre en dispositivos autorizados y las copias de la base no
   van al repositorio. Si hubiera una filtración que afecte de forma significativa a las personas, hay
   que avisarles.
-- **Aviso simplificado, art. 16 fr. II:** va junto a los campos donde alguien deja sus datos (mensaje de
-  la propina y correo de la cotización), con enlace al aviso completo.
+- **Aviso simplificado, art. 16 fr. II:** en la cotización hay una nota junto al correo con responsable,
+  finalidad y cómo limitar el uso; en el mensaje de la propina, quién lo lee y cómo pedir que se borre.
+  Ambas enlazan el aviso completo. Falta el domicilio completo del responsable (sección 4).
 
 ## 4. Pendientes que no se pueden cerrar desde aquí
 

@@ -2,7 +2,7 @@
  * Vicente Diablo · acceso al panel sin contraseñas: enlace de un solo uso (24 h) → cookie de 180 días.
  * Enlaces y sesiones son 32 bytes aleatorios; en D1 solo se guarda su huella SHA-256.
  */
-import { aleatorio, huella, ahoraISO } from "./_util.js";
+import { aleatorio, huella, ahoraISO, Falla } from "./_util.js";
 
 const DIAS = 180;
 const HORAS_ENLACE = 24;
@@ -37,16 +37,34 @@ export async function crearEnlace(env, origen, nombre) {
   return `${origen}/panel/#${token}`;
 }
 
-/** Consume el enlace (una sola instrucción: dos usos a la vez no pueden ganar ambos) y registra el dispositivo. */
+/** Registra el dispositivo y gasta el enlace, todo o nada: dos usos a la vez no ganan ambos y un fallo no lo gasta. */
 export async function usarEnlace(env, token) {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-  const acceso = await env.DB.prepare("DELETE FROM accesos WHERE huella = ? RETURNING nombre, vence").bind(await huella(token)).first();
-  const ahora = ahoraISO();
-  if (!acceso || acceso.vence < ahora) return null;
+  const enlace = await huella(token);
   const sesion = aleatorio(32);
-  await env.DB.prepare("INSERT INTO dispositivos (huella, id, nombre, creado, visto) VALUES (?, ?, ?, ?, ?)")
-    .bind(await huella(sesion), aleatorio(9), acceso.nombre, ahora, ahora).run();
-  return sesion;
+  const [alta] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO dispositivos (huella, id, nombre, creado, visto)
+       SELECT ?1, ?2, nombre, ?3, ?3 FROM accesos WHERE huella = ?4 AND vence >= ?3 RETURNING id`,
+    ).bind(await huella(sesion), aleatorio(9), ahoraISO(), enlace),
+    env.DB.prepare("DELETE FROM accesos WHERE huella = ?").bind(enlace),
+  ]);
+  return alta.results.length ? sesion : null;
+}
+
+/**
+ * Cierra la sesión de un dispositivo, siempre que quede otro vigente: sin ninguno nadie podría volver a entrar.
+ * Con `enlaces` también anula los que nadie ha usado, porque pudo crearlos ese dispositivo.
+ */
+export async function quitarDispositivo(env, id, { enlaces = false } = {}) {
+  const pasos = [
+    env.DB.prepare("DELETE FROM dispositivos WHERE id = ?1 AND EXISTS (SELECT 1 FROM dispositivos WHERE id <> ?1 AND visto >= ?2)")
+      .bind(id, new Date(Date.now() - enMs(DIAS)).toISOString()),
+    env.DB.prepare("SELECT 1 AS si FROM dispositivos WHERE id = ?").bind(id),
+  ];
+  if (enlaces) pasos.push(env.DB.prepare("DELETE FROM accesos WHERE NOT EXISTS (SELECT 1 FROM dispositivos WHERE id = ?)").bind(id));
+  const [, sigue] = await env.DB.batch(pasos);
+  if (sigue.results.length) throw new Falla("ultimo", 409);
 }
 
 /**

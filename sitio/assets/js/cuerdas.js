@@ -10,7 +10,7 @@
   const PUNTOS = 48, DURA = 1500;
   let audio;
 
-  /** Nota de cuerda punteada. Solo se llama después de un toque de la persona. */
+  /** Nota de cuerda punteada. Solo suena cuando la persona elige una cuerda, no al deslizar la página. */
   function sonar(frecuencia) {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -52,8 +52,7 @@
       this.trazos.forEach((t) => t.setAttribute("d", d));
     }
     /** @param punto 0 a 1, dónde se toca · @param fuerza 0 a 1 */
-    pulsar(punto = 0.7, fuerza = 1, conSonido = false) {
-      if (conSonido) sonar(this.frecuencia);
+    pulsar(punto = 0.7, fuerza = 1) {
       if (quieto.matches) return;
       const p = Math.min(0.92, Math.max(0.08, punto));
       const armonicos = [1, 2, 3, 4, 5].map((n) => Math.sin(n * Math.PI * p) / (n * n));
@@ -79,7 +78,9 @@
     const cuerdas = filas.map((f, i) => new Cuerda(f.querySelector(".cuerda-hilo"), notas[i]));
     const lugar = (i, x) => { const r = filas[i].querySelector(".cuerda-hilo").getBoundingClientRect(); return (x - r.left) / r.width; };
     filas.forEach((f, i) => {
-      f.addEventListener("pointerdown", (e) => cuerdas[i].pulsar(lugar(i, e.clientX), 1, true));
+      f.addEventListener("pointerdown", (e) => cuerdas[i].pulsar(lugar(i, e.clientX)));
+      // «click» también llega con las flechas del teclado (detail 0): ahí se queda en silencio.
+      f.querySelector("input").addEventListener("click", (e) => { if (e.detail) sonar(notas[i].frecuencia); });
       // Pasar el cursor por encima las roza, en silencio.
       f.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !e.buttons) cuerdas[i].pulsar(lugar(i, e.clientX), 0.35); });
     });

@@ -14,14 +14,16 @@
       titulo: "Cotización para {nombre}", fecha: "Fecha", lugar: "Lugar", hora: "Hora", incluye: "Incluye",
       total: "Total", hoy: "Pagas hoy", hoyParte: "Pagas hoy, {parte} %", saldo: "Saldo", saldoFecha: "Saldo, a más tardar el {fecha}",
       pagado: "Anticipo pagado", correo: "Tu correo", correoAyuda: "Aquí te llegan el recibo y la factura del saldo.", correoAyudaTotal: "Aquí te llega el recibo.",
+      datos: "Tus datos los cuida Vicente García Torres, en Puerto Escondido, Oaxaca, y se usan para tu contratación y tu pago. Para limitar su uso, escribe por {whatsapp}.",
       acepto: "Acepto las {terminos} y leí el {privacidad}.", terminos: "condiciones de contratación", privacidad: "aviso de privacidad",
       pagar: "Pagar anticipo de {monto}", pagarTotal: "Pagar {monto}", abriendo: "Abriendo el pago…",
       cobra: "Cobra Sistemas Digitales por encargo de Vicente. El pago se hace en Stripe.",
       apartadaT: "La fecha está apartada", apartadaP: "Recibimos el anticipo de {monto}.", pagarSaldo: "Pagar el saldo de {monto}",
       saldoPorCorreo: "La factura del saldo te llega por correo.", saldoVence: "El saldo vence el {fecha}.",
-      liquidadaT: "Todo está pagado", liquidadaP: "Vicente toca contigo el {fecha}.", liquidadaPaso: "Gracias por tener su música en tu evento.",
+      liquidadaT: "Todo está pagado", liquidadaP: "Vicente toca en tu evento el {fecha}.", liquidadaPaso: "Gracias por tener su música en tu evento.",
       canceladaT: "Esta cotización se canceló", canceladaP: "Si todavía quieres que Vicente toque en tu evento, escríbenos y hacemos otra.",
       ocupadaT: "Esa fecha ya no está libre", ocupadaP: "No se te cobró nada. Escríbenos y buscamos otra.",
+      confirmandoT: "Ya recibimos tu pago", confirmandoP: "Estamos confirmando la fecha. Vuelve a abrir este enlace en unos minutos.",
       conflictoT: "Recibimos tu pago, pero la fecha no quedó apartada", conflictoP: "Escríbenos para elegir otra fecha o para devolverte lo que pagaste.",
       cerradoT: "El pago en línea está cerrado por ahora", cerradoP: "Escríbenos por WhatsApp y te decimos cómo apartar la fecha.",
       pasadaT: "Esta fecha ya pasó", pasadaP: "Escríbenos si quieres otra.",
@@ -36,6 +38,7 @@
       titulo: "Quote for {nombre}", fecha: "Date", lugar: "Place", hora: "Time", incluye: "Includes",
       total: "Total", hoy: "You pay today", hoyParte: "You pay today, {parte}%", saldo: "Balance", saldoFecha: "Balance, due by {fecha}",
       pagado: "Deposit paid", correo: "Your email", correoAyuda: "Your receipt and the invoice for the balance go here.", correoAyudaTotal: "Your receipt goes here.",
+      datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, looks after your details. They are used for your booking and your payment. To limit how they are used, write on {whatsapp}.",
       acepto: "I accept the {terminos} and have read the {privacidad} (both in Spanish).", terminos: "booking terms", privacidad: "privacy notice",
       pagar: "Pay the {monto} deposit", pagarTotal: "Pay {monto}", abriendo: "Opening the payment page…",
       cobra: "Sistemas Digitales collects the payment on Vicente’s behalf. You pay on Stripe.",
@@ -44,6 +47,7 @@
       liquidadaT: "Everything is paid", liquidadaP: "Vicente plays for you on {fecha}.", liquidadaPaso: "Thank you for having his music at your event.",
       canceladaT: "This quote was cancelled", canceladaP: "If you would still like Vicente to play at your event, write to us and we will make a new one.",
       ocupadaT: "That date is no longer free", ocupadaP: "You have not been charged. Write to us and we will look for another one.",
+      confirmandoT: "We have received your payment", confirmandoP: "We are confirming the date. Open this link again in a few minutes.",
       conflictoT: "We received your payment, but the date could not be held", conflictoP: "Write to us to choose another date or to get your money back.",
       cerradoT: "Online payment is closed for now", cerradoP: "Write to us on WhatsApp and we will tell you how to hold the date.",
       pasadaT: "This date has passed", pasadaP: "Write to us if you would like another one.",
@@ -58,14 +62,16 @@
       titulo: "Offerte voor {nombre}", fecha: "Datum", lugar: "Plaats", hora: "Tijd", incluye: "Inclusief",
       total: "Totaal", hoy: "Je betaalt nu", hoyParte: "Je betaalt nu {parte}%", saldo: "Restbedrag", saldoFecha: "Restbedrag, uiterlijk {fecha}",
       pagado: "Aanbetaling voldaan", correo: "Je e-mailadres", correoAyuda: "Hier ontvang je het betaalbewijs en de factuur voor het restbedrag.", correoAyudaTotal: "Hier ontvang je het betaalbewijs.",
+      datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, beheert je gegevens. Ze worden gebruikt voor je boeking en je betaling. Wil je het gebruik beperken? Schrijf via {whatsapp}.",
       acepto: "Ik ga akkoord met de {terminos} en heb de {privacidad} gelezen (beide in het Spaans).", terminos: "boekingsvoorwaarden", privacidad: "privacyverklaring",
       pagar: "Aanbetaling van {monto} betalen", pagarTotal: "{monto} betalen", abriendo: "Betaalpagina wordt geopend…",
       cobra: "Sistemas Digitales int de betaling namens Vicente. Je betaalt bij Stripe.",
       apartadaT: "De datum is van jou", apartadaP: "We hebben je aanbetaling van {monto} ontvangen.", pagarSaldo: "Restbedrag van {monto} betalen",
       saldoPorCorreo: "De factuur voor het restbedrag krijg je per e-mail.", saldoVence: "Betaal het restbedrag uiterlijk {fecha}.",
-      liquidadaT: "Alles is betaald", liquidadaP: "Vicente speelt bij jou op {fecha}.", liquidadaPaso: "Dank je wel dat zijn muziek erbij was.",
+      liquidadaT: "Alles is betaald", liquidadaP: "Vicente speelt bij jou op {fecha}.", liquidadaPaso: "Bedankt dat hij bij je mocht spelen.",
       canceladaT: "Deze offerte is geannuleerd", canceladaP: "Wil je Vicente nog steeds laten spelen? Schrijf ons, dan maken we een nieuwe.",
       ocupadaT: "Deze datum is niet meer vrij", ocupadaP: "Er is niets afgeschreven. Schrijf ons, dan zoeken we een andere.",
+      confirmandoT: "We hebben je betaling ontvangen", confirmandoP: "We bevestigen de datum. Open deze link over een paar minuten opnieuw.",
       conflictoT: "We hebben je betaling ontvangen, maar de datum kon niet worden vastgelegd", conflictoP: "Schrijf ons om een andere datum te kiezen of je geld terug te krijgen.",
       cerradoT: "Online betalen kan nu even niet", cerradoP: "Schrijf ons via WhatsApp, dan vertellen we hoe je de datum vastlegt.",
       pasadaT: "Deze datum is voorbij", pasadaP: "Schrijf ons als je een andere wilt.",
@@ -80,6 +86,7 @@
       titulo: "Devis pour {nombre}", fecha: "Date", lugar: "Lieu", hora: "Heure", incluye: "Compris",
       total: "Total", hoy: "Tu paies aujourd’hui", hoyParte: "Tu paies aujourd’hui, {parte} %", saldo: "Solde", saldoFecha: "Solde, au plus tard le {fecha}",
       pagado: "Acompte payé", correo: "Ton e-mail", correoAyuda: "Tu y recevras le reçu et la facture du solde.", correoAyudaTotal: "Tu y recevras le reçu.",
+      datos: "Tes données sont confiées à Vicente García Torres, à Puerto Escondido, Oaxaca, et servent à ta réservation et à ton paiement. Pour en limiter l’usage, écris sur {whatsapp}.",
       acepto: "J’accepte les {terminos} et j’ai lu l’{privacidad} (en espagnol).", terminos: "conditions de réservation", privacidad: "avis de confidentialité",
       pagar: "Payer l’acompte de {monto}", pagarTotal: "Payer {monto}", abriendo: "Ouverture de la page de paiement…",
       cobra: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Tu paies sur Stripe.",
@@ -88,6 +95,7 @@
       liquidadaT: "Tout est payé", liquidadaP: "Vicente joue pour toi le {fecha}.", liquidadaPaso: "Merci d’avoir accueilli sa musique.",
       canceladaT: "Ce devis a été annulé", canceladaP: "Si tu veux toujours que Vicente joue chez toi, écris-nous et nous en ferons un autre.",
       ocupadaT: "Cette date n’est plus libre", ocupadaP: "Rien ne t’a été débité. Écris-nous et nous en chercherons une autre.",
+      confirmandoT: "Nous avons reçu ton paiement", confirmandoP: "Nous confirmons la date. Rouvre ce lien dans quelques minutes.",
       conflictoT: "Nous avons reçu ton paiement, mais la date n’a pas pu être réservée", conflictoP: "Écris-nous pour choisir une autre date ou être remboursé.",
       cerradoT: "Le paiement en ligne est fermé pour le moment", cerradoP: "Écris-nous sur WhatsApp et nous te dirons comment réserver la date.",
       pasadaT: "Cette date est passée", pasadaP: "Écris-nous si tu en veux une autre.",
@@ -104,6 +112,8 @@
   const navegador = (navigator.language || "es").slice(0, 2);
   let idioma = TEXTOS[navegador] ? navegador : "es";
   let c = null; // la cotización
+  let intento = null; // al volver a mostrar el formulario: { correo, falla }
+  let yaPago = false; // el servidor dijo que el anticipo ya está pagado, aunque la fecha siga sin confirmarse
 
   const t = (clave, valores = {}) => TEXTOS[idioma][clave].replace(/\{(\w+)\}/g, (_, k) => valores[k] ?? "");
 
@@ -163,17 +173,17 @@
   }
 
   function formulario() {
-    const correo = h("input", { id: "correo", name: "correo", type: "email", autocomplete: "email", inputmode: "email", maxlength: "200", required: true, "aria-describedby": "correo-ayuda correo-falla" });
+    const correo = h("input", { id: "correo", name: "correo", type: "email", autocomplete: "email", inputmode: "email", maxlength: "200", required: true, "aria-describedby": "correo-ayuda correo-falla", value: intento?.correo });
     const fallaCorreo = h("p", { class: "falla", id: "correo-falla", hidden: true });
     const acepto = h("input", { id: "acepto", type: "checkbox", required: true, "aria-describedby": "acepto-falla" });
     const fallaAcepto = h("p", { class: "falla", id: "acepto-falla", hidden: true });
-    const falla = h("p", { class: "falla", role: "alert", hidden: true });
+    const falla = h("p", { class: "falla", role: "alert", tabindex: "-1", hidden: !intento }, intento?.falla);
     const etiqueta = t(c.saldo > 0 ? "pagar" : "pagarTotal", { monto: dinero(c.anticipo, c.moneda) });
     const boton = h("button", { class: "boton-dar", type: "submit" }, etiqueta);
-    const enlaces = { terminos: "/legal/terminos/", privacidad: "/legal/privacidad/" };
-    const condiciones = TEXTOS[idioma].acepto.split(/(\{\w+\})/).map((p) => {
-      const clave = p.slice(1, -1);
-      return enlaces[clave] && p.startsWith("{") ? h("a", { href: enlaces[clave], target: "_blank", rel: "noopener", lang: idioma }, t(clave)) : p;
+    const enlaces = { terminos: ["/legal/terminos/", t("terminos")], privacidad: ["/legal/privacidad/", t("privacidad")], whatsapp: [WHATSAPP, "WhatsApp"] };
+    const conEnlaces = (texto) => TEXTOS[idioma][texto].split(/(\{\w+\})/).map((p) => {
+      const [href, nombre] = p.startsWith("{") ? enlaces[p.slice(1, -1)] : [];
+      return href ? h("a", { href, target: "_blank", rel: "noopener", lang: idioma }, nombre) : p;
     });
     const marcar = (campo, nota, texto) => {
       nota.textContent = texto; nota.hidden = !texto;
@@ -203,21 +213,24 @@
           if (r.ok && /^https:\/\//.test(datos.url || "")) { location.assign(datos.url); return; }
           if (datos.error === "fecha_ocupada") return pintar("ocupada", true);
           if (r.status === 503) { c.abierto = false; return pintar(null, true); }
-          if (datos.error === "estado" || r.status === 404) return cargar(true);
+          if (datos.error === "pagada") { yaPago = true; return cargar(true); }
+          // Si al leerla otra vez sigue por pagar (otra pestaña abrió el pago), se queda lo escrito y se avisa.
+          if (datos.error === "estado" || r.status === 404) { intento = { correo: correo.value.trim(), falla: t("ePago") }; return cargar(true); }
+          if (r.status === 422 && datos.campos?.includes("correo")) { listo(); marcar(correo, fallaCorreo, t("eDatos")); return correo.focus(); }
           falla.textContent = t(r.status === 429 ? "eRitmo" : r.status === 422 ? "eDatos" : "ePago");
         } catch { falla.textContent = t("ePago"); }
         listo(); falla.hidden = false;
       },
     },
-      h("div", { class: "campo" }, h("label", { for: "correo" }, t("correo")), correo, h("p", { class: "ayuda", id: "correo-ayuda" }, t(c.saldo > 0 ? "correoAyuda" : "correoAyudaTotal")), fallaCorreo),
-      h("div", {}, h("label", { class: "casilla" }, acepto, h("span", {}, condiciones)), fallaAcepto),
+      h("div", { class: "campo" }, h("label", { for: "correo" }, t("correo")), correo, h("p", { class: "ayuda", id: "correo-ayuda" }, t(c.saldo > 0 ? "correoAyuda" : "correoAyudaTotal")), fallaCorreo, h("p", { class: "nota" }, conEnlaces("datos"))),
+      h("div", {}, h("label", { class: "casilla" }, acepto, h("span", {}, conEnlaces("acepto"))), fallaAcepto),
       falla, boton);
   }
 
   function pintar(forzado, conFoco) {
     const pasada = esFecha(c.fecha) && c.fecha < hoyMexico();
-    const estado = forzado || (c.estado === "pendiente" ? (pasada ? "pasada" : c.abierto ? "pagar" : "cerrado") : c.estado);
-    const factura = /^https:\/\//.test(c.factura_url || "") ? c.factura_url : "";
+    const estado = forzado || (c.estado === "pendiente" ? (yaPago ? "confirmando" : pasada ? "pasada" : c.ocupada ? "ocupada" : c.abierto ? "pagar" : "cerrado") : c.estado);
+    const factura = /^\/api\/saldo\?/.test(c.factura_url || "") ? c.factura_url : ""; // lleva a la factura vigente en Stripe
     const cobra = h("p", { class: "nota pie" }, t("cobra"));
     const partes = [h("h1", {}, t("titulo", { nombre: c.nombre }))];
     document.title = t("pestana", { nombre: c.nombre });
@@ -231,8 +244,8 @@
     else partes.push(detalle(), aviso(t(`${estado}T`), t(`${estado}P`), botonWhatsapp()));
     if (estado === "cerrado") partes.splice(2, 0, cuenta());
 
-    hoja.replaceChildren(...partes);
-    if (conFoco) { const a = hoja.querySelector(".estado h2"); a?.focus({ preventScroll: true }); a?.scrollIntoView({ block: "center" }); }
+    hoja.replaceChildren(...partes); intento = null;
+    if (conFoco) { const a = hoja.querySelector(".estado h2, form > .falla:not([hidden])"); a?.focus({ preventScroll: true }); a?.scrollIntoView({ block: "center" }); }
   }
 
   function ponerIdioma(i) {

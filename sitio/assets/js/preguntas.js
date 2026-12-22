@@ -59,7 +59,8 @@
       mas: { etiqueta: "¿Para cuánta gente alcanza, o qué tiene que poner el lugar?", largo: true } },
     { id: "necesitas", tema: "Cuando te contratan", tipo: "texto", pregunta: "¿Qué necesitas sí o sí cuando llegas a tocar?", ayuda: "Agua, comida, sombra, dónde cambiarte, dónde estacionarte." },
     { id: "cancelacion", tema: "Cuando te contratan", tipo: "confirma", pregunta: "Este es el trato con quien te contrata. ¿Te parece bien?",
-      dato: ["Paga la mitad para apartar la fecha.", "Si cancela con más de 30 días, cambia la fecha o se le devuelve.", "Si cancela entre 30 y 8 días antes, te quedas el anticipo.", "Si cancela con 7 días o menos, te paga completo."],
+      dato: ["Paga la mitad para apartar la fecha.", "Si cancela con más de 30 días, cambia la fecha o se le devuelve.", "Si cancela entre 30 y 8 días antes, te quedas el anticipo.", "Si cancela con 7 días o menos, te paga completo.",
+        "En los cinco días hábiles después de pagar puede cancelar y se le devuelve todo, salvo que el evento sea muy pronto.", "Si cancelas tú, le devuelves lo que pagó y le pagas lo mismo que él te pagaría: al menos el 20 % del precio."],
       corregir: "¿Cómo lo prefieres?" },
     { id: "factura", tema: "Cuando te contratan", tipo: "una", pregunta: "Si te piden factura, ¿la das?", opciones: ["Sí", "No", "Todavía no, pero me interesa"] },
     { id: "no_acepta", tema: "Cuando te contratan", tipo: "texto", pregunta: "¿Qué tocadas no aceptas?", ayuda: "Tipos de evento, horarios, distancias, lo que sea." },
@@ -83,7 +84,7 @@
     { id: "mensaje_gracias", tema: "Fotos y video", tipo: "texto", maximo: 280, pregunta: "¿Qué le dices a quien te deja una propina?", ayuda: "Un mensaje corto, con tus palabras." },
 
     /* Contrato */
-    { id: "contrato", tema: "Para tu contrato", privado: true, tipo: "grupo", pregunta: "¿A nombre de quién va el contrato?", ayuda: "Esto no se publica. Solo va en tus contratos.", campos: [
+    { id: "contrato", tema: "Para tu contrato", privado: true, tipo: "grupo", pregunta: "¿A nombre de quién va el contrato?", ayuda: "No sale en tu página. Va en tus contratos y se le da a quien lo pida para contratarte o para una aclaración.", campos: [
         { id: "nombre", etiqueta: "Tu nombre completo, como en tu identificación", autocompletar: "name" },
         { id: "domicilio", etiqueta: "Tu domicilio completo, con código postal", largo: true, autocompletar: "street-address" },
       ] },
@@ -94,7 +95,11 @@
   ];
 
   const limpio = (v) => (typeof v === "string" ? v.trim() : "");
-  const fecha = (v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${v}T12:00:00Z`)) : v);
+  /* Si no es una fecha que exista, se muestra como llegó. */
+  function fecha(v) {
+    const d = new Date(`${v}T12:00:00Z`);
+    return /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : v;
+  }
 
   const junta = (etiqueta, valor) => `${etiqueta}${etiqueta.endsWith("?") ? "" : ":"} ${valor}`;
 

@@ -128,7 +128,7 @@ LEGAL = {
         secciones=[
             ("Quién toca y quién cobra", [
                 f"Quien toca es {R}, conocido como Vicente Diablo, con domicilio en {DOM}. Para cualquier duda o queja, o si necesitas el domicilio completo, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
-                "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Ese es el nombre que verás al pagar.",
+                "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Verás ese nombre junto al botón de pagar y, a veces abreviado, en tu estado de cuenta.",
             ]),
             ("Cómo se aparta una fecha", [
                 "La fecha, el lugar y el precio se acuerdan por WhatsApp. Después recibes una cotización en línea con todo el detalle.",
@@ -167,7 +167,7 @@ LEGAL = {
         entrada="Una propina es una forma de agradecer la música que Vicente ya compartió. Das lo que quieras, una sola vez.",
         secciones=[
             ("Para quién es", [
-                f"Es para {R}, conocido como Vicente Diablo, con domicilio en {DOM}. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás al pagar.",
+                f"Es para {R}, conocido como Vicente Diablo, con domicilio en {DOM}. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; verás ese nombre junto al botón de pagar y, a veces abreviado, en tu estado de cuenta.",
                 "Una propina no aparta fechas ni es un donativo deducible de impuestos.",
             ]),
             ("Cuánto y cómo", [
@@ -213,7 +213,7 @@ def gracias():
 <div class="campo"><label for="m-nombre" data-t="gracias.mensaje.nombre">Tu nombre (opcional)</label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
 <p class="falla" id="m-falla" role="alert" hidden></p>
 <button class="boton" type="submit" data-t="gracias.mensaje.enviar">Mandar mensaje</button>
-<p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo lee él y quien le ayuda con el sitio. No se publica.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
+<p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo lee él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, escribe por WhatsApp.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
 </form>
 <p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
 <p class="acciones"><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>

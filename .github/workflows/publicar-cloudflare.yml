@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   publicar:
+    # «Run workflow» deja elegir otra rama: solo main llega a producción.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

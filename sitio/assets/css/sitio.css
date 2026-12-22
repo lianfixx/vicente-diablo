@@ -1,10 +1,10 @@
 /* Vicente Diablo · portada y páginas públicas. Va después de base.css. */
 
-.cabecera { position: relative; z-index: 20; display: flex; align-items: center; gap: clamp(.9rem, 2.5vw, 2.25rem); min-height: 4rem; padding-inline: var(--margen); background: var(--papel); }
+.cabecera { position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(.9rem, 2.5vw, 2.25rem); min-height: 4rem; padding-inline: var(--margen); background: var(--papel); }
 .marca { color: var(--tinta); text-decoration: none; font-weight: 800; font-stretch: 78%; font-size: 1.45rem; letter-spacing: -.02em; white-space: nowrap; }
 .cabecera nav { margin-left: auto; }
 .menu { display: flex; gap: clamp(1rem, 2.4vw, 2.1rem); margin: 0; padding: 0; list-style: none; }
-.menu a { display: block; padding-block: .75rem; color: var(--tinta); text-decoration: none; font-weight: 550; font-size: 1rem; }
+.menu a { display: block; white-space: nowrap; padding-block: .75rem; color: var(--tinta); text-decoration: none; font-weight: 550; font-size: 1rem; }
 .menu a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
 .idioma select { min-height: 2.75rem; padding: .3rem .2rem; border: 0; background: transparent; font-weight: 550; cursor: pointer; }
 
@@ -60,7 +60,7 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .barra { background: #fff; } }
 
 /* Música */
-.musica { display: grid; gap: 2rem; padding: clamp(3.5rem, 9vw, 7.5rem) var(--margen); }
+.musica { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: clamp(3.5rem, 9vw, 7.5rem) var(--margen); }
 .disco { aspect-ratio: 1; width: 100%; max-width: 34rem; perspective: 1200px; }
 .disco img, .disco iframe { width: 100%; height: 100%; border: 0; border-radius: 3px; object-fit: cover; }
 .disco.gira > * { animation: voltear .55s var(--curva); }
@@ -133,8 +133,22 @@
 @media (max-width: 34rem) {
   .menu-donar, .menu-el { display: none; }
   .cabecera { min-height: 3.5rem; }
+  .enlaces span { flex-basis: 100%; }
 }
-@media (max-width: 23rem) { .marca { font-size: 1.2rem; } .menu { gap: .8rem; } }
+@media (max-width: 26rem) { .marca { font-size: 1.3rem; } .menu { gap: .8rem; } .cabecera { column-gap: .6rem; } }
+@media (max-width: 23rem) { .marca { font-size: 1.15rem; } .menu { gap: .7rem; } .cabecera { column-gap: .4rem; } }
+@media (max-width: 22rem) { .menu-musica { display: none; } }
+/* Celular acostado: la foto a un lado y la propina completa a la vista. */
+@media (orientation: landscape) and (max-height: 30rem) and (max-width: 59.99rem) {
+  .donar { grid-template-columns: 1fr 38%; }
+  .donar-foto { grid-column: 2; grid-row: 1; height: auto; position: relative; }
+  .donar-foto img { position: absolute; inset: 0; object-position: 60% 20%; }
+  .donar-texto { grid-column: 1; grid-row: 1; padding-block: .6rem 1rem; }
+  .donar h1 { font-size: 1.6rem; }
+  .donar-bajada { display: none; }
+  #propina { margin-top: .5rem; }
+  .cuerda { height: 2.75rem; }
+}
 
 /* Escritorio: las cuerdas llegan hasta la foto, como si ella las sujetara. */
 @media (min-width: 60rem) {
@@ -150,9 +164,9 @@
   .cifra { font-size: 1.6rem; width: 5.6rem; }
   .mastil::before { left: 6.3rem; }
   #dar { width: calc(100% - clamp(2rem, 4vw, 4rem)); }
-  .musica { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(3rem, 7vw, 7rem); align-items: center; }
+  .musica { grid-template-columns: minmax(0, min(34rem, 42%)) 1fr; gap: clamp(3rem, 7vw, 7rem); align-items: center; }
   .fechas li { grid-template-columns: 14rem 1fr auto; align-items: baseline; }
-  .el { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(3rem, 7vw, 7rem); align-items: center; }
+  .el { grid-template-columns: 1fr minmax(0, min(38rem, 42%)); gap: clamp(3rem, 7vw, 7rem); align-items: center; }
   .contratar { grid-template-columns: 1.15fr 1fr; }
   .contratar-foto { max-height: none; min-height: 44rem; }
   .contratar-texto { padding-block: 5rem; padding-left: clamp(2.5rem, 5vw, 5rem); }

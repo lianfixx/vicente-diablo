@@ -1,15 +1,18 @@
 /*
  * Vicente Diablo · cuestionario (/cuestionario/#token). Una pregunta por pantalla; las preguntas están en preguntas.js.
- * Guarda solo después de cada cambio. Si se va la conexión, lo escrito se queda en este teléfono hasta que se pueda guardar.
+ * Guarda solo después de cada cambio y manda nada más las preguntas que cambiaron aquí, para no borrar lo que se
+ * contestó en otra ventana. Si se va la conexión, lo escrito se queda en este teléfono hasta que se pueda guardar.
  * El token se queda en la dirección a propósito: con el mismo enlace se vuelve y se sigue.
  */
 (() => {
   "use strict";
   const $ = (s, en = document) => en.querySelector(s);
   const contenido = $("#contenido"), sigue = $("#sigue"), atras = $("#atras");
-  const PENDIENTE = "vd-cuestionario-pendiente";
+  const PENDIENTE = "vd-cuestionario-cambios";
   const token = location.hash.slice(1);
   let R = {}, terminado = false; // respuestas y si ya las envió
+  let servidor = {};             // lo último que se sabe que tiene el servidor
+  let pendientes = {};           // pregunta → { valor (null si se borró), antes: [lo que tenía o pudo quedar en el servidor] }
   let paso = "inicio";           // "inicio", el id de una pregunta, "revision" o "fin"
   let desdeRevision = false;
 
@@ -26,52 +29,106 @@
     if (valor !== undefined) n.value = valor;
     return n;
   }
+  /* Respaldo en este teléfono. Otra ventana puede tener ahí lo suyo, así que cada quien toca solo sus preguntas. */
   const local = {
-    leer() { try { return JSON.parse(localStorage.getItem(PENDIENTE)); } catch { return null; } },
-    poner(v) { try { localStorage.setItem(PENDIENTE, JSON.stringify(v)); } catch { /* sin almacenamiento: queda en memoria */ } },
-    borrar() { try { localStorage.removeItem(PENDIENTE); } catch { /* nada que borrar */ } },
+    leer() { try { return JSON.parse(localStorage.getItem(PENDIENTE)) || {}; } catch { return {}; } },
+    poner(v) { try { if (Object.keys(v).length) localStorage.setItem(PENDIENTE, JSON.stringify(v)); else localStorage.removeItem(PENDIENTE); } catch { /* sin almacenamiento: queda en memoria */ } },
+    respaldar() { this.poner({ ...this.leer(), ...pendientes }); },
+    quitar(ids) { const v = this.leer(); for (const id of ids) delete v[id]; this.poner(v); },
   };
+  /* Compara respuestas sin importar el orden de sus campos. */
+  const enOrden = (v) => (Array.isArray(v) ? v.map(enOrden) : v && typeof v === "object" ? Object.keys(v).sort().map((k) => [k, enOrden(v[k])]) : v ?? null);
+  const igual = (a, b) => JSON.stringify(enOrden(a)) === JSON.stringify(enOrden(b));
   const aplican = () => VD_PREGUNTAS.filter((p) => !p.si || p.si(R));
   const contestada = (p) => !!VD_ENPALABRAS(p, R[p.id]);
 
   /* ---------- Guardado ---------- */
-  let cambios = 0, guardados = 0, enCurso = null, espera, reintento;
+  let enCurso = null, espera, reintento;
+  let dudoso = false; // falló un envío: antes del siguiente se vuelve a leer lo que tiene el servidor
+  const hayPendientes = () => Object.keys(pendientes).length > 0;
   const estado = (texto, mal) => { const g = $("#guardado"); if (g.textContent !== texto) g.textContent = texto; g.classList.toggle("mal", !!mal); };
-  const enviar = (mas = {}) => fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ respuestas: R, terminado }), ...mas });
-  function cambio() { cambios++; clearTimeout(espera); espera = setTimeout(guardar, 900); }
-  /* Devuelve true si todo lo escrito quedó en el servidor. */
-  async function guardar() {
-    clearTimeout(espera); clearTimeout(reintento);
-    if (enCurso) { await enCurso; if (guardados === cambios) return true; }
-    if (guardados === cambios) return true;
-    const version = cambios;
-    let bien = false;
-    enCurso = (async () => {
-      try {
-        const r = await enviar();
-        if (r.status === 401 || r.status === 404) { local.poner(R); estado("Este enlace ya no sirve. Pide otro.", true); return; }
-        if (r.status === 413) { local.poner(R); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return; }
-        if (!r.ok) throw new Error(String(r.status));
-        bien = true; guardados = version;
-        if (guardados === cambios) local.borrar();
-        estado("Guardado");
-      } catch {
-        local.poner(R);
-        estado("Sin conexión, falta guardar", true);
-        reintento = setTimeout(guardar, 8000);
-      }
-    })();
-    await enCurso; enCurso = null;
-    return bien && guardados === cambios ? true : bien ? guardar() : false;
+  const sinAcceso = (r) => r.status === 401 || r.status === 404;
+  /* Trae lo guardado; devuelve false si el enlace ya no sirve. */
+  async function leerServidor() {
+    const r = await fetch("/api/cuestionario", { headers: { Authorization: `Bearer ${token}` } });
+    if (sinAcceso(r)) return false;
+    if (!r.ok) throw new Error(String(r.status));
+    const { respuestas, terminado: ya } = await r.json();
+    servidor = respuestas && typeof respuestas === "object" && !Array.isArray(respuestas) ? respuestas : {};
+    terminado ||= !!ya;
+    return true;
   }
-  addEventListener("online", guardar);
-  document.addEventListener("visibilitychange", () => { if (document.hidden && guardados !== cambios) { local.poner(R); enviar({ keepalive: true }).then((r) => { if (r.ok) local.borrar(); }).catch(() => {}); } });
+  /* Lo que faltó guardar vale solo si nadie cambió esa pregunta desde otro lado. La que está a la vista sí se conserva. */
+  function conciliar(lista, aLaVista) {
+    R = { ...servidor }; pendientes = {};
+    for (const [id, p] of Object.entries(lista)) {
+      const cambiada = !p.antes?.some((v) => igual(servidor[id], v));
+      if (igual(servidor[id], p.valor) || (cambiada && id !== aLaVista)) { local.quitar([id]); continue; }
+      pendientes[id] = p;
+      if (p.valor == null) delete R[id]; else R[id] = p.valor;
+    }
+  }
+  function enviar(lista, { fin, ...mas } = {}) {
+    const cambios = {};
+    for (const [id, p] of Object.entries(lista)) {
+      cambios[id] = p.valor;
+      p.antes = [p.antes[0], ...p.antes.slice(1).slice(-2), p.valor]; // aunque no llegue la respuesta, pudo guardarse
+    }
+    return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, ...(fin && { terminado: true }) }), ...mas });
+  }
+  function cambio(id) {
+    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null] };
+    clearTimeout(espera); espera = setTimeout(guardar, 900);
+  }
+  /* Devuelve true si todo lo escrito quedó en el servidor. Con «fin» además avisa que ya terminó. */
+  async function guardar({ fin } = {}) {
+    clearTimeout(espera); clearTimeout(reintento);
+    while (enCurso) await enCurso;
+    if (!hayPendientes() && !fin) return true;
+    enCurso = mandar(fin);
+    const bien = await enCurso;
+    enCurso = null;
+    return bien && hayPendientes() ? guardar() : bien;
+  }
+  async function mandar(fin) {
+    const noSirvio = () => { local.respaldar(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
+    let lista;
+    try {
+      if (dudoso) { if (!await leerServidor()) return noSirvio(); conciliar(pendientes, paso); }
+      lista = { ...pendientes };
+      const r = await enviar(lista, { fin });
+      if (sinAcceso(r)) return noSirvio();
+      if (r.status === 413) { local.respaldar(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
+      if (!r.ok) throw new Error(String(r.status));
+    } catch {
+      dudoso = true; local.respaldar();
+      estado("Sin conexión, falta guardar", true);
+      reintento = setTimeout(guardar, 8000);
+      return false;
+    }
+    dudoso = false;
+    for (const [id, p] of Object.entries(lista)) {
+      servidor[id] = p.valor;
+      // Si se siguió escribiendo mientras se guardaba, esa pregunta queda pendiente.
+      if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
+    }
+    local.quitar(Object.keys(lista)); if (hayPendientes()) local.respaldar();
+    estado("Guardado");
+    return true;
+  }
+  addEventListener("online", () => guardar());
+  /* Al esconderse la página puede cerrarse: se manda sin esperar respuesta y se respalda. */
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden || !hayPendientes()) return;
+    if (!dudoso) enviar(pendientes, { keepalive: true }).catch(() => {});
+    local.respaldar();
+  });
 
   /* ---------- Controles ---------- */
   const LARGO = 1500;
   function poner(p, valor) {
     if (valor == null || valor === "" || (Array.isArray(valor) && !valor.length)) delete R[p.id]; else R[p.id] = valor;
-    cambio(); rotular();
+    cambio(p.id); rotular();
   }
   const parte = (p, clave, valor) => { const v = { ...(R[p.id] || {}) }; if (valor === "" || valor == null || (Array.isArray(valor) && !valor.length)) delete v[clave]; else v[clave] = valor; poner(p, Object.keys(v).length ? v : null); };
 
@@ -122,7 +179,7 @@
         caja.replaceChildren(...filas.map((f, i) => h("fieldset", { class: "fila" }, filas.length > 1 && h("legend", {}, `${p.fila} ${i + 1}`),
           h("div", { class: "par" }, p.campos.map((c) => escrito({ ...c, id: `f${i}-${c.id}`, valor: f[c.id], alCambiar: (v) => { if (v) f[c.id] = v; else delete f[c.id]; guarda(); } }))),
           filas.length > 1 && h("button", { type: "button", class: "enlace", onclick: () => { filas.splice(i, 1); guarda(); pinta(Math.max(0, i - 1)); } }, `Quitar ${p.fila.toLowerCase()} ${i + 1}`))),
-          h("div", {}, filas.length < 12 && h("button", { type: "button", class: "boton-claro", onclick: () => { const { formato, region, moneda, horas } = filas[filas.length - 1]; filas.push(p.id === "precios" ? JSON.parse(JSON.stringify({ formato, region, moneda, horas })) : {}); guarda(); pinta(filas.length - 1); } }, p.agregar)));
+          h("div", {}, filas.length < 12 && h("button", { type: "button", class: "boton-claro", onclick: () => { const { formato, region, moneda } = filas[filas.length - 1]; filas.push(p.id === "precios" ? JSON.parse(JSON.stringify({ formato, region, moneda })) : {}); guarda(); pinta(filas.length - 1); } }, p.agregar)));
         if (foco != null) $(`#f${foco}-${p.campos[0].id}`, caja)?.focus();
       };
       pinta();
@@ -155,7 +212,8 @@
           hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
     }
     if (paso === "fin") {
-      return pantalla({}, h("h1", {}, "Gracias, Vicente. Ya lo recibimos"), h("div", { class: "pregunta" }, h("p", {}, "Si te acuerdas de algo o quieres cambiar una respuesta, entra con este mismo enlace. No olvides mandar las fotos y el video por WhatsApp."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: () => ir("revision") }, "Ver mis respuestas"))));
+      const mandar = [R.fotos_nuevas?.op === "Las mando después" && "las fotos", R.video_gracias?.op === "Lo mando después" && "el video"].filter(Boolean).join(" y ");
+      return pantalla({}, h("h1", {}, "Gracias, Vicente. Ya lo recibimos"), h("div", { class: "pregunta" }, h("p", {}, "Si te acuerdas de algo o quieres cambiar una respuesta, entra con este mismo enlace."), mandar && h("p", {}, `No olvides mandar ${mandar} por WhatsApp.`), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: () => ir("revision") }, "Ver mis respuestas"))));
     }
     if (paso === "revision") {
       const falla = h("p", { class: "falla", role: "alert", hidden: true }), faltan = todas.filter((x) => !contestada(x)).length;
@@ -163,11 +221,10 @@
       const boton = h("button", { type: "button", class: "boton", async onclick() {
         if (boton.getAttribute("aria-busy")) return;
         boton.setAttribute("aria-busy", "true"); falla.hidden = true;
-        const antes = terminado; terminado = true; cambios++;
-        const bien = await guardar();
+        const bien = await guardar({ fin: true });
         boton.removeAttribute("aria-busy");
-        if (bien) return ir("fin");
-        terminado = antes; falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono; revisa la conexión e intenta de nuevo."; falla.hidden = false;
+        if (bien) { terminado = true; return ir("fin"); }
+        falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono; revisa la conexión e intenta de nuevo."; falla.hidden = false;
       } }, terminado ? "Enviar los cambios" : "Enviar");
       const temas = [...new Set(todas.map((x) => x.tema))];
       return pantalla({ avance: true }, h("h1", {}, "Revisa y envía"), h("p", { class: "nota" }, faltan ? `Dejaste ${faltan} sin contestar. Puedes enviarlo así.` : "Contestaste todo."),
@@ -180,15 +237,27 @@
     const i = todas.indexOf(p);
     if (i < 0) return ir(todas[0].id);
     $("#donde").textContent = `${p.tema}, ${i + 1} de ${todas.length}`; $("#barra").value = (i + 1) / (todas.length + 1);
-    if (R._paso !== p.id) { R._paso = p.id; cambio(); }
+    if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), p.ayuda && h("p", { class: "nota", id: "ayuda" }, p.ayuda),
-      h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit: (e) => { e.preventDefault(); avanzar(); } }, dibujar[p.tipo](p)));
+      h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit: (e) => { e.preventDefault(); if (correoBien(p)) avanzar(); } }, dibujar[p.tipo](p)));
     rotular();
+  }
+  /* Un correo sin forma de correo se avisa una vez; si lo deja igual, avanza. */
+  let correoAvisado = "";
+  function correoBien(p) {
+    const c = $("#r"), v = String(R[p.id] || "").trim();
+    if (p.formato !== "email" || !v || v === correoAvisado || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return true;
+    correoAvisado = v;
+    $("#r-falla")?.remove();
+    c.setAttribute("aria-invalid", "true"); c.after(h("p", { class: "falla", id: "r-falla", role: "alert" }, "Ese correo no está completo."));
+    c.addEventListener("input", () => { c.removeAttribute("aria-invalid"); $("#r-falla")?.remove(); }, { once: true });
+    c.focus();
+    return false;
   }
   function ir(destino, revisando = false) {
     paso = destino; desdeRevision = revisando;
     history.pushState({ paso, desdeRevision }, "");
-    pintar(); if (guardados !== cambios) guardar();
+    pintar(); guardar();
   }
   function avanzar() {
     if (desdeRevision) return ir("revision");
@@ -206,17 +275,12 @@
   async function abrir() {
     if (!token) return noSirve();
     try {
-      const r = await fetch("/api/cuestionario", { headers: { Authorization: `Bearer ${token}` } });
-      if (r.status === 401 || r.status === 404) return noSirve();
-      if (!r.ok) throw new Error(String(r.status));
-      const datos = await r.json();
-      R = datos.respuestas && typeof datos.respuestas === "object" && !Array.isArray(datos.respuestas) ? datos.respuestas : {};
-      terminado = !!datos.terminado;
+      if (!await leerServidor()) return noSirve();
     } catch {
       return pantalla({}, h("h1", {}, "No se pudieron abrir las preguntas"), h("div", { class: "pregunta" }, h("p", {}, "Revisa tu conexión. Lo que ya contestaste está guardado."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: abrir }, "Intentar de nuevo"))));
     }
-    const pendiente = local.leer();
-    if (pendiente) { R = { ...R, ...pendiente }; cambios++; guardar(); }
+    conciliar(local.leer());
+    guardar();
     paso = terminado ? "fin" : "inicio";
     history.replaceState({ paso, desdeRevision }, "");
     pintar();

@@ -28,6 +28,7 @@ export class ErrorStripe extends Error {
     super(respuesta?.error?.message || `Stripe respondió ${estado}`);
     this.estado = estado;
     this.codigo = respuesta?.error?.code;
+    this.campo = respuesta?.error?.param;
   }
 }
 
@@ -80,24 +81,25 @@ export async function leerSesion(env, id) {
 const LOCALES = { es: "es-419", en: "en", nl: "nl", fr: "fr" };
 export const idiomaValido = (i) => (typeof i === "string" && Object.hasOwn(LOCALES, i) ? i : "es");
 
-const AVISO = {
+/** `cargo`: Stripe puede recortar el nombre en el estado de cuenta, así que no se promete completo. */
+export const AVISO = {
   es: {
-    cargo: "En tu estado de cuenta el cargo aparece como «Sistemas Digitales».",
+    cargo: "En tu estado de cuenta aparece Sistemas Digitales, a veces abreviado.",
     usd: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos: no se le puede cobrar en dólares.",
     otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos: pide tu cotización en esa moneda.",
   },
   en: {
-    cargo: "The charge appears on your statement as “Sistemas Digitales”.",
+    cargo: "Your statement will show Sistemas Digitales, sometimes shortened.",
     usd: "If your card was issued by a Mexican bank, go back and choose pesos: it can’t be charged in dollars.",
     otra: "If your card was issued by a Mexican bank, you have to pay in pesos: ask for your quote in that currency.",
   },
   nl: {
-    cargo: "Op je afschrift staat de betaling als ‘Sistemas Digitales’.",
+    cargo: "Op je afschrift staat Sistemas Digitales, soms afgekort.",
     usd: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s: in dollars afschrijven kan niet.",
     otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen: vraag je offerte in die munt aan.",
   },
   fr: {
-    cargo: "Sur ton relevé, le paiement apparaît au nom de « Sistemas Digitales ».",
+    cargo: "Ton relevé indique Sistemas Digitales, parfois en abrégé.",
     usd: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos : elle ne peut pas être débitée en dollars.",
     otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos : demande ton devis dans cette monnaie.",
   },
@@ -112,7 +114,8 @@ export function avisoDePago(idioma, moneda, tipo) {
 
 /**
  * Parámetros comunes de toda página de pago de este sitio. Solo tarjeta (incluye Apple Pay y Google Pay),
- * sin convertir la moneda: el importe que se ve es el que se eligió.
+ * sin convertir la moneda: el importe que se ve es el que se eligió. Sin Link, para que Stripe no pida
+ * guardar los datos ni el celular.
  */
 export function paginaDePago({ tipo, idioma, moneda, importe, nombre, descripcion, codigoFiscal, exito, regreso, metadata, resumen }) {
   const marcas = { sitio: SITIO, tipo, ...metadata };
@@ -121,6 +124,7 @@ export function paginaDePago({ tipo, idioma, moneda, importe, nombre, descripcio
     submit_type: "pay",
     locale: LOCALES[idioma],
     allowed_payment_method_types: ["card"],
+    wallet_options: { link: { display: "never" } },
     adaptive_pricing: { enabled: false },
     integration_identifier: `${SITIO}-${tipo}`,
     branding_settings: { display_name: "Vicente Diablo" },

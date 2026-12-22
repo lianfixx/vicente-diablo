@@ -20,6 +20,9 @@ summary { cursor: pointer; }
 .modo { font-size: 1rem; margin-bottom: 1.25rem; color: var(--camisa); font-weight: 600; }
 .titulo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; margin-bottom: 1.5rem; }
 
+/* Con teclado, lo enfocado no queda debajo del menú de abajo. El cuestionario usa esta hoja y no lleva menú. */
+html:has(body.panel) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+
 /* ---------- Bloques ---------- */
 .bloque { margin-top: 2.5rem; scroll-margin-top: 1.5rem; }
 .titulo + .bloque, .dos > div > .bloque:first-child, .ajustes > .bloque:first-child { margin-top: 0; }
@@ -93,6 +96,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .ficha > div { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: .75rem; }
 .ficha dt { color: var(--gris); }
 .ficha dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.contratos details > .nota { margin-bottom: 1.1rem; }
 .lista-ya { display: grid; gap: 1rem; width: 100%; max-width: 40rem; }
 
 /* ---------- Calendario ---------- */
@@ -138,6 +142,7 @@ dialog h2 { font-size: 1.5rem; line-height: 1.15; }
 dialog p { margin: .75rem 0 1.5rem; }
 
 @media (min-width: 60rem) {
+  html:has(body.panel) { scroll-padding-bottom: 0; }
   .panel .menu { inset: 0 auto 0 0; width: 14rem; display: flex; flex-direction: column; gap: .15rem; padding: 2rem 1rem; border-top: 0; border-right: 1px solid var(--linea); }
   .menu .marca { display: block; padding: 0 .85rem 1.25rem; font-weight: 700; font-stretch: 82%; font-size: 1.2rem; }
   .menu a { place-items: center start; min-height: 2.75rem; padding: 0 .85rem; border-radius: var(--radio); }

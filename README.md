@@ -88,6 +88,7 @@ Con una llave de prueba todo está abierto. Con la llave real no se cobra nada h
 1. **Activar la cuenta de Stripe** «Sistemas Digitales» con los datos de su titular, y describir ahí que cobra propinas y presentaciones por encargo de un músico. El motivo está en `documentos/REVISION-JURIDICA.md`, sección 3.
 2. **Guardar la llave real** en Cloudflare Pages como secreto `STRIPE_SECRET_KEY` de producción: `npx wrangler pages secret put STRIPE_SECRET_KEY`. Nunca en el repositorio.
 3. **Revisar el webhook** en Stripe: debe apuntar a `https://vicente-diablo.pages.dev/api/webhook` con tres eventos, `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`. Su firma se guarda como secreto `STRIPE_WEBHOOK_SECRET`.
-4. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
+4. **Encender los recibos por correo** en Stripe (Configuración → Negocio → Correos a clientes → «Pagos realizados») y completar los datos públicos: nombre legal, domicilio, correo de atención y enlace al aviso de privacidad. Sin esto el sitio promete un recibo que no llega. En modo de prueba no se mandan recibos.
+5. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
 
 Los impuestos se calculan con Stripe Tax solo si la variable `STRIPE_TAX` vale `si`, y antes hay que registrar el domicilio y el IVA en Stripe. Los pendientes legales y fiscales están en `documentos/REVISION-JURIDICA.md`.

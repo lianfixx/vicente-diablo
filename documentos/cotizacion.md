@@ -51,7 +51,7 @@ necesita, debe pedirlo antes de pagar.
 
 | Campo | De dónde sale |
 |---|---|
-| Nombre, correo, fecha, hora y lugar | De la conversación por WhatsApp. El correo también puede ponerlo el cliente al pagar. |
+| Nombre, correo, fecha, hora y lugar | De la conversación por WhatsApp. El correo es opcional; el cliente escribe el suyo al pagar. |
 | Detalle | Lo que incluye, en una o dos frases claras: formato, horas, sonido, traslados. |
 | Moneda y total | El total de la tabla de arriba, con todo incluido. |
 | Porcentaje del anticipo | 50, salvo que se acuerde otro. |

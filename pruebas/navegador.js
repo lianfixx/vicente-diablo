@@ -49,7 +49,7 @@ const ok = (cond, texto) => { console.log((cond ? "  ✓ " : "  ✗ ") + texto);
   }
 
   console.log("Pantallas");
-  for (const [nombre, width, height] of [["celular", 390, 844], ["celular chico", 360, 640], ["tableta", 820, 1180], ["escritorio", 1440, 900], ["escritorio bajo", 1280, 720]]) {
+  for (const [nombre, width, height] of [["celular", 390, 844], ["celular chico", 360, 640], ["celular acostado", 844, 390], ["tableta", 820, 1180], ["escritorio", 1440, 900], ["escritorio bajo", 1280, 720]]) {
     const p = await nueva({ viewport: { width, height } });
     await p.ir("/");
     const m = await p.evaluate(() => ({ ancho: document.documentElement.scrollWidth, dar: document.querySelector("#dar").getBoundingClientRect().bottom }));
@@ -78,6 +78,9 @@ const ok = (cond, texto) => { console.log((cond ? "  ✓ " : "  ✗ ") + texto);
     ok((await p.textContent("#dar")).includes("MXN"), "cambia a pesos");
     await p.click("#moneda"); await p.click("#otra-abrir"); await p.fill("#otra", "1"); await p.click("#dar");
     ok(await p.isVisible("#donar-falla") && (await p.textContent("#donar-falla")).includes("US$3"), "avisa si la cantidad es menor al mínimo");
+    await p.click("#moneda"); await p.click("#otra-abrir"); await p.fill("#otra", "1.000");
+    ok((await p.textContent("#dar")).includes("1,000 MXN"), "entiende «1.000» como mil pesos");
+    await p.click("#moneda"); await p.click("#otra-abrir");
     await p.fill("#otra", "12,50");
     ok((await p.textContent("#dar")).includes("US$12.50"), "acepta otra cantidad con coma decimal");
     await p.evaluate(() => document.querySelector("#el").scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(400);
@@ -92,7 +95,8 @@ const ok = (cond, texto) => { console.log((cond ? "  ✓ " : "  ✗ ") + texto);
       await Promise.all([p.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 }), p.click("#dar")]);
       ok(true, "abre el pago de Stripe");
       await p.waitForLoadState("domcontentloaded"); await p.waitForTimeout(4000);
-      const texto = await p.evaluate(() => document.body.innerText);
+      // El formulario de Stripe vive en un marco aparte.
+      const texto = (await Promise.all(p.frames().map((f) => f.evaluate(() => document.body.innerText).catch(() => "")))).join("\n");
       ok(/12[.,]50/.test(texto), "Stripe muestra la cantidad exacta");
       ok(/Sistemas Digitales/i.test(texto), "Stripe avisa con qué nombre aparece el cargo");
       await p.goBack({ waitUntil: "load" }); await p.waitForTimeout(800);
@@ -106,6 +110,32 @@ const ok = (cond, texto) => { console.log((cond ? "  ✓ " : "  ✗ ") + texto);
     await v.ir("/?importe=2000&moneda=usd#donar");
     ok((await v.textContent("#dar")).includes("US$20"), "al volver sin pagar conserva la cantidad");
     await cerrar(v);
+  }
+
+  console.log("Conexión lenta, cobros cerrados y aviso de pago");
+  {
+    const p = await nueva();
+    await p.route("**/api/estado", () => {}); // nunca responde
+    await p.goto(BASE + "/", { waitUntil: "load" });
+    ok(!(await p.textContent("#dar")).includes("WhatsApp"), "sin respuesta del servidor sigue ofreciendo el pago");
+    await p.route("**/api/propina", (r) => r.fulfill({ status: 503, json: { error: "cerrado" } }));
+    await p.route(/wa\.me/, (r) => r.fulfill({ body: "WhatsApp", contentType: "text/html" }));
+    await Promise.all([p.waitForURL(/wa\.me/), p.click("#dar")]);
+    ok(new URL(p.url()).searchParams.get("text").includes("US$10"), "si resulta que está cerrado, sigue por WhatsApp con la cantidad");
+    await cerrar(p);
+    const c = await nueva();
+    await c.route("**/api/estado", (r) => r.fulfill({ json: { ...estado, abierto: false } }));
+    await c.ir("/");
+    ok((await c.textContent("#dar")).includes("WhatsApp") && (await c.textContent("#barra-dar")).includes("WhatsApp"), "cerrado, los dos botones dicen que abren WhatsApp");
+    await cerrar(c);
+    for (const [estadoCot, saldo, texto] of [["apartada", 50000, "La fecha es tuya"], ["liquidada", 0, "Todo está pagado"], ["conflicto", 50000, "no quedó apartada"], ["cancelada", 50000, "no quedó apartada"], ["pendiente", 50000, "apartando la fecha"]]) {
+      const g = await nueva();
+      await g.route("**/api/gracias*", (r) => r.fulfill({ json: { tipo: "anticipo", pagado: true, importe: 50000, moneda: "usd", cotizacion: "x", estado: estadoCot, saldo } }));
+      await g.goto(`${BASE}/gracias/?sesion=cs_test_x`, { waitUntil: "load" });
+      await g.waitForFunction((x) => document.querySelector("main").innerText.includes(x), texto, { timeout: 15000 }).catch(() => {});
+      ok((await g.innerText("main")).includes(texto), `gracias, contratación ${estadoCot}: «${texto}»`);
+      await cerrar(g);
+    }
   }
 
   console.log("Idiomas, música, contratar y accesibilidad");
@@ -126,7 +156,11 @@ const ok = (cond, texto) => { console.log((cond ? "  ✓ " : "  ✗ ") + texto);
     ok(await p.evaluate(() => document.activeElement.closest("#canciones") !== null), "el foco no se pierde al reproducir");
     await p.click("#pedir button");
     ok(await p.isVisible("#p-aviso") && await p.getAttribute("#p-fecha", "aria-invalid") === "true", "contratar pide lo que falta");
-    await p.fill("#p-fecha", "2027-08-14"); await p.fill("#p-lugar", "Oaxaca & Mazunte");
+    await p.fill("#p-fecha", "2020-01-01"); await p.fill("#p-lugar", "x"); await p.click("#pedir button");
+    ok((await p.textContent("#p-aviso")).includes("de hoy en adelante"), "no acepta una fecha pasada");
+    await p.fill("#p-lugar", ""); await p.fill("#p-fecha", "2027-08-14"); await p.click("#pedir button");
+    ok((await p.textContent("#p-aviso")) === "Falta la ciudad o el lugar.", "pide solo lo que falta");
+    await p.fill("#p-lugar", "Oaxaca & Mazunte");
     await p.evaluate(() => { window.open = (u) => { window.__abierto = u; }; });
     await p.click("#pedir button");
     const u = new URL(await p.evaluate(() => window.__abierto));

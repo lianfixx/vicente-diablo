@@ -36,6 +36,9 @@ export const manejar = (funcion) => async (contexto) => {
   }
 };
 
+/** Sigue trabajando después de responder; si falla, se anota y quien espera no se entera. */
+export const enSegundoPlano = (contexto) => (tarea) => contexto.waitUntil(tarea.catch((e) => console.error(e?.message)));
+
 /** Lee el cuerpo sin pasar de `maximo` bytes (no se confía en Content-Length). */
 export async function leerTexto(request, maximo) {
   if (Number(request.headers.get("Content-Length")) > maximo) throw new Falla("grande", 413);
@@ -83,7 +86,10 @@ export function parrafo(v, max) {
   return [...limpio].slice(0, max).join("").trim();
 }
 
-export const correoValido = (c) => c.length <= 200 && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(c);
+/** Correo en minúsculas y sin el punto final que a veces agrega el teclado. */
+export const limpiarCorreo = (v) => texto(v, 300).toLowerCase().replace(/[.\s]+$/, "");
+/** Sin puntos seguidos, al principio ni junto a la arroba. Lo demás lo revisa Stripe. */
+export const correoValido = (c) => c.length <= 200 && /^(?!\.|.*(?:\.\.|\.@|@\.))[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(c);
 export const horaValida = (h) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
 
 /** AAAA-MM-DD que existe en el calendario (rechaza 2027-02-30). */

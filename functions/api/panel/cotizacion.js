@@ -1,6 +1,6 @@
 /* POST /api/panel/cotizacion · crea una cotización y devuelve la dirección que se manda al cliente. */
 import { fechaOcupada, COBRO_MINIMO } from "../../_cotizacion.js";
-import { json, manejar, leerJSON, texto, parrafo, correoValido, horaValida, fechaReal, hoyMexico, ahoraISO, aleatorio, Falla } from "../../_util.js";
+import { json, manejar, leerJSON, texto, parrafo, limpiarCorreo, correoValido, horaValida, fechaReal, hoyMexico, ahoraISO, aleatorio, Falla } from "../../_util.js";
 
 const IDIOMAS = ["es", "en", "nl", "fr"];
 const TOTAL_MAXIMO = 99_999_999; // tope de Stripe por cobro
@@ -8,7 +8,7 @@ const TOTAL_MAXIMO = 99_999_999; // tope de Stripe por cobro
 export const onRequestPost = manejar(async ({ request, env }) => {
   const d = await leerJSON(request);
   const c = {
-    nombre: texto(d.nombre, 80), correo: texto(d.correo, 201).toLowerCase(), hora: texto(d.hora, 5),
+    nombre: texto(d.nombre, 80), correo: limpiarCorreo(d.correo), hora: texto(d.hora, 5),
     lugar: texto(d.lugar, 160), detalle: parrafo(d.detalle, 1000),
   };
   const porcentaje = d.porcentaje ?? 50;

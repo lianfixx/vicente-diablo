@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 2026-12-22 · Correcciones de la revisión independiente y pagos de prueba completos
+- Agente: Claude Code
+- Solicitud: Emi, 22/12/2026: «revisa que se cumpla con todo lo que te pedí, y que todo funcione perfecto».
+- Cambios (63 hallazgos confirmados por revisores aparte, más 4 de la segunda comprobación):
+  - Pago y contratos: la página de gracias y la de cotización confirman el pago aunque el aviso de Stripe tarde; quien paga y se queda sin fecha lo sabe; se cierran las páginas de pago abiertas de un día que se ocupa; `/api/saldo` lleva siempre a la factura vigente; reconoce facturas corregidas en Stripe; botón «Mandar la factura» si alguna no salió; fecha límite que coincide en Stripe y en el sitio. Se apaga Link: la página de pago ya no pide celular ni guardar datos.
+  - Panel: avisa si los cobros están apagados, si la fecha ya no está libre o si ese día toca; cierra pagos dobles y devoluciones; se pone al día solo; no deja quedarse sin acceso; deshacer bloqueos.
+  - Cuestionario: guarda pregunta por pregunta, sin pisarse entre dos ventanas.
+  - Portada y textos en 4 idiomas: datos de la biografía, avisos por caso, importes, encabezado en celulares angostos, funcionamiento en Safari anteriores.
+  - Publicación automática solo desde `main`. PDF del cuestionario al día.
+- Archivos: `functions/`, `sitio/`, `pruebas/`, `herramientas/generar.py`, `documentos/`, `.github/workflows/publicar-cloudflare.yml`, `README.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (303 comprobaciones); `VD_SIN_PAGO=1 node pruebas/navegador.js` local → aprobado; recorridos del panel, cotización y cuestionario → aprobados. En la vista previa con Stripe de prueba (versión anterior a estas correcciones): propina de US$10, anticipo de US$600, factura y saldo de US$600 pagados, y el panel lo sumó solo.
+- Pendiente: repetir los pagos de prueba con esta versión y publicar. Emi: activar la cuenta de Stripe. Vicente: contestar el cuestionario. Contador: tratamiento fiscal de propinas y anticipos.
+
 ## 2026-12-22 · Rediseño: donar primero, cotizaciones con enlace y panel propio
 - Agente: Claude Code
 - Solicitud: Emi, 22/12/2026: auditar a fondo y rehacer el sitio «sin parecer plantilla», minimalista y claro; «donar es lo principal» y casi instantáneo; precios en dólares; panel de administración; facturas; quitar avisos que estorban; investigar qué más aporta. Autorizó todo, incluida la publicación.

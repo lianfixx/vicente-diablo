@@ -2,12 +2,12 @@
  * Vicente Diablo · freno de abusos: cuenta solicitudes por ventana de 10 minutos.
  *
  * No se guarda la IP, solo una huella que cambia cada día y lleva un secreto derivado de las llaves:
- * sin él no se puede volver a la dirección. Un bar entero comparte red, por eso la propina es generosa.
+ * sin él no se puede volver a la dirección. Un bar entero comparte red, por eso la propina y su mensaje son generosos.
  */
 import { Falla, hoyMexico, huella } from "./_util.js";
 
 const VENTANA = 600_000;
-const LIMITES = { propina: 60, gracias: 240, mensaje: 10, entrar: 10, cotizacion: 10 };
+const LIMITES = { propina: 60, gracias: 240, mensaje: 60, entrar: 10, cotizacion: 10, saldo: 60 };
 
 /* Sin llaves configuradas (desarrollo) basta un valor al azar por proceso. */
 let respaldo;
