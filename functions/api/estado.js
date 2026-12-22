@@ -1,0 +1,27 @@
+/* GET /api/estado · lo que la portada necesita: si se puede dar, importes, conciertos, fechas ocupadas y correo. */
+import { PROPINA, leerAjustes, estaAbierto, sugeridos } from "../_estado.js";
+import { json, hoyMexico } from "../_util.js";
+
+export async function onRequestGet({ env }) {
+  const datos = { abierto: false, propina: PROPINA, conciertos: [], ocupadas: [], correo: "" };
+  try {
+    const hoy = hoyMexico();
+    const [ajustes, conciertos, ocupadas] = await Promise.all([
+      leerAjustes(env),
+      env.DB.prepare("SELECT fecha, hora, lugar, ciudad, enlace FROM conciertos WHERE fecha >= ? ORDER BY fecha, hora LIMIT 6").bind(hoy).all(),
+      env.DB.prepare(
+        `SELECT fecha FROM cotizaciones WHERE estado IN ('apartada','liquidada') AND fecha >= ?1
+         UNION SELECT fecha FROM bloqueos WHERE fecha >= ?1 ORDER BY fecha LIMIT 1000`,
+      ).bind(hoy).all(),
+    ]);
+    const vigentes = sugeridos(ajustes);
+    datos.propina = Object.fromEntries(Object.entries(PROPINA).map(([m, p]) => [m, { ...p, sugeridos: vigentes[m] }]));
+    datos.conciertos = conciertos.results;
+    datos.ocupadas = ocupadas.results.map((f) => f.fecha);
+    datos.correo = ajustes.correo || "";
+    datos.abierto = estaAbierto(env, ajustes);
+  } catch (e) {
+    console.error(e?.message); // Sin base: valores por omisión y cerrado.
+  }
+  return json(datos);
+}

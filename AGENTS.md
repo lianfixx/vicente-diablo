@@ -4,7 +4,7 @@ Este repositorio corresponde a **Vicente Diablo | Música en vivo**.
 
 1. Leer en este orden: `AGENTS.md` → `ia/REGLAS.md` → `ia/PROTOCOLO.md` → `README.md` → `CHANGELOG.md` y documentación específica.
 2. La fuente de verdad es el estado remoto vigente y las fuentes originales verificables. La memoria conversacional es contexto, no evidencia técnica.
-3. Preservar diseño, identidad, estructura, textos, recursos y comportamiento aprobados. No rediseñar por iniciativa propia.
+3. Preservar diseño, identidad, estructura, textos, recursos y comportamiento aprobados. No rediseñar por iniciativa propia. Emi pidió rehacer el diseño: el vigente, y el que ahora se preserva, es el del rediseño del 22/12/2026. El sitio anterior queda como historia en `recuperado/`.
 4. No inventar código fuente, integraciones, credenciales, datos comerciales, resultados de pruebas ni autorizaciones.
 5. Distinguir fuente original, recuperación parcial, reconstrucción y propuesta.
 6. No desplegar ni modificar el sitio publicado sin autorización concreta. No enviar correos ni mensajes a terceros.

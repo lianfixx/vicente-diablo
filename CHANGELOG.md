@@ -1,5 +1,55 @@
 # Registro de cambios
 
+## 2026-12-22 · Correcciones de la revisión independiente y pagos de prueba completos
+- Agente: Claude Code
+- Solicitud: Emi, 22/12/2026: «revisa que se cumpla con todo lo que te pedí, y que todo funcione perfecto».
+- Cambios (63 hallazgos confirmados por revisores aparte, más 4 de la segunda comprobación):
+  - Pago y contratos: la página de gracias y la de cotización confirman el pago aunque el aviso de Stripe tarde; quien paga y se queda sin fecha lo sabe; se cierran las páginas de pago abiertas de un día que se ocupa; `/api/saldo` lleva siempre a la factura vigente; reconoce facturas corregidas en Stripe; botón «Mandar la factura» si alguna no salió; fecha límite que coincide en Stripe y en el sitio. Se apaga Link: la página de pago ya no pide celular ni guardar datos.
+  - Panel: avisa si los cobros están apagados, si la fecha ya no está libre o si ese día toca; cierra pagos dobles y devoluciones; se pone al día solo; no deja quedarse sin acceso; deshacer bloqueos.
+  - Cuestionario: guarda pregunta por pregunta, sin pisarse entre dos ventanas.
+  - Portada y textos en 4 idiomas: datos de la biografía, avisos por caso, importes, encabezado en celulares angostos, funcionamiento en Safari anteriores.
+  - Publicación automática solo desde `main`. PDF del cuestionario al día.
+- Archivos: `functions/`, `sitio/`, `pruebas/`, `herramientas/generar.py`, `documentos/`, `.github/workflows/publicar-cloudflare.yml`, `README.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (303 comprobaciones); `VD_SIN_PAGO=1 node pruebas/navegador.js` local → aprobado; recorridos del panel, cotización y cuestionario → aprobados. En la vista previa con Stripe de prueba (versión anterior a estas correcciones): propina de US$10, anticipo de US$600, factura y saldo de US$600 pagados, y el panel lo sumó solo.
+- Pendiente: repetir los pagos de prueba con esta versión y publicar. Emi: activar la cuenta de Stripe. Vicente: contestar el cuestionario. Contador: tratamiento fiscal de propinas y anticipos.
+
+## 2026-12-22 · Rediseño: donar primero, cotizaciones con enlace y panel propio
+- Agente: Claude Code
+- Solicitud: Emi, 22/12/2026: auditar a fondo y rehacer el sitio «sin parecer plantilla», minimalista y claro; «donar es lo principal» y casi instantáneo; precios en dólares; panel de administración; facturas; quitar avisos que estorban; investigar qué más aporta. Autorizó todo, incluida la publicación.
+- Cambios:
+  - Portada nueva en 4 idiomas: la propina es la primera pantalla (US$5, 10, 20 u otra cantidad; también en pesos), con tres cuerdas que vibran y suenan. Después, música, quién es y contratar (tres datos y WhatsApp). Sin preguntas frecuentes, precios de prueba ni avisos sueltos.
+  - Servidor con base de datos Cloudflare D1 (`datos/`): propinas con mensaje para Vicente, cotizaciones con enlace propio, anticipo con Stripe y factura del saldo, fecha única por contrato, límite de solicitudes. Los cobros reales nacen apagados y se encienden en el panel.
+  - Panel `/panel/` sin contraseñas (enlace de un solo uso por dispositivo): lo recibido, contratos, fechas, presentaciones, cantidades sugeridas y cuestionario de Vicente.
+  - Páginas nuevas: `/cotizacion/`, `/cuestionario/` y `/cartel/` (código QR para imprimir). Legales más cortos y con quién cobra.
+  - Se retiran el catálogo por regiones, los precios de prueba, el candado anterior y los recursos sin uso (siguen en el historial).
+- Archivos: `sitio/`, `functions/`, `datos/`, `herramientas/`, `pruebas/`, `documentos/`, `wrangler.toml`, `.env.example`, `.github/workflows/publicar-cloudflare.yml`, `README.md`, `AGENTS.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (235 comprobaciones con Stripe imitado); `VD_SIN_PAGO=1 node pruebas/navegador.js` contra el sitio local con D1 → aprobado; capturas a 390 y 1440 px revisadas.
+- Pendiente: probar con Stripe de prueba en la vista previa, revisión independiente y publicar. Emi: activar la cuenta de Stripe. Vicente: contestar el cuestionario. Contador: tratamiento fiscal de propinas y anticipos.
+
+## 2026-12-21 · Los cobros pasan a la cuenta de Stripe de Emi
+- Agente: Claude Code
+- Solicitud: Emi, 01/12/2026: «no entiendo eso del stripe de vicente hazlo en el mío si o si», «hazlo tú eso de las llaves», «te autorizo todo»; 21/12/2026: «continúa».
+- Cambios: se abandona la cuenta conectada de Vicente; cobra «SISTEMAS DIGITALES». Los avisos legales y los textos en 4 idiomas dicen quién cobra (Sistemas Digitales, por cuenta de Vicente). Comentarios de `functions/` y README al día; la lógica de cobro no cambia. En la cuenta real de Stripe se creó el webhook `we_1UpGFlFlsmqIrhU90LzPp9ml` hacia `https://vicente-diablo.pages.dev/api/webhook`, y su firma se guardó como secreto `STRIPE_WEBHOOK_SECRET` de producción en Cloudflare. El sitio publicado no cambia.
+- Archivos: `functions/`, `herramientas/generar.py`, `sitio/assets/js/textos.js`, páginas generadas, `README.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; publicado en la vista previa y `VD_CON_STRIPE=1 node pruebas/navegador.js` contra ella → aprobado (cobros de prueba); consulta a la cuenta real → `charges_enabled: false`, faltan datos del titular y Stripe Tax sin domicilio ni registro.
+- Pendiente: llave restringida real (Stripe pide verificación por correo del titular); activar la cuenta de Stripe; domicilio y registro de IVA; precios reales y `prueba: false`; correo de contacto; autorización para publicar el sitio nuevo en producción. No se ha hecho ningún cobro real.
+
+## 2026-12-01 · Vista previa del sitio nuevo en Cloudflare
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 01/12/2026: «acepto» (publicar la vista previa).
+- Cambios: publicada la rama en la vista previa de Cloudflare Pages (https://nuevo.vicente-diablo.pages.dev) con sus funciones, desde la computadora en la nube con `wrangler`. Secretos de prueba (llave del entorno de prueba de Stripe y firma del webhook) guardados solo en el entorno de vista previa de Cloudflare. Webhook de prueba registrado en Stripe para esa dirección. Producción sin cambios.
+- Archivos: `CHANGELOG.md`, `README.md`.
+- Verificación: `VD_BASE=https://nuevo.vicente-diablo.pages.dev VD_CON_STRIPE=1 node pruebas/navegador.js` → aprobado; reserva de prueba pagada en la vista previa → webhook entregado y factura del saldo emitida ($9,000 MXN con $1,241.38 de IVA, vence 7 días antes); cabeceras de seguridad presentes.
+- Pendiente: precios reales, alta de Vicente en Stripe real, llaves reales en producción, autorización para publicar en producción.
+
+## 2026-12-01 · Sitio nuevo desde cero con reservas, propinas, Stripe Connect, Tax e Invoicing
+- Agente: Claude Code (claude-opus-5-5)
+- Solicitud: Emi, 01/12/2026: integrar Stripe (Payments, Connect, Invoicing, Tax) «de manera perfecta» y rehacer el sitio desde cero, minimalista, con 4 secciones (donar, conócelo, música y redes, contrataciones). Decisiones de Emi: Connect con comisión; reserva con pago inmediato (50 % al reservar y factura por el saldo); estilo entre blanco tipográfico y claro cálido, profesional; 4 idiomas; política de cancelación actual; paquetes por región; precios de prueba hasta que Vicente conteste.
+- Cambios: sitio nuevo en `sitio/` (portada, Contratar con paquetes por región, calendario y resumen; Música y redes; Conócelo; Donar; preguntas; legales, gracias, 404) en es, en, nl y fr, con tipografías e iconos alojados en el sitio y sin llamadas a terceros al cargar. Servidor de cobros en `functions/` (Cloudflare Pages Functions): catálogo y disponibilidad desde Stripe, reserva con Checkout (cobro directo en la cuenta conectada de Vicente, comisión 15 %, IVA con Stripe Tax), propina (comisión 5 %, sin impuesto), webhook firmado que confirma la fecha y emite la factura del saldo con Stripe Invoicing. Recomendación de Connect: cobros directos con Vicente como vendedor, panel completo, comisiones y saldos negativos a cargo de Stripe. Textos legales reescritos para el flujo nuevo. Herramienta `herramientas/generar.py`. Pruebas actualizadas. El sitio anterior queda en el historial y en `recuperado/`.
+- Archivos: `sitio/` (reemplazado), `functions/` (nuevo), `herramientas/generar.py` (nuevo), `pruebas/verificar.py`, `pruebas/navegador.js`, `.gitignore`, `CHANGELOG.md`.
+- Verificación: entorno de prueba de Stripe → reserva pagada con tarjeta 4242, webhook 200, factura del saldo emitida y enviada ($4,750 MXN, vence 7 días antes), fecha bloqueada, doble reserva rechazada; IVA 16 % calculado con registro de prueba; `node pruebas/navegador.js` (con Stripe de prueba) → aprobado; `python3 pruebas/verificar.py` → aprobado; alta de la cuenta conectada de prueba → bloqueada por CAPTCHA de Stripe (la hace una persona).
+- Pendiente: precios reales; alta de Vicente en Stripe (real); llaves reales restringidas y webhook de Connect en producción; registro de IVA en la cuenta de Vicente; correo de contacto; tratamiento fiscal de propinas con contador; publicar en producción con autorización.
+
 ## 2026-11-30 · Sitio publicado en Cloudflare Pages
 - Agente: Claude Code (claude-opus-5-5)
 - Solicitud: Emi, 30/11/2026: «Hazlo tú, tienes mi autorización de todo» (fusionar el PR #2, crear la llave y publicar).

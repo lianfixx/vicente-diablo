@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Genera las páginas interiores de sitio/ y copia al HTML los textos en español.
+
+Uso: python3 herramientas/generar.py
+
+1. Lee sitio/assets/js/textos.js y pone el texto en español dentro de cada elemento con
+   data-t="clave" de las páginas (así el sitio se lee sin JavaScript y los buscadores lo ven).
+2. Escribe las páginas interiores (aviso de privacidad, condiciones, propinas, gracias, 404)
+   con la cabecera y el pie de index.html.
+Solo biblioteca estándar. Después: python3 pruebas/verificar.py
+"""
+import html
+import json
+import pathlib
+import re
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+SITIO = RAIZ / "sitio"
+DOMINIO = "https://vicente-diablo.pages.dev"
+VERSION = "22 de diciembre de 2026"
+
+
+def textos_es():
+    fuente = (SITIO / "assets/js/textos.js").read_text(encoding="utf-8")
+    bloque = re.search(r"\n  es: \{(.*?)\n  \},\n  en:", fuente, re.S).group(1)
+    pares = re.findall(r'"([^"]+)":\s*"((?:[^"\\]|\\.)*)"', bloque)
+    return {k: json.loads(f'"{v}"') for k, v in pares}
+
+
+ES = textos_es()
+
+
+def rellenar(doc):
+    """Pone el texto en español en cada data-t que no tenga marcadores {x}."""
+    def poner(m):
+        etiqueta, clave, resto, contenido, cierre = m.groups()
+        texto = ES.get(clave)
+        if texto is None or "{" in texto:
+            return m.group(0)
+        return f"{etiqueta}{clave}{resto}{html.escape(texto, quote=False)}{cierre}"
+    return re.sub(r'(<(?:[a-z0-9]+)[^>]*?data-t=")([^"]+)("[^>]*>)([^<]*)(</[a-z0-9]+>)', poner, doc)
+
+
+INDEX = (SITIO / "index.html").read_text(encoding="utf-8")
+CABECERA = re.search(r"<a class=\"saltar\".*?</header>", INDEX, re.S).group(0)
+PIE = re.search(r"<footer class=\"pie\">.*?</footer>", INDEX, re.S).group(0)
+# En páginas interiores el menú apunta a la portada.
+CABECERA_INT = re.sub(r'href="#(?!contenido)', 'href="/#', CABECERA)
+
+
+def pagina(ruta, titulo, descripcion, cuerpo, indexar=True):
+    robots = "" if indexar else '\n<meta name="robots" content="noindex">'
+    canon = f'\n<link rel="canonical" href="{DOMINIO}{ruta}">' if indexar else ""
+    return f"""<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(titulo)}</title>
+<meta name="description" content="{html.escape(descripcion)}">{robots}
+<meta name="theme-color" content="#FFFFFF">{canon}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/sitio.css">
+<script src="/assets/js/textos.js" defer></script>
+<script src="/assets/js/datos.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</head>
+<body>
+{CABECERA_INT}
+<main id="contenido" class="interior">
+{cuerpo}
+</main>
+{PIE}
+</body>
+</html>
+"""
+
+
+R = "Vicente García Torres"
+DOM = "Puerto Escondido, Oaxaca, México"
+CONTACTO = '<a href="https://wa.me/529541257547">+52&nbsp;954&nbsp;125&nbsp;7547</a>'
+
+LEGAL = {
+    "privacidad": dict(
+        titulo="Aviso de privacidad",
+        entrada="Qué datos tuyos recibe este sitio, para qué se usan y cómo pedir que se corrijan o se borren.",
+        secciones=[
+            ("Quién responde por tus datos", [
+                f"{R}, conocido como Vicente Diablo, con domicilio en {DOM}. Para cualquier duda, o si necesitas el domicilio completo, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
+            ]),
+            ("Qué datos se reciben", [
+                "<strong>Si escribes por WhatsApp:</strong> tu número, el nombre de tu perfil y lo que cuentes de tu evento. El sitio solo prepara el mensaje; se manda cuando tú lo envías.",
+                "<strong>Si pides una cotización:</strong> tu nombre, tu correo, la fecha, la hora y el lugar del evento, lo acordado y los pagos. La cotización se abre con una dirección privada; compártela solo con quien quieras que la vea.",
+                "<strong>Si dejas una propina:</strong> el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican.",
+                "<strong>Al pagar:</strong> los datos de tu tarjeta se escriben en la página de Stripe y este sitio nunca los ve. Stripe nos informa tu nombre, tu correo y el estado del pago.",
+                "<strong>Al navegar:</strong> no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. Spotify se conecta solo si pulsas reproducir.",
+                "No necesitamos datos sensibles, por ejemplo de salud o creencias. Por favor, no los incluyas en tus mensajes.",
+            ]),
+            ("Para qué se usan", [
+                "Para responderte, preparar tu cotización, cobrar, organizar la presentación, recibir tu propina, resolver aclaraciones y devoluciones y cumplir la ley. Todo eso es necesario para lo que tú pides.",
+                "No se manda publicidad. Si algún día quisiéramos avisarte de próximas fechas, te pediríamos permiso antes.",
+            ]),
+            ("Con quién se comparten", [
+                "Tres empresas usan los datos solo para que el sitio funcione: Sistemas Digitales, que administra el sitio y los cobros; Cloudflare, que aloja el sitio y su base de datos, y Stripe, que procesa los pagos y envía las facturas. Una parte puede guardarse fuera de México.",
+                "Con los músicos, los técnicos y el lugar de tu evento se comparte solo lo necesario para organizarlo y, con las autoridades, lo que la ley obligue. Para eso la ley no exige pedirte permiso. Si hiciera falta compartirlos con alguien más, te lo preguntaríamos primero. Tus datos no se venden.",
+            ]),
+            ("Cuánto tiempo se guardan", [
+                "Los de pagos y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.",
+            ]),
+            ("Tus derechos", [
+                "Puedes ver tus datos, corregirlos, borrarlos, oponerte a que se usen, limitar su uso o retirar un permiso que hayas dado. Es gratis; solo podrían cobrarse copias o envíos.",
+                "Escribe por WhatsApp con tu nombre, qué datos son y qué necesitas. Te pediremos un documento que confirme tu identidad o la de quien te represente y, si es una corrección, algo que la respalde.",
+                "La respuesta llega en un máximo de 20 días hábiles y, si procede, se cumple en los 15 siguientes. Cada plazo puede ampliarse una vez si el caso lo justifica. Si no te convence, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.",
+            ]),
+            ("Si estás en la Unión Europea", [
+                "Tus datos se usan para cumplir lo que contratas o pagas, para cumplir la ley, por el interés legítimo de proteger el sitio o con tu permiso. También puedes pedir una copia para llevarla a otro servicio y reclamar ante la autoridad de protección de datos de tu país.",
+            ]),
+            ("Si este aviso cambia", [
+                "La versión nueva se publica aquí con su fecha. Si tus datos se fueran a usar para algo distinto, te avisaríamos antes.",
+                "Este aviso sigue la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada el 20 de marzo de 2025.",
+            ]),
+        ]),
+    "terminos": dict(
+        titulo="Condiciones de contratación",
+        entrada="Cómo apartar una fecha con Vicente, cómo se paga y qué pasa si algo cambia.",
+        secciones=[
+            ("Quién toca y quién cobra", [
+                f"Quien toca es {R}, conocido como Vicente Diablo, con domicilio en {DOM}. Para cualquier duda o queja, o si necesitas el domicilio completo, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
+                "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Verás ese nombre junto al botón de pagar y, a veces abreviado, en tu estado de cuenta.",
+            ]),
+            ("Cómo se aparta una fecha", [
+                "La fecha, el lugar y el precio se acuerdan por WhatsApp. Después recibes una cotización en línea con todo el detalle.",
+                "La fecha queda apartada cuando aceptas la cotización y se confirma el pago del anticipo. Si alguien la aparta mientras pagas, se te devuelve todo.",
+            ]),
+            ("Precio y pagos", [
+                "El precio de la cotización es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta.",
+                "El anticipo es normalmente del 50 %; la cotización dice la cantidad exacta. El saldo te llega por correo como factura de Stripe y vence 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo.",
+                "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar.",
+            ]),
+            ("Cinco días para arrepentirte", [
+                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son los eventos que ocurren dentro de los diez días hábiles siguientes a la contratación.",
+            ]),
+            ("Si cambias de fecha o cancelas", [
+                "Mover la fecha no cuesta si avisas con más de 30 días naturales de anticipación y Vicente está disponible. Si pasados los cinco días decides cancelar, cuenta cuánto falta para el evento:",
+                "<strong>Más de 30 días:</strong> lo pagado se usa para otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve. Solo se descuentan gastos ya hechos con terceros y comprobados.",
+                "<strong>Entre 30 y 8 días:</strong> se conserva el anticipo.",
+                "<strong>7 días o menos:</strong> se cubre el precio total.",
+            ]),
+            ("Si Vicente no puede tocar", [
+                "Si la causa es suya, se te devuelve lo pagado y recibes además lo mismo que tú pagarías por cancelar con esa anticipación, nunca menos del 20 % del precio. Si el servicio fue deficiente, te corresponde una bonificación de al menos el 20 % de lo pagado. En ambos casos puedes reclamar también los daños.",
+                "Si es por algo que nadie puede evitar, como un huracán, nadie paga penas: se busca otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve lo pagado, menos gastos ya hechos con terceros y comprobados. Si ya se tocó más de la mitad del tiempo, la presentación se considera cumplida.",
+            ]),
+            ("El día del evento", [
+                "Quien organiza pone un espacio seguro y protegido de la lluvia, corriente eléctrica adecuada, acceso para el equipo y los permisos del lugar. También cubre los derechos de autor por tocar música en público, salvo que se acuerde otra cosa.",
+                "La música puede detenerse si hay riesgo para las personas o el equipo. Si el riesgo es responsabilidad de quien organiza, el precio se mantiene.",
+                "Puedes grabar para uso personal. Para una grabación profesional o un uso comercial, pide permiso a Vicente por escrito.",
+            ]),
+            ("Si algo no sale bien", [
+                "Escribe por WhatsApp y se busca una solución. También puedes acudir a la Procuraduría Federal del Consumidor (Profeco) o a los tribunales que te correspondan. Se aplican las leyes mexicanas y, en lo no previsto aquí, el Código Civil para el Estado de Oaxaca. Si tu evento es en otro país, conservas la protección que su ley da a los consumidores.",
+                'Tus datos se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>.',
+            ]),
+        ]),
+    "propinas": dict(
+        titulo="Condiciones de las propinas",
+        entrada="Una propina es una forma de agradecer la música que Vicente ya compartió. Das lo que quieras, una sola vez.",
+        secciones=[
+            ("Para quién es", [
+                f"Es para {R}, conocido como Vicente Diablo, con domicilio en {DOM}. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; verás ese nombre junto al botón de pagar y, a veces abreviado, en tu estado de cuenta.",
+                "Una propina no aparta fechas ni es un donativo deducible de impuestos.",
+            ]),
+            ("Cuánto y cómo", [
+                "Puedes dar entre 3 y 500 dólares estadounidenses, o entre 60 y 10,000 pesos mexicanos. Las cantidades que aparecen son una sugerencia; puedes escribir otra.",
+                "Es un solo pago, sin suscripción. Se hace en la página de Stripe y este sitio nunca ve los datos de tu tarjeta. Si tu tarjeta es de un banco mexicano, elige pesos. Si es de otro país, tu banco hace la conversión y puede cobrarte por ella.",
+            ]),
+            ("Si fue un error", [
+                f"Si pagaste dos veces o te equivocaste de cantidad, escribe por WhatsApp al {CONTACTO} dentro de los 30 días siguientes con la fecha y el importe. Se te devuelve al mismo medio de pago. No mandes el número de tu tarjeta.",
+            ]),
+            ("Tus datos", [
+                'Se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>. Dar una propina no te suscribe a nada.',
+            ]),
+        ]),
+}
+
+
+def legal(clave):
+    d = LEGAL[clave]
+    secciones = "\n".join(
+        f"<section><h2>{t}</h2>" + "".join(f"<p>{p}</p>" for p in ps) + "</section>" for t, ps in d["secciones"]
+    )
+    cuerpo = f"""<article class="legal angosto" lang="es">
+<h1>{d['titulo']}</h1>
+<p class="entrada">{d['entrada']}</p>
+<p class="estado">Versión del {VERSION}. <span data-t="legal.idioma">Este documento se publica en español.</span></p>
+{secciones}
+</article>"""
+    ruta = f"/legal/{clave}/"
+    destino = SITIO / "legal" / clave / "index.html"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(rellenar(pagina(ruta, f"{d['titulo']} · Vicente Diablo", d["entrada"], cuerpo)), encoding="utf-8")
+
+
+def gracias():
+    cuerpo = """<section class="angosto gracias" data-gracias>
+<div aria-live="polite">
+<h1 id="g-titulo" data-t="gracias.titulo">Gracias</h1>
+<p class="entrada" id="g-texto"></p>
+</div>
+<form id="mensaje" novalidate hidden>
+<h2 data-t="gracias.mensaje.t">¿Quieres decirle algo a Vicente?</h2>
+<div class="campo"><label for="m-texto" data-t="gracias.mensaje.texto">Tu mensaje</label><textarea id="m-texto" maxlength="280" rows="3" aria-describedby="m-falla m-privado"></textarea></div>
+<div class="campo"><label for="m-nombre" data-t="gracias.mensaje.nombre">Tu nombre (opcional)</label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
+<p class="falla" id="m-falla" role="alert" hidden></p>
+<button class="boton" type="submit" data-t="gracias.mensaje.enviar">Mandar mensaje</button>
+<p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo lee él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, escribe por WhatsApp.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
+</form>
+<p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
+<p class="acciones"><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
+</section>"""
+    destino = SITIO / "gracias" / "index.html"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False)), encoding="utf-8")
+
+
+def no_encontrada():
+    cuerpo = """<section class="angosto">
+<h1 data-t="nf.t">Esta página no existe.</h1>
+<p class="entrada" data-t="nf.p"></p>
+<p class="acciones"><a class="boton" href="/" data-t="volver">Volver al inicio</a></p>
+</section>"""
+    (SITIO / "404.html").write_text(rellenar(pagina("/404", "Página no encontrada · Vicente Diablo", "Página no encontrada.", cuerpo, indexar=False)), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    (SITIO / "index.html").write_text(rellenar(INDEX), encoding="utf-8")
+    for c in LEGAL:
+        legal(c)
+    gracias()
+    no_encontrada()
+    print("Páginas generadas:", ", ".join(["index"] + [f"legal/{c}" for c in LEGAL] + ["gracias", "404"]))

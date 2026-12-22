@@ -1,0 +1,24 @@
+# Cloudflare Pages · proyecto «vicente-diablo». Las llaves de Stripe NO van aquí: son secretos del proyecto.
+name = "vicente-diablo"
+compatibility_date = "2025-06-01"
+pages_build_output_dir = "sitio"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vicente-diablo-pruebas"
+database_id = "d7b58dd4-ddcc-4c2f-a21b-fb031efce45f"
+migrations_dir = "datos"
+
+[env.preview]
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "vicente-diablo-pruebas"
+database_id = "d7b58dd4-ddcc-4c2f-a21b-fb031efce45f"
+migrations_dir = "datos"
+
+[env.production]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "vicente-diablo"
+database_id = "ad8fd484-c927-4f79-8e5a-afa7d3938da1"
+migrations_dir = "datos"

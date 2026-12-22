@@ -1,0 +1,38 @@
+/*
+ * Vicente Diablo · cartel para imprimir (/cartel/).
+ * Todo se mide en cqw, el ancho de la hoja, para que A5, A4 y carta salgan iguales a su escala.
+ * La foto ocupa el alto que sobre; el texto y el QR no cambian de tamaño.
+ */
+.imprimir { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; max-width: 46rem; margin: 0 auto; padding: 1.5rem var(--margen); }
+.imprimir .nota { flex: 1 1 18rem; }
+
+.hoja { container-type: size; width: min(46rem, 100% - 2rem); aspect-ratio: 210 / 297; margin: 0 auto 3rem; overflow: hidden; display: flex; flex-direction: column; background: var(--palma); color: var(--tinta); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.foto { flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 11%; }
+
+.hoja h1 { padding: 3.6cqw 6cqw 0; font-size: 1rem; font-weight: 900; font-stretch: 62%; line-height: .74; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; }
+.hoja h1 span { display: block; }
+.arriba { font-size: 16cqw; }
+.nombre { margin-top: 1.8cqw; margin-left: -.2cqw; font-size: 27.7cqw; }
+
+.pie-cartel { display: flex; align-items: stretch; gap: 5cqw; padding: 4.4cqw 6cqw 0; }
+.qr { flex: none; width: 41cqw; height: 41cqw; background: #fff; }
+.lado { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.tip { font-size: 15cqw; font-weight: 800; font-stretch: 62%; line-height: .86; letter-spacing: -.01em; }
+.como { font-size: 3.4cqw; font-weight: 550; font-stretch: 85%; line-height: 1.35; }
+.direccion { max-width: none; padding: 3.2cqw 6cqw 5.5cqw; font-size: 8.45cqw; font-weight: 700; font-stretch: 75%; letter-spacing: -.01em; line-height: 1; white-space: nowrap; }
+
+/* Carta es más baja que A4: se aprieta lo de abajo para que la foto conserve la cara y el micrófono. */
+@container (min-aspect-ratio: 3 / 4) {
+  .foto { object-position: 50% 15%; }
+  .hoja h1 { padding-top: 3cqw; }
+  .pie-cartel { padding-top: 3.6cqw; }
+  .qr { width: 36cqw; height: 36cqw; }
+  .direccion { padding: 2.8cqw 6cqw 4.6cqw; }
+}
+
+@page { margin: 0; }
+@media print {
+  body { background: var(--palma); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .imprimir { display: none; }
+  .hoja { width: 100vw; height: 100vh; aspect-ratio: auto; margin: 0; break-inside: avoid; }
+}

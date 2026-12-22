@@ -1,79 +1,94 @@
 # Vicente Diablo | Música en vivo
 
-Sitio público: https://vicente-diablo.emilianomilla.chatgpt.site
+Sitio de Vicente Diablo, músico de Puerto Escondido. Sirve para dejarle una propina, conocer su música y contratarlo.
 
-## Estado
+- Sitio: https://vicente-diablo.pages.dev
+- Vista previa, con pagos de prueba: https://nuevo.vicente-diablo.pages.dev
 
-El sitio publicado se hizo en otra plataforma y su fuente editable no está disponible. El 30/11/2026 se reconstruyó desde cero en `sitio/`, con el mismo diseño y comportamiento, comprobado contra el sitio vivo. Falta publicarlo y llenar los datos del responsable.
+Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada cambio se registra en `CHANGELOG.md`.
 
-## Regla de diseño
+## Cómo funciona
 
-Preservar la versión aprobada, identidad, recursos, secciones y comportamiento. No activar cobros, donaciones, formularios ni integraciones sin validar proveedores, beneficiarios y condiciones.
+- **Propinas.** Se elige una cantidad en dólares o pesos y se paga en la página de Stripe. Cobra la cuenta de Emi, «Sistemas Digitales», por encargo de Vicente. El cartel con QR está en `/cartel/` y manda a `/p`.
+- **Contrataciones.** El sitio pide fecha, ciudad y tipo de evento y abre WhatsApp. El precio se acuerda ahí. Después se crea una cotización en el panel y se le manda al cliente su dirección. La fecha queda apartada cuando paga el anticipo; el saldo le llega por correo como factura de Stripe.
+- **Panel.** En `/panel/` están las propinas y sus mensajes, las cotizaciones, las fechas ocupadas, los conciertos, las cantidades sugeridas y el interruptor «Cobros en línea».
+- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel.
 
-## Reglas de trabajo
+## Qué hay en cada carpeta
 
-- Leer primero `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`.
-- Separar fuente original recuperada, reconstrucción y propuesta; nunca etiquetar una reconstrucción como fuente original.
-- No desplegar, publicar cambios en el sitio, enviar comunicaciones ni activar pagos sin autorización específica.
-- Registrar cada cambio y su verificación en `CHANGELOG.md`.
-- No incluir secretos, contraseñas, tokens, cookies, datos personales sensibles ni credenciales en Git. Usar variables de entorno locales ignoradas y GitHub Actions Secrets para ejecución protegida.
-
-## Próximos pasos
-
-1. Enviar a Vicente `documentos/cuestionario-vicente.pdf` y capturar sus respuestas en `config.js` y en las plantillas, sin subir datos privados al repositorio.
-2. Llenar el responsable y los enlaces de pago en `config.js`.
-3. Agregar el secreto `CLOUDFLARE_API_TOKEN` en GitHub para que se publique solo; después, elegir dominio. *(Sitio ya publicado en https://vicente-diablo.pages.dev.)*
-4. Resolver los pendientes jurídicos de `documentos/REVISION-JURIDICA.md`, sección 3.
-
-## Qué contiene este repositorio
-
-| Carpeta | Qué es |
+| Carpeta | Contenido |
 |---|---|
-| `sitio/` | **El sitio, reconstruido desde cero el 30/11/2026.** HTML, CSS y JavaScript sin dependencias ni compilación. Conserva el diseño, las rutas, los 4 idiomas (español, inglés, neerlandés y francés), las animaciones, el reproductor de Spotify y el globo del sitio publicado. Coincide con él píxel a píxel (diferencia menor a 0.3 %). |
-| `sitio/assets/js/config.js` | **Lo único que hay que editar:** WhatsApp, datos del responsable, enlaces de pago, fechas, destinos y canciones. |
-| `documentos/` | Plantillas de contrato, cotización y rider; revisión jurídica (`REVISION-JURIDICA.md`); cuestionario para Vicente (`.md` y `.pdf`). |
-| `recuperado/2026-11-18/` | Copia de lo que entregaba el sitio publicado, con hashes. Es la referencia del diseño. |
-| `docs/` | Auditoría del 18/11/2026 e inspección del 12/11/2026, con su fe de erratas. |
-| `pruebas/` | `verificar.py` (sin dependencias) y `navegador.js` (Playwright). |
+| `sitio/` | Páginas, estilos y JavaScript, sin librerías ni compilación. Textos en español, inglés, neerlandés y francés en `assets/js/textos.js`; contacto y canciones en `assets/js/datos.js`. |
+| `functions/` | Cobros, cotizaciones y panel (Cloudflare Pages Functions). |
+| `datos/` | Tablas de la base D1. |
+| `herramientas/` | `generar.py` escribe los textos legales, `/gracias/` y la página 404, y copia al HTML los textos en español. `qr.mjs` genera el QR del cartel. |
+| `documentos/` | Revisión jurídica y plantillas de cotización, contrato y rider. |
+| `pruebas/` | Verificación del repositorio, del servidor y del sitio en navegador. |
+| `recuperado/`, `docs/` | Historia: copia del sitio anterior y auditorías. No se editan. |
 
-La reconstrucción simplificada de la raíz (`index.html`, `contratar.html`…) se retiró el 30/11/2026; sigue en el historial de Git.
+Después de cambiar `textos.js` o un texto legal: `python3 herramientas/generar.py`.
 
-## Ver el sitio en local
-
-```
-cd sitio && python3 -m http.server 8930
-```
-
-Abrir http://localhost:8930. Debe servirse desde `sitio/` porque las rutas son absolutas.
-
-## Verificar
+## Probar en tu computadora
 
 ```
-python3 pruebas/verificar.py                 # enlaces, traducciones, registro, secretos, hashes
-node pruebas/navegador.js                    # con el sitio servido en el puerto 8930
+npx wrangler d1 migrations apply DB --local
+npx wrangler pages dev --port 8788
 ```
+
+Las llaves de prueba de Stripe van en `.dev.vars`, que Git ignora. Sin llaves, el sitio abre con los cobros cerrados. Para recibir los avisos de Stripe: `stripe listen --forward-to localhost:8788/api/webhook`.
+
+```
+python3 pruebas/verificar.py     # enlaces, traducciones, registro y secretos
+node pruebas/servidor.mjs        # cobros, cotizaciones y panel, con Stripe simulado
+node pruebas/navegador.js        # el sitio en navegador (Playwright), con wrangler encendido
+```
+
+## Entrar al panel
+
+No hay contraseñas. Cada dispositivo entra con un enlace de un solo uso que dura 24 horas y queda conectado 180 días. Quien ya entró crea desde el panel el enlace de otro dispositivo o persona, y ahí mismo puede quitar uno perdido.
+
+El primer enlace, o uno nuevo si nadie puede entrar, se crea desde la terminal:
+
+```
+TOKEN=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')
+HUELLA=$(printf %s "$TOKEN" | sha256sum | cut -d' ' -f1)
+npx wrangler d1 execute DB --remote --env production --command \
+  "INSERT INTO accesos (huella, nombre, vence) VALUES ('$HUELLA', 'Emi', strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+1 day'))"
+echo "https://vicente-diablo.pages.dev/panel/#$TOKEN"
+```
+
+En la base solo queda la huella del enlace. Trátalo como una llave: quien lo abra primero entra.
+
+## Base de datos
+
+Hay dos bases D1, declaradas en `wrangler.toml`: `vicente-diablo` (producción) y `vicente-diablo-pruebas` (vista previa). Para aplicar las tablas nuevas de `datos/`:
+
+```
+npx wrangler d1 migrations apply DB --remote --env preview
+npx wrangler d1 migrations apply DB --remote --env production
+```
+
+Guarda nombres, correos y mensajes de personas reales: no copies su contenido al repositorio.
 
 ## Publicar
 
-El sitio se publica en **Cloudflare Pages**, proyecto `vicente-diablo` (https://vicente-diablo.pages.dev), autorizado por Emi el 30/11/2026. GitHub lo publica solo en cada cambio a `main` que toque `sitio/` (`.github/workflows/publicar-cloudflare.yml`), o a mano desde Actions → «Publicar en Cloudflare Pages» → Run workflow. Antes de publicar corre `pruebas/verificar.py`.
-
-Requisito único: el secreto `CLOUDFLARE_API_TOKEN` en GitHub (Settings → Secrets and variables → Actions), con el permiso «Cloudflare Pages: Edit». Sin él, el flujo avisa y no publica.
-
-**Estado al 30/11/2026:** publicado en producción desde `main` (`65c331b`) con `wrangler` desde la computadora en la nube de Emi (Simular Box «main», sesión de Cloudflare autorizada por OAuth). El secreto de GitHub aún no existe: Cloudflare bloquea la creación automática de llaves desde scripts, así que hay que crearla a mano. Mientras tanto, cada publicación se hace desde el box:
+Solo con autorización de Emi. Primero las tablas, después el sitio, desde la raíz del repositorio:
 
 ```
-cd /workspace/vicente-diablo && git pull && /workspace/cf/node_modules/.bin/wrangler pages deploy sitio --project-name vicente-diablo --branch main
+npx wrangler pages deploy --branch nuevo    # vista previa
+npx wrangler pages deploy --branch main     # producción
 ```
 
-Antes de anunciar el sitio:
+`.github/workflows/publicar-cloudflare.yml` publica cada cambio a `main` cuando existe en GitHub el secreto `CLOUDFLARE_API_TOKEN`. Hoy falta, así que se publica a mano.
 
-1. Llenar `responsable.operador` y, si habrá propinas, `pagos` en `config.js`. Sin esos datos, los avisos legales dicen «pendiente de publicar» y las propinas quedan apagadas.
-2. En cada enlace de pago de Stripe, redirigir a `https://vicente-diablo.pages.dev/pago?estado=gracias` (o al dominio definitivo).
-3. Si el dominio cambia, reemplazar `https://vicente-diablo.emilianomilla.chatgpt.site` en `sitio/**/*.html`, `robots.txt` y `sitemap.xml`. Mientras el sitio anterior siga en línea, las etiquetas canónicas apuntan a él.
+## Qué falta para cobrar
 
-## Diferencias con el sitio publicado
+Con una llave de prueba todo está abierto. Con la llave real no se cobra nada hasta terminar estos pasos:
 
-- Sin servidor: no hay panel de administración, base de datos ni reservas con pago inmediato. El formulario prepara el mensaje de WhatsApp (igual que hoy, ahora incluye el teléfono) y las propinas usan enlaces de pago.
-- Textos legales reescritos conforme a la ley vigente (`documentos/REVISION-JURIDICA.md`); se publican en español. Se añadió el aviso de privacidad simplificado junto al formulario.
-- Se corrigió una falla del sitio vivo: en pantallas grandes, al cargar arriba del todo mostraba el lema en lugar del título hasta el primer desplazamiento.
-- El sitio no llama a ningún tercero al cargar; Spotify se conecta solo cuando la persona pulsa reproducir.
+1. **Activar la cuenta de Stripe** «Sistemas Digitales» con los datos de su titular, y describir ahí que cobra propinas y presentaciones por encargo de un músico. El motivo está en `documentos/REVISION-JURIDICA.md`, sección 3.
+2. **Guardar la llave real** en Cloudflare Pages como secreto `STRIPE_SECRET_KEY` de producción: `npx wrangler pages secret put STRIPE_SECRET_KEY`. Nunca en el repositorio.
+3. **Revisar el webhook** en Stripe: debe apuntar a `https://vicente-diablo.pages.dev/api/webhook` con tres eventos, `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`. Su firma se guarda como secreto `STRIPE_WEBHOOK_SECRET`.
+4. **Encender los recibos por correo** en Stripe (Configuración → Negocio → Correos a clientes → «Pagos realizados») y completar los datos públicos: nombre legal, domicilio, correo de atención y enlace al aviso de privacidad. Sin esto el sitio promete un recibo que no llega. En modo de prueba no se mandan recibos.
+5. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
+
+Los impuestos se calculan con Stripe Tax solo si la variable `STRIPE_TAX` vale `si`, y antes hay que registrar el domicilio y el IVA en Stripe. Los pendientes legales y fiscales están en `documentos/REVISION-JURIDICA.md`.
