@@ -4,6 +4,7 @@
  */
 import { CATALOGO, buscarPaquete } from "../_catalogo.js";
 import { fechasOcupadas, rango } from "../_agenda.js";
+import { reservasAbiertas } from "../_estado.js";
 import { stripe, cuentaVicente, json, sufijo, ErrorStripe } from "../_stripe.js";
 
 const IDIOMAS = { es: "es-419", en: "en", nl: "nl", fr: "fr" };
@@ -12,6 +13,7 @@ const texto = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, m
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c);
 
 export async function onRequestPost({ request, env }) {
+  if (!reservasAbiertas(env)) return json({ error: "cerrado" }, 503);
   let d;
   try { d = await request.json(); } catch { return json({ error: "solicitud" }, 400); }
   if (d.sitio) return json({ error: "solicitud" }, 400); // campo trampa para robots

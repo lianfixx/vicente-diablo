@@ -84,7 +84,9 @@
       <p class="entrada" id="contratar-intro"></p>
       <p class="aviso-prueba" id="aviso-prueba" hidden data-t="contratar.prueba">Precios de prueba: todavía no se cobra en modo real.</p>
 
-      <form class="reserva" id="reserva" novalidate>
+      <p class="cotizar" id="cotizar" hidden><a class="boton" href="https://wa.me/529541257547" data-whatsapp data-whatsapp-texto="cotizar.mensaje" target="_blank" rel="noopener noreferrer"><span data-t="cotizar.boton">Pedir cotización por WhatsApp</span><svg class="i" aria-hidden="true"><use href="#i-externo"/></svg></a></p>
+
+      <form class="reserva" id="reserva" novalidate hidden>
         <fieldset class="paso">
           <legend data-t="paso.lugar">Dónde y formato</legend>
           <div class="regiones" role="radiogroup" id="regiones"></div>
@@ -149,7 +151,7 @@
         </aside>
       </form>
 
-      <p class="otro"><span data-t="otro">¿Otra fecha, otro lugar o algo a la medida?</span> <a class="enlace" href="https://wa.me/529541257547" data-whatsapp target="_blank" rel="noopener noreferrer"><span data-t="otro.whatsapp">Escríbenos por WhatsApp</span><svg class="i" aria-hidden="true"><use href="#i-externo"/></svg></a></p>
+      <p class="otro" id="otro" hidden><span data-t="otro">¿Otra fecha, otro lugar o algo a la medida?</span> <a class="enlace" href="https://wa.me/529541257547" data-whatsapp target="_blank" rel="noopener noreferrer"><span data-t="otro.whatsapp">Escríbenos por WhatsApp</span><svg class="i" aria-hidden="true"><use href="#i-externo"/></svg></a></p>
     </div>
   </section>
 
@@ -188,8 +190,9 @@
   <section id="donar" class="seccion" aria-labelledby="donar-titulo">
     <div class="contenedor">
       <h2 id="donar-titulo" data-t="donar.titulo">Donar</h2>
-      <p class="entrada" data-t="donar.intro">Si su música te acompaña, puedes dejarle una propina.</p>
-      <form class="propina" id="propina" novalidate>
+      <p class="entrada" id="donar-intro" hidden data-t="donar.intro">Si su música te acompaña, puedes dejarle una propina.</p>
+      <p class="entrada" id="donar-cerrado" hidden data-t="donar.cerrado">Las propinas en línea todavía no están abiertas. Escuchar y compartir su música también le ayuda.</p>
+      <form class="propina" id="propina" novalidate hidden>
         <div class="importes" role="radiogroup" id="importes"></div>
         <label class="campo campo-importe"><span data-t="donar.otro">Otro importe</span>
           <span class="importe-entrada"><span aria-hidden="true">$</span><input name="otro" inputmode="numeric" pattern="[0-9]*" maxlength="5"><span aria-hidden="true">MXN</span></span>
@@ -197,15 +200,15 @@
         <button class="boton" type="submit" id="dar"></button>
         <p class="error" id="propina-error" role="alert" hidden></p>
       </form>
-      <p class="nota"><span data-t="donar.nota">Pago único y voluntario con Stripe, que cobra Sistemas Digitales por cuenta de Vicente. No es un donativo deducible de impuestos.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Condiciones</a></p>
+      <p class="nota" id="donar-nota" hidden><span data-t="donar.nota">Pago único y voluntario con Stripe, que cobra Sistemas Digitales por cuenta de Vicente. No es un donativo deducible de impuestos.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Condiciones</a></p>
     </div>
   </section>
 
   <section class="seccion" aria-labelledby="faq-titulo">
     <div class="contenedor angosto">
       <h2 id="faq-titulo" data-t="faq.titulo">Preguntas frecuentes</h2>
-      <details><summary data-t="faq.1.p">¿Qué incluye cada paquete?</summary><p data-t="faq.1.r">Las horas de música y el formato que elijas. Lo demás que necesite tu evento (sonido, canciones a pedido, horarios) lo acordamos por WhatsApp antes de la fecha.</p></details>
-      <details><summary data-t="faq.2.p">¿Cómo pago el saldo?</summary><p data-t="faq.2.r">Te llega por correo una factura de Stripe con vencimiento 7 días antes del evento. La pagas con tarjeta u otros métodos disponibles.</p></details>
+      <details data-solo-reservas hidden><summary data-t="faq.1.p">¿Qué incluye cada paquete?</summary><p data-t="faq.1.r">Las horas de música y el formato que elijas. Lo demás que necesite tu evento (sonido, canciones a pedido, horarios) lo acordamos por WhatsApp antes de la fecha.</p></details>
+      <details data-solo-reservas hidden><summary data-t="faq.2.p">¿Cómo pago el saldo?</summary><p data-t="faq.2.r">Te llega por correo una factura de Stripe con vencimiento 7 días antes del evento. La pagas con tarjeta u otros métodos disponibles.</p></details>
       <details><summary data-t="faq.3.p">¿Y si necesito cancelar o cambiar la fecha?</summary><p data-t="faq.3.r">Con más de 30 días de anticipación cambias la fecha sin costo o se te devuelve lo pagado; entre 30 y 8 días se conserva el anticipo; con 7 días o menos se cubre el total. Si Vicente no puede presentarse, se te devuelve todo y un 20 % adicional.</p></details>
     </div>
   </section>

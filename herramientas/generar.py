@@ -135,6 +135,7 @@ LEGAL = {
                 "Lo que tu evento necesite además (sonido, canciones a pedido, horarios especiales, traslados no incluidos) se acuerda por escrito antes de la fecha y, si tiene costo, se cotiza aparte.",
             ]),
             ("Reserva, anticipo y saldo", [
+                "Cuando la reserva en línea no esté abierta en el sitio, la contratación se acuerda por WhatsApp con una cotización por escrito, que fija el precio y la forma de pago.",
                 "Reservas eligiendo paquete, fecha y hora y pagando un anticipo del 50 % del precio en la página de pago de Stripe. La fecha queda apartada cuando Stripe confirma el pago; mientras pagas, la fecha se reserva hasta por 30 minutos. Recibirás el recibo por correo.",
                 "El saldo del 50 % llega por correo como factura de Stripe, con vencimiento 7 días antes del evento. La reserva en línea admite fechas a partir de 15 días; para fechas más próximas escríbenos por WhatsApp.",
             ]),
@@ -170,6 +171,7 @@ LEGAL = {
                 f"Es para {R}, con domicilio en {DOM}. La cobra por su cuenta Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás en la página de pago y en el recibo. Contacto: {CORREO}.",
             ]),
             ("Importe y forma de pago", [
+                "Las propinas se reciben en línea solo cuando el sitio muestra el formulario de pago.",
                 "Puedes elegir $75, $150 o $300 pesos mexicanos u otro importe entre $20 y $10,000 MXN. Es un pago único, sin suscripción ni cargos recurrentes. Stripe procesa el pago en su propia página; el sitio no ve tu tarjeta. Stripe puede mostrarte el importe en tu moneda con su tipo de cambio y tu banco puede cobrar comisiones por conversión.",
                 "Tu comprobante es el recibo que te envía Stripe por correo.",
             ]),

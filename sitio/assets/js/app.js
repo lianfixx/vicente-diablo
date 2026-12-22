@@ -49,17 +49,18 @@
       if (el.dataset.responsable === "correo") { el.innerHTML = ""; const a = document.createElement("a"); a.className = "enlace"; a.href = `mailto:${v}`; a.textContent = v; el.append(a); }
       else el.textContent = v;
     });
-    if (DATOS.whatsapp) $$("[data-whatsapp]").forEach((a) => { a.href = `https://wa.me/${DATOS.whatsapp}`; });
+    if (DATOS.whatsapp) $$("[data-whatsapp]").forEach((a) => {
+      const texto = a.dataset.whatsappTexto;
+      a.href = `https://wa.me/${DATOS.whatsapp}${texto ? `?text=${encodeURIComponent(t(texto))}` : ""}`;
+    });
     const anio = $("[data-anio]"); if (anio) anio.textContent = new Date().getFullYear();
   }
 
   /* ---------- Reserva ---------- */
-  const reserva = { catalogo: null, region: null, paquete: null, fecha: "", mes: null, enviando: false };
+  const reserva = { catalogo: null, region: null, paquete: null, fecha: "", mes: null, enviando: false, listo: false };
   const PREFERIDA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
 
   async function cargarCatalogo() {
-    const estado = $("#cal-estado");
-    if (estado) estado.textContent = t("cal.cargando");
     try {
       const r = await fetch("/api/catalogo", { headers: { Accept: "application/json" } });
       if (!r.ok) throw new Error();
@@ -67,7 +68,9 @@
     } catch {
       reserva.catalogo = null;
     }
-    if (!reserva.catalogo) { if (estado) estado.textContent = t("cal.sinagenda"); return; }
+    reserva.listo = true;
+    abrirSecciones();
+    if (!reserva.catalogo?.reservas) { pintarIntro(); return; }
     const c = reserva.catalogo;
     reserva.region = c.regiones.find((r) => r.id === PREFERIDA[idioma]) || c.regiones[0];
     reserva.mes = c.desde.slice(0, 7);
@@ -75,12 +78,25 @@
     pintarReserva();
   }
 
+  /* Muestra la reserva y las propinas solo si el servidor las tiene abiertas; si no, WhatsApp. */
+  function abrirSecciones() {
+    const reservas = Boolean(reserva.catalogo?.reservas);
+    const propinas = Boolean(reserva.catalogo?.propinas);
+    $("#cotizar").hidden = reservas;
+    $("#reserva").hidden = $("#otro").hidden = !reservas;
+    $$("[data-solo-reservas]").forEach((el) => { el.hidden = !reservas; });
+    $("#donar-cerrado").hidden = propinas;
+    $("#propina").hidden = $("#donar-nota").hidden = $("#donar-intro").hidden = !propinas;
+  }
+
   function pintarIntro() {
-    const c = reserva.catalogo;
     const intro = $("#contratar-intro");
-    if (intro) intro.textContent = t("contratar.intro", { anticipo: `${(c?.anticipo ?? 5000) / 100} %`, dias: c?.saldoDiasAntes ?? 7 });
+    if (!intro || !reserva.listo) return;
+    const c = reserva.catalogo?.reservas ? reserva.catalogo : null;
+    if (!c) { intro.textContent = t("cotizar.intro"); return; }
+    intro.textContent = t("contratar.intro", { anticipo: `${c.anticipo / 100} %`, dias: c.saldoDiasAntes });
     const desde = $("#desde");
-    if (desde && c) {
+    if (desde) {
       const region = c.regiones.find((r) => r.id === PREFERIDA[idioma]) || c.regiones[0];
       const minimo = Math.min(...region.paquetes.map((p) => p.precio));
       desde.textContent = t("hero.desde", { precio: dinero(minimo, region.moneda) });
@@ -313,10 +329,9 @@
     caja.querySelector("h1 + p").dataset.t = `gracias.${tipo}.p`;
   }
 
-  function todo() { traducir(); pintarIntro(); if (reserva.catalogo) pintarReserva(); pintarMusica(); pintarPropina(); }
+  function todo() { traducir(); contacto(); pintarIntro(); if (reserva.catalogo?.reservas) pintarReserva(); pintarMusica(); pintarPropina(); }
 
   gracias();
-  contacto();
   const selector = $("#idioma");
   if (selector) selector.addEventListener("change", () => { idioma = selector.value; guardar("vd-idioma", idioma); todo(); });
   if ($("#reserva")) {
@@ -325,7 +340,11 @@
     $("#cal-sig").addEventListener("click", () => moverMes(1));
     $("#propina").addEventListener("submit", enviarPropina);
     $("#propina").elements.otro.addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); pintarPropina(); });
-    cargarCatalogo().then(pintarPropina);
+    cargarCatalogo().then(() => {
+      pintarPropina();
+      // El alto de la página cambió: conserva el destino de enlaces como /#donar.
+      if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+    });
   }
   todo();
 })();

@@ -145,6 +145,7 @@ legend { font-family: var(--serif); font-size: 1.4rem; margin-bottom: 1.25rem; p
 .casilla { display: flex; gap: .65rem; align-items: flex-start; font-size: .9rem; margin: 1.25rem 0 1rem; cursor: pointer; }
 .casilla input { width: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; }
 .error { color: var(--error); font-size: .9rem; margin-top: .75rem; }
+.cotizar { margin-top: 2rem; }
 .otro { margin-top: 3rem; color: var(--tinta-2); display: flex; flex-wrap: wrap; gap: .5rem; }
 
 /* Música */
