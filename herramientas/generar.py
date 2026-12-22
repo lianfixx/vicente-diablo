@@ -17,7 +17,7 @@ import re
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITIO = RAIZ / "sitio"
 DOMINIO = "https://vicente-diablo.pages.dev"
-VERSION = "21 de diciembre de 2026"
+VERSION = "22 de diciembre de 2026"
 
 
 def textos_es():
@@ -42,10 +42,10 @@ def rellenar(doc):
 
 
 INDEX = (SITIO / "index.html").read_text(encoding="utf-8")
-CABECERA = re.search(r"<svg width=\"0\".*?</header>", INDEX, re.S).group(0)
+CABECERA = re.search(r"<a class=\"saltar\".*?</header>", INDEX, re.S).group(0)
 PIE = re.search(r"<footer class=\"pie\">.*?</footer>", INDEX, re.S).group(0)
 # En páginas interiores el menú apunta a la portada.
-CABECERA_INT = CABECERA.replace('href="#', 'href="/#')
+CABECERA_INT = re.sub(r'href="#(?!contenido)', 'href="/#', CABECERA)
 
 
 def pagina(ruta, titulo, descripcion, cuerpo, indexar=True):
@@ -58,17 +58,18 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo)}</title>
 <meta name="description" content="{html.escape(descripcion)}">{robots}
-<meta name="theme-color" content="#FBFAF8">{canon}
+<meta name="theme-color" content="#FFFFFF">{canon}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/css/estilo.css">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 </head>
 <body>
-{CABECERA_INT.replace('<a class="saltar"', '<a class="saltar"')}
-<main id="contenido" class="contenedor interior">
+{CABECERA_INT}
+<main id="contenido" class="interior">
 {cuerpo}
 </main>
 {PIE}
@@ -77,109 +78,107 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True):
 """
 
 
-R = '<span data-responsable="nombre">Vicente García Torres</span>'
-DOM = "Puerto Escondido, Oaxaca, México (el domicilio completo consta en la cotización o el contrato de cada evento)"
-CORREO = "el correo y el WhatsApp de contacto que aparecen al pie de esta página"
+R = "Vicente García Torres"
+DOM = "Puerto Escondido, Oaxaca, México"
+CONTACTO = '<a href="https://wa.me/529541257547">+52&nbsp;954&nbsp;125&nbsp;7547</a>'
 
 LEGAL = {
     "privacidad": dict(
-        titulo="Aviso integral de privacidad",
-        entrada="Qué datos personales se tratan cuando visitas este sitio, reservas una presentación o dejas una propina, para qué se usan y cómo ejercer tus derechos.",
+        titulo="Aviso de privacidad",
+        entrada="Qué datos tuyos recibe este sitio, para qué se usan y cómo pedir que se corrijan o se borren.",
         secciones=[
-            ("Responsable", [
-                f"El responsable del tratamiento es {R}, conocido artísticamente como Vicente Diablo, con domicilio en {DOM}. Para cualquier asunto sobre tus datos escribe a {CORREO}.",
-                "Este aviso cumple la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada en el Diario Oficial de la Federación el 20 de marzo de 2025.",
+            ("Quién responde por tus datos", [
+                f"{R}, conocido como Vicente Diablo, con domicilio en {DOM}. Para cualquier duda, o si necesitas el domicilio completo, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
             ]),
-            ("Datos que tratamos", [
-                "<strong>Si reservas una presentación:</strong> nombre, correo, teléfono si lo das, lugar, fecha y hora del evento, tipo de evento, el paquete elegido y las notas que agregues. El sitio los envía a Stripe para crear tu pago y emitir la factura del saldo; no los guarda en una base de datos propia.",
-                "<strong>Al pagar (anticipo, saldo o propina):</strong> Stripe procesa el pago en su propia página; nunca recibimos el número completo de tu tarjeta. Stripe nos comunica tu nombre, correo, país, importe, moneda, fecha, estado del pago e impuestos calculados y, en su caso, reembolsos o disputas.",
-                "<strong>Al navegar:</strong> el sitio no usa cookies de publicidad ni herramientas de analítica. Tu navegador guarda el idioma que eliges. El servicio de alojamiento registra datos técnicos (dirección IP, navegador, fecha y página) para entregar el sitio y protegerlo de abusos. Spotify se carga solo si pulsas reproducir.",
-                "No pedimos datos personales sensibles. No incluyas en las notas datos de salud, documentos de identidad ni información de otras personas que no sea necesaria para el evento.",
+            ("Qué datos se reciben", [
+                "<strong>Si escribes por WhatsApp:</strong> tu número, el nombre de tu perfil y lo que cuentes de tu evento. El sitio solo prepara el mensaje; se manda cuando tú lo envías.",
+                "<strong>Si pides una cotización:</strong> tu nombre, tu correo, la fecha, la hora y el lugar del evento, lo acordado y los pagos. La cotización se abre con una dirección privada; compártela solo con quien quieras que la vea.",
+                "<strong>Si dejas una propina:</strong> el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican.",
+                "<strong>Al pagar:</strong> los datos de tu tarjeta se escriben en la página de Stripe y este sitio nunca los ve. Stripe nos informa tu nombre, tu correo y el estado del pago.",
+                "<strong>Al navegar:</strong> no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. Spotify se conecta solo si pulsas reproducir.",
+                "No necesitamos datos sensibles, por ejemplo de salud o creencias. Por favor, no los incluyas en tus mensajes.",
             ]),
-            ("Para qué los usamos", [
-                "<strong>Finalidades necesarias</strong> para lo que tú pides: crear y cobrar tu reserva, emitir y enviarte la factura del saldo, coordinar la presentación, atender aclaraciones, reembolsos o disputas, recibir propinas, calcular impuestos, cumplir obligaciones legales y, en su caso, defender derechos.",
-                "<strong>Finalidad adicional</strong>, que requiere tu consentimiento: avisarte de próximas fechas o lanzamientos. Solo lo haremos si lo pides expresamente; puedes negarte o retirar tu consentimiento en cualquier momento por los medios de contacto, sin que afecte tu reserva.",
-                "No tomamos decisiones automatizadas sobre ti ni elaboramos perfiles.",
+            ("Para qué se usan", [
+                "Para responderte, preparar tu cotización, cobrar, organizar la presentación, recibir tu propina, resolver aclaraciones y devoluciones y cumplir la ley. Todo eso es necesario para lo que tú pides.",
+                "No se manda publicidad. Si algún día quisiéramos avisarte de próximas fechas, te pediríamos permiso antes.",
             ]),
             ("Con quién se comparten", [
-                "Tratan datos por cuenta del responsable, solo para prestar su servicio: Sistemas Digitales, que administra el sitio, recibe los pagos en su cuenta de Stripe y emite las facturas del saldo por cuenta de Vicente; el servicio de alojamiento del sitio, y Stripe, que procesa los pagos, emite las facturas y calcula los impuestos. Stripe trata además los datos de pago conforme a su propio aviso de privacidad. Algunos de estos proveedores están fuera de México.",
-                "Conforme al artículo 36 de la ley, sin necesidad de tu consentimiento, compartimos únicamente lo indispensable con los músicos y técnicos que participan en tu evento y con el organizador o recinto, porque es necesario para cumplir el contrato celebrado en tu interés; con autoridades cuando una ley lo exija, y cuando sea necesario para ejercer o defender un derecho en un proceso judicial.",
-                "No realizamos otras transferencias. Si alguna vez fuera necesaria una que requiera tu consentimiento, te la pediremos antes y podrás aceptarla o no. No vendemos datos personales.",
+                "Tres empresas usan los datos solo para que el sitio funcione: Sistemas Digitales, que administra el sitio y los cobros; Cloudflare, que aloja el sitio y su base de datos, y Stripe, que procesa los pagos y envía las facturas. Una parte puede guardarse fuera de México.",
+                "Con los músicos, los técnicos y el lugar de tu evento se comparte solo lo necesario para organizarlo y, con las autoridades, lo que la ley obligue. Para eso la ley no exige pedirte permiso. Si hiciera falta compartirlos con alguien más, te lo preguntaríamos primero. Tus datos no se venden.",
             ]),
-            ("Cuánto tiempo los conservamos", [
-                "Los datos de reservas, pagos y facturas se conservan durante los plazos que exigen las leyes fiscales y mercantiles y el tiempo necesario para atender reclamaciones. Después se eliminan o se anonimizan.",
+            ("Cuánto tiempo se guardan", [
+                "Los de pagos y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.",
             ]),
             ("Tus derechos", [
-                "Puedes acceder a tus datos, rectificarlos, cancelarlos u oponerte a su tratamiento (derechos ARCO), revocar tu consentimiento y limitar su uso o divulgación, por ejemplo pidiendo que no te contactemos para fines adicionales.",
-                "Escribe a los medios de contacto con: tu nombre y un medio para responderte; el documento que acredite tu identidad o la de tu representante; la descripción clara de los datos (salvo si pides acceso); el derecho que ejerces, y cualquier dato que ayude a localizarlos. Si pides una rectificación, indica el cambio y acompaña el documento que lo respalde.",
-                "Te comunicaremos la respuesta en un plazo máximo de 20 días hábiles desde que recibamos tu solicitud y, si procede, se hará efectiva dentro de los 15 días hábiles siguientes; ambos plazos pueden ampliarse una sola vez por un periodo igual cuando el caso lo justifique. El trámite es gratuito; solo podrían cobrarse costos de reproducción o envío.",
-                "Si no estás conforme con la respuesta, o no la recibes, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.",
+                "Puedes ver tus datos, corregirlos, borrarlos, oponerte a que se usen, limitar su uso o retirar un permiso que hayas dado. Es gratis; solo podrían cobrarse copias o envíos.",
+                "Escribe por WhatsApp con tu nombre, qué datos son y qué necesitas. Te pediremos un documento que confirme tu identidad o la de quien te represente y, si es una corrección, algo que la respalde.",
+                "La respuesta llega en un máximo de 20 días hábiles y, si procede, se cumple en los 15 siguientes. Cada plazo puede ampliarse una vez si el caso lo justifica. Si no te convence, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.",
             ]),
             ("Si estás en la Unión Europea", [
-                "Si te aplica el Reglamento General de Protección de Datos, tratamos tus datos para las medidas precontractuales y el contrato que solicitas, para cumplir obligaciones legales y, en los avisos de fechas, con tu consentimiento. Tienes también los derechos de limitación y portabilidad y puedes reclamar ante la autoridad de control de tu país.",
+                "Tus datos se usan para cumplir lo que contratas o pagas, para cumplir la ley, por el interés legítimo de proteger el sitio o con tu permiso. También puedes pedir una copia para llevarla a otro servicio y reclamar ante la autoridad de protección de datos de tu país.",
             ]),
-            ("Cambios a este aviso", [
-                "Publicaremos cualquier cambio en esta página con su fecha. Si un cambio implica una finalidad nueva o requiere tu consentimiento, te lo informaremos por el medio con que nos contactaste antes de usar tus datos para ello.",
+            ("Si este aviso cambia", [
+                "La versión nueva se publica aquí con su fecha. Si tus datos se fueran a usar para algo distinto, te avisaríamos antes.",
+                "Este aviso sigue la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada el 20 de marzo de 2025.",
             ]),
         ]),
     "terminos": dict(
         titulo="Condiciones de contratación",
-        entrada="Cómo se reserva y se paga una presentación de Vicente Diablo en este sitio. La cotización o el contrato de cada evento, si los hay, las completan.",
+        entrada="Cómo apartar una fecha con Vicente, cómo se paga y qué pasa si algo cambia.",
         secciones=[
-            ("Quién presta el servicio", [
-                f"Las presentaciones las presta {R}, conocido artísticamente como Vicente Diablo, con domicilio en {DOM}. Aclaraciones y quejas: {CORREO}.",
-                "Los pagos los cobra Sistemas Digitales, que administra el sitio y los cobros por cuenta de Vicente. Ese es el nombre que verás en la página de pago, el recibo y la factura del saldo.",
+            ("Quién toca y quién cobra", [
+                f"Quien toca es {R}, conocido como Vicente Diablo, con domicilio en {DOM}. Para cualquier duda o queja, o si necesitas el domicilio completo, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
+                "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Ese es el nombre que verás al pagar.",
             ]),
-            ("Paquetes y precio", [
-                "Cada paquete indica la región, el formato (solo, dúo o banda), las horas de música y el número de músicos. El precio que ves es el total en la moneda indicada, con impuestos incluidos; Stripe muestra el desglose del impuesto antes de pagar. No se cobrará nada que no esté en el paquete o en una cotización aceptada por escrito.",
-                "Lo que tu evento necesite además (sonido, canciones a pedido, horarios especiales, traslados no incluidos) se acuerda por escrito antes de la fecha y, si tiene costo, se cotiza aparte.",
+            ("Cómo se aparta una fecha", [
+                "La fecha, el lugar y el precio se acuerdan por WhatsApp. Después recibes una cotización en línea con todo el detalle.",
+                "La fecha queda apartada cuando aceptas la cotización y se confirma el pago del anticipo. Si alguien la aparta mientras pagas, se te devuelve todo.",
             ]),
-            ("Reserva, anticipo y saldo", [
-                "Cuando la reserva en línea no esté abierta en el sitio, la contratación se acuerda por WhatsApp con una cotización por escrito, que fija el precio y la forma de pago.",
-                "Reservas eligiendo paquete, fecha y hora y pagando un anticipo del 50 % del precio en la página de pago de Stripe. La fecha queda apartada cuando Stripe confirma el pago; mientras pagas, la fecha se reserva hasta por 30 minutos. Recibirás el recibo por correo.",
-                "El saldo del 50 % llega por correo como factura de Stripe, con vencimiento 7 días antes del evento. La reserva en línea admite fechas a partir de 15 días; para fechas más próximas escríbenos por WhatsApp.",
+            ("Precio y pagos", [
+                "El precio de la cotización es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta.",
+                "El anticipo es normalmente del 50 %; la cotización dice la cantidad exacta. El saldo te llega por correo como factura de Stripe y vence 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo.",
+                "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar.",
             ]),
-            ("Derecho a revocar", [
-                "Como contratas a distancia, puedes revocar tu consentimiento sin responsabilidad dentro de los cinco días hábiles siguientes a tu pago, con un aviso por escrito; se te devolverá lo pagado por el mismo medio. Este derecho no aplica si la presentación es dentro de diez días hábiles o menos desde la contratación.",
+            ("Cinco días para arrepentirte", [
+                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son los eventos que ocurren dentro de los diez días hábiles siguientes a la contratación.",
             ]),
-            ("Cambios y cancelaciones", [
-                "Un cambio de fecha avisado con más de 30 días naturales de anticipación no tiene costo, sujeto a disponibilidad. Ningún cambio de lugar, horario, duración o precio se tiene por aceptado sin acuerdo por escrito de ambas partes.",
-                "Si cancelas: con más de 30 días naturales de anticipación, lo pagado se aplica a otra fecha dentro de los seis meses siguientes o se te devuelve, descontando solo los gastos ya realizados y comprobados con terceros; entre 30 y 8 días, se conserva el anticipo; con 7 días o menos, se cubre el precio total. Estas penas nunca exceden el precio contratado.",
-                "Si la presentación no se presta, o se presta de forma deficiente, por causas imputables al artista, se devuelve lo pagado y se paga una bonificación de al menos el 20 % del precio, además de la pena equivalente a la que tú pagarías por cancelar en ese mismo plazo y de los daños que procedan.",
-                "Ante caso fortuito o fuerza mayor nadie paga penas: la fecha se reprograma dentro de los seis meses siguientes o, si prefieres, se te devuelve lo pagado, descontando solo los gastos ya realizados y comprobados con terceros. Si ya se tocó más de la mitad del tiempo contratado, el servicio se considera prestado.",
+            ("Si cambias de fecha o cancelas", [
+                "Mover la fecha no cuesta si avisas con más de 30 días naturales de anticipación y Vicente está disponible. Si pasados los cinco días decides cancelar, cuenta cuánto falta para el evento:",
+                "<strong>Más de 30 días:</strong> lo pagado se usa para otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve. Solo se descuentan gastos ya hechos con terceros y comprobados.",
+                "<strong>Entre 30 y 8 días:</strong> se conserva el anticipo.",
+                "<strong>7 días o menos:</strong> se cubre el precio total.",
             ]),
-            ("Lo que corresponde al organizador", [
-                "Un espacio seguro, plano y protegido de la lluvia para tocar, corriente eléctrica adecuada, acceso para carga y descarga y los permisos del recinto o de la autoridad. La regalía por ejecución pública de obras musicales corresponde a quien organiza la comunicación pública (el organizador o el recinto), salvo pacto distinto.",
-                "Si hay agresiones, lluvia directa sobre el equipo o una falla eléctrica atribuible al lugar, la presentación puede suspenderse para proteger a las personas y al equipo; si la causa es imputable al organizador, el precio sigue siendo exigible.",
+            ("Si Vicente no puede tocar", [
+                "Si la causa es suya, se te devuelve lo pagado y recibes además lo mismo que tú pagarías por cancelar con esa anticipación, nunca menos del 20 % del precio. Si el servicio fue deficiente, te corresponde una bonificación de al menos el 20 % de lo pagado. En ambos casos puedes reclamar también los daños.",
+                "Si es por algo que nadie puede evitar, como un huracán, nadie paga penas: se busca otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve lo pagado, menos gastos ya hechos con terceros y comprobados. Si ya se tocó más de la mitad del tiempo, la presentación se considera cumplida.",
             ]),
-            ("Grabaciones, imagen y contenidos", [
-                "Los asistentes pueden grabar para uso personal. Una grabación profesional o el uso comercial de la imagen o la música de Vicente requieren su autorización por escrito. Los contenidos de este sitio pertenecen a sus titulares.",
+            ("El día del evento", [
+                "Quien organiza pone un espacio seguro y protegido de la lluvia, corriente eléctrica adecuada, acceso para el equipo y los permisos del lugar. También cubre los derechos de autor por tocar música en público, salvo que se acuerde otra cosa.",
+                "La música puede detenerse si hay riesgo para las personas o el equipo. Si el riesgo es responsabilidad de quien organiza, el precio se mantiene.",
+                "Puedes grabar para uso personal. Para una grabación profesional o un uso comercial, pide permiso a Vicente por escrito.",
             ]),
-            ("Atención y ley aplicable", [
-                "Estas condiciones se rigen por las leyes mexicanas y, en lo no previsto, por el Código Civil para el Estado de Oaxaca; son competentes los tribunales de Puerto Escondido, Oaxaca, sin perjuicio de tu derecho a acudir a la Procuraduría Federal del Consumidor o a los tribunales que te correspondan por ley. Para eventos fuera de México se respetan además las normas de protección al consumidor obligatorias en tu país.",
-                'Consulta el <a href="/legal/privacidad/">aviso integral de privacidad</a>.',
+            ("Si algo no sale bien", [
+                "Escribe por WhatsApp y se busca una solución. También puedes acudir a la Procuraduría Federal del Consumidor (Profeco) o a los tribunales que te correspondan. Se aplican las leyes mexicanas y, en lo no previsto aquí, el Código Civil para el Estado de Oaxaca. Si tu evento es en otro país, conservas la protección que su ley da a los consumidores.",
+                'Tus datos se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>.',
             ]),
         ]),
     "propinas": dict(
         titulo="Condiciones de las propinas",
-        entrada="Si disfrutas la música de Vicente, puedes dejarle una propina voluntaria. Tú eliges el importe y decides si quieres pagar.",
+        entrada="Una propina es una forma de agradecer la música que Vicente ya compartió. Das lo que quieras, una sola vez.",
         secciones=[
-            ("Qué es una propina", [
-                "Es un pago voluntario por la música que Vicente ya compartió. No paga una presentación futura ni aparta fechas, y no compra productos ni derechos. No es un donativo deducible de impuestos: solo lo son los que se hacen a donatarias autorizadas.",
+            ("Para quién es", [
+                f"Es para {R}, conocido como Vicente Diablo, con domicilio en {DOM}. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás al pagar.",
+                "Una propina no aparta fechas ni es un donativo deducible de impuestos.",
             ]),
-            ("Quién la recibe", [
-                f"Es para {R}, con domicilio en {DOM}. La cobra por su cuenta Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás en la página de pago y en el recibo. Contacto: {CORREO}.",
+            ("Cuánto y cómo", [
+                "Puedes dar entre 3 y 500 dólares estadounidenses, o entre 60 y 10,000 pesos mexicanos. Las cantidades que aparecen son una sugerencia; puedes escribir otra.",
+                "Es un solo pago, sin suscripción. Se hace en la página de Stripe y este sitio nunca ve los datos de tu tarjeta. Si tu tarjeta es de un banco mexicano, elige pesos. Si es de otro país, tu banco hace la conversión y puede cobrarte por ella.",
             ]),
-            ("Importe y forma de pago", [
-                "Las propinas se reciben en línea solo cuando el sitio muestra el formulario de pago.",
-                "Puedes elegir $75, $150 o $300 pesos mexicanos u otro importe entre $20 y $10,000 MXN. Es un pago único, sin suscripción ni cargos recurrentes. Stripe procesa el pago en su propia página; el sitio no ve tu tarjeta. Stripe puede mostrarte el importe en tu moneda con su tipo de cambio y tu banco puede cobrar comisiones por conversión.",
-                "Tu comprobante es el recibo que te envía Stripe por correo.",
+            ("Si fue un error", [
+                f"Si pagaste dos veces o te equivocaste de cantidad, escribe por WhatsApp al {CONTACTO} dentro de los 30 días siguientes con la fecha y el importe. Se te devuelve al mismo medio de pago. No mandes el número de tu tarjeta.",
             ]),
-            ("Errores y reembolsos", [
-                "Si pagaste por error o dos veces, escríbenos dentro de los 30 días siguientes con la fecha, el importe y la referencia del recibo. Nunca envíes datos completos de tu tarjeta. Si procede, el reembolso se hace por el mismo medio de pago.",
-            ]),
-            ("Datos personales", [
-                'Los datos del pago se tratan conforme al <a href="/legal/privacidad/">aviso integral de privacidad</a> y al aviso de Stripe. Dejar una propina no te suscribe a publicidad.',
+            ("Tus datos", [
+                'Se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>. Dar una propina no te suscribe a nada.',
             ]),
         ]),
 }
@@ -203,10 +202,21 @@ def legal(clave):
 
 
 def gracias():
-    cuerpo = """<section class="angosto" data-gracias aria-live="polite">
-<h1 data-t="gracias.reserva.t">Tu fecha está apartada.</h1>
-<p class="entrada" data-t="gracias.reserva.p"></p>
-<p style="margin-top:2rem"><a class="boton" href="/" data-t="gracias.volver">Volver al inicio</a></p>
+    cuerpo = """<section class="angosto gracias" data-gracias>
+<div aria-live="polite">
+<h1 id="g-titulo" data-t="gracias.titulo">Gracias</h1>
+<p class="entrada" id="g-texto"></p>
+</div>
+<form id="mensaje" novalidate hidden>
+<h2 data-t="gracias.mensaje.t">¿Quieres decirle algo a Vicente?</h2>
+<div class="campo"><label for="m-texto" data-t="gracias.mensaje.texto">Tu mensaje</label><textarea id="m-texto" maxlength="280" rows="3" aria-describedby="m-falla m-privado"></textarea></div>
+<div class="campo"><label for="m-nombre" data-t="gracias.mensaje.nombre">Tu nombre (opcional)</label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
+<p class="falla" id="m-falla" role="alert" hidden></p>
+<button class="boton" type="submit" data-t="gracias.mensaje.enviar">Mandar mensaje</button>
+<p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo lee él y quien le ayuda con el sitio. No se publica.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
+</form>
+<p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
+<p class="acciones"><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
 </section>"""
     destino = SITIO / "gracias" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -217,7 +227,7 @@ def no_encontrada():
     cuerpo = """<section class="angosto">
 <h1 data-t="nf.t">Esta página no existe.</h1>
 <p class="entrada" data-t="nf.p"></p>
-<p style="margin-top:2rem"><a class="boton" href="/" data-t="gracias.volver">Volver al inicio</a></p>
+<p class="acciones"><a class="boton" href="/" data-t="volver">Volver al inicio</a></p>
 </section>"""
     (SITIO / "404.html").write_text(rellenar(pagina("/404", "Página no encontrada · Vicente Diablo", "Página no encontrada.", cuerpo, indexar=False)), encoding="utf-8")
 

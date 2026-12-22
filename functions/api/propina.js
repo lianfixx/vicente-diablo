@@ -1,46 +1,39 @@
-/* POST /api/propina · propina voluntaria con importe libre (Checkout). */
-import { CATALOGO } from "../_catalogo.js";
-import { propinasAbiertas } from "../_estado.js";
-import { stripe, cuentaVicente, json, sufijo, ErrorStripe } from "../_stripe.js";
+/* POST /api/propina · propina con importe libre: abre la página de pago de Stripe. */
+import { PROPINA, exigirAbierto } from "../_estado.js";
+import { ritmo } from "../_ritmo.js";
+import { stripe, paginaDePago, idiomaValido, ErrorStripe } from "../_stripe.js";
+import { json, manejar, leerJSON, Falla } from "../_util.js";
 
-const IDIOMAS = { es: "es-419", en: "en", nl: "nl", fr: "fr" };
+const TEXTOS = {
+  es: ["Propina para Vicente Diablo", "Pago único y voluntario por su música."],
+  en: ["Tip for Vicente Diablo", "A one-time, voluntary payment for his music."],
+  nl: ["Fooi voor Vicente Diablo", "Een eenmalige, vrijwillige bijdrage voor zijn muziek."],
+  fr: ["Pourboire pour Vicente Diablo", "Un paiement unique et volontaire pour sa musique."],
+};
 
-export async function onRequestPost({ request, env }) {
-  if (!propinasAbiertas(env)) return json({ error: "cerrado" }, 503);
-  let d;
-  try { d = await request.json(); } catch { return json({ error: "solicitud" }, 400); }
-  const { minimo, maximo, moneda } = CATALOGO.propina;
-  const importe = Math.round(Number(d.importe) * 100);
-  if (!Number.isSafeInteger(importe) || importe < minimo || importe > maximo) return json({ error: "importe" }, 422);
-  const idioma = IDIOMAS[d.idioma] ? d.idioma : "es";
-  const cuenta = cuentaVicente(env);
+export const onRequestPost = manejar(async ({ request, env }) => {
+  await exigirAbierto(env);
+  await ritmo(request, env, "propina");
+  const { importe, moneda, idioma: pedido } = await leerJSON(request);
+  const limites = typeof moneda === "string" && Object.hasOwn(PROPINA, moneda) ? PROPINA[moneda] : null;
+  if (!limites || !Number.isSafeInteger(importe) || importe < limites.minimo || importe > limites.maximo) throw new Falla("importe", 422);
+
+  const idioma = idiomaValido(pedido);
   const origen = new URL(request.url).origin;
+  const [nombre, descripcion] = TEXTOS[idioma];
   try {
-    const sesion = await stripe(env, "POST", "/v1/checkout/sessions", {
-      mode: "payment",
-      submit_type: "donate",
-      locale: IDIOMAS[idioma],
-      success_url: `${origen}/gracias/?tipo=propina`,
-      cancel_url: `${origen}/#donar`,
-      integration_identifier: `vd-propina-${sufijo()}`,
-      // Propina voluntaria sin contraprestación: no se calcula impuesto (pendiente de confirmar con contador).
-      line_items: [{
-        quantity: 1,
-        price_data: {
-          currency: moneda,
-          unit_amount: importe,
-          product_data: { name: "Propina para Vicente Diablo", description: "Pago único y voluntario por su música." },
-        },
-      }],
-      payment_intent_data: {
-        description: "Propina · Vicente Diablo",
-        application_fee_amount: cuenta ? Math.round((importe * CATALOGO.comision.propina) / 10000) : undefined,
-        metadata: { tipo: "propina" },
-      },
-      metadata: { tipo: "propina", idioma },
-    }, { cuenta });
+    // Propina voluntaria sin nada a cambio: no se calcula impuesto (pendiente de confirmar con contador).
+    const sesion = await stripe(env, "POST", "/v1/checkout/sessions", paginaDePago({
+      tipo: "propina", idioma, moneda, importe, nombre, descripcion,
+      resumen: "Propina · Vicente Diablo",
+      exito: `${origen}/gracias/?sesion={CHECKOUT_SESSION_ID}`,
+      regreso: `${origen}/?importe=${importe}&moneda=${moneda}#donar`,
+      metadata: { idioma },
+    }));
     return json({ url: sesion.url });
   } catch (e) {
-    return json({ error: "pago", detalle: e.codigo || undefined }, e instanceof ErrorStripe ? 502 : 500);
+    if (!(e instanceof ErrorStripe)) throw e;
+    console.error(e.message);
+    throw new Falla("pago", 502);
   }
-}
+});

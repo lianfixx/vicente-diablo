@@ -1,350 +1,307 @@
 /*
- * Vicente Diablo · comportamiento del sitio (sin dependencias).
- * Idioma, reserva con calendario y pago (Stripe Checkout vía /api/reservar), música con Spotify
- * bajo consentimiento, propinas (/api/propina) y datos de contacto.
+ * Vicente Diablo · portada, gracias y páginas públicas. Sin librerías.
+ * El HTML ya trae el español; aquí se traduce, se consulta /api/estado y se abre el pago.
  */
-(() => {
+(function () {
   "use strict";
-  const TEXTOS = window.VD_TEXTOS || {};
-  const DATOS = window.VD_DATOS || {};
-  const IDIOMAS = ["es", "en", "nl", "fr"];
-  const LOCALES = { es: "es-MX", en: "en-GB", nl: "nl-NL", fr: "fr-FR" };
+  const T = window.VD_TEXTOS, D = window.VD_DATOS;
+  if (!T || !D) return;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+  const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const LOCAL = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" };
 
-  const inicial = () => {
-    const guardado = leer("vd-idioma");
-    if (IDIOMAS.includes(guardado)) return guardado;
-    const nav = (navigator.language || "es").slice(0, 2);
-    return IDIOMAS.includes(nav) ? nav : "es";
-  };
-  let idioma = inicial();
-  const t = (clave, vars = {}) => {
-    const texto = (TEXTOS[idioma] && TEXTOS[idioma][clave]) ?? TEXTOS.es?.[clave] ?? clave;
-    return texto.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
-  };
-  const dinero = (centavos, moneda) => new Intl.NumberFormat(LOCALES[idioma], {
-    style: "currency", currency: moneda.toUpperCase(), currencyDisplay: "narrowSymbol", minimumFractionDigits: centavos % 100 ? 2 : 0,
-  }).format(centavos / 100) + (moneda === "mxn" ? " MXN" : "");
-  const fechaLarga = (iso) => new Intl.DateTimeFormat(LOCALES[idioma], { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${iso}T12:00:00`));
+  /* ---------- Idioma ---------- */
+  const elegido = leer("vd-idioma");
+  let idioma = LOCAL[elegido] ? elegido : (navigator.languages || [navigator.language || "es"]).map((l) => l.slice(0, 2)).find((l) => LOCAL[l]) || "en";
+
+  /** Texto en el idioma actual; "" si la clave no existe. */
+  function t(clave, valores) {
+    let s = T[idioma][clave] ?? T.es[clave] ?? "";
+    for (const k in valores) s = s.replaceAll(`{${k}}`, valores[k]);
+    return s;
+  }
+  /** Importe en centavos → «US$10», «$200 MXN». En dólares siempre se dice cuáles. */
+  function dinero(centavos, moneda) {
+    const n = new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
+    return moneda === "usd" ? `US$${n}` : moneda === "eur" ? `€${n}` : `$${n} MXN`;
+  }
+  const corto = (centavos, moneda) => dinero(centavos, moneda).replace(" MXN", "");
+  const wa = (mensaje) => `https://wa.me/${D.whatsapp}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
 
   function traducir() {
-    document.documentElement.lang = idioma === "es" ? "es-MX" : idioma;
-    $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
-    $$("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.tAria)));
-    $$("[data-t-alt]").forEach((el) => el.setAttribute("alt", t(el.dataset.tAlt)));
-    $$("[data-t-ph]").forEach((el) => el.setAttribute("placeholder", t(el.dataset.tPh)));
-    const selector = $("#idioma");
-    if (selector) selector.value = idioma;
+    document.documentElement.lang = LOCAL[idioma];
+    const poner = (atributo, hacer) => $$(`[${atributo}]`).forEach((e) => { const s = t(e.getAttribute(atributo)); if (s) hacer(e, s); });
+    poner("data-t", (e, s) => { e.textContent = s; });
+    poner("data-t-aria", (e, s) => e.setAttribute("aria-label", s));
+    poner("data-t-alt", (e, s) => e.setAttribute("alt", s));
+    if ($("#propina")) document.title = t("titulo.portada");
+    const sel = $("#idioma");
+    if (sel) sel.value = idioma;
+    pintores.forEach((p) => p());
   }
+  const pintores = [];
+  $("#idioma")?.addEventListener("change", (e) => { idioma = e.target.value; guardar("vd-idioma", idioma); traducir(); });
 
-  /* ---------- Datos de contacto ---------- */
-  function contacto() {
-    const r = DATOS.responsable || {};
-    $$("[data-responsable]").forEach((el) => {
-      const v = r[el.dataset.responsable];
-      if (!v) { el.hidden = true; return; }
-      if (el.dataset.responsable === "correo") { el.innerHTML = ""; const a = document.createElement("a"); a.className = "enlace"; a.href = `mailto:${v}`; a.textContent = v; el.append(a); }
-      else el.textContent = v;
-    });
-    if (DATOS.whatsapp) $$("[data-whatsapp]").forEach((a) => {
-      const texto = a.dataset.whatsappTexto;
-      a.href = `https://wa.me/${DATOS.whatsapp}${texto ? `?text=${encodeURIComponent(t(texto))}` : ""}`;
-    });
-    const anio = $("[data-anio]"); if (anio) anio.textContent = new Date().getFullYear();
-  }
-
-  /* ---------- Reserva ---------- */
-  const reserva = { catalogo: null, region: null, paquete: null, fecha: "", mes: null, enviando: false, listo: false };
-  const PREFERIDA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
-
-  async function cargarCatalogo() {
+  /* ---------- Estado del sitio ---------- */
+  const estado = {
+    abierto: false,
+    propina: {
+      usd: { sugeridos: [500, 1000, 2000], minimo: 300, maximo: 50000 },
+      mxn: { sugeridos: [10000, 20000, 40000], minimo: 6000, maximo: 1000000 },
+    },
+    conciertos: [], ocupadas: [], correo: "",
+  };
+  async function consultar() {
     try {
-      const r = await fetch("/api/catalogo", { headers: { Accept: "application/json" } });
-      if (!r.ok) throw new Error();
-      reserva.catalogo = await r.json();
-    } catch {
-      reserva.catalogo = null;
+      const r = await fetch("/api/estado", { signal: AbortSignal.timeout(6000) });
+      if (r.ok) Object.assign(estado, await r.json());
+    } catch { /* Sin respuesta: la propina se acuerda por WhatsApp. */ }
+    const correo = $("#pie-correo");
+    if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
+    pintores.forEach((p) => p());
+  }
+  const enviar = async (ruta, datos) => {
+    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos), signal: AbortSignal.timeout(20000) });
+    const cuerpo = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(cuerpo.error || "red"), { codigo: cuerpo.error });
+    return cuerpo;
+  };
+
+  /* ---------- Donar ---------- */
+  const forma = $("#propina");
+  if (forma) {
+    const radios = $$("input[name=importe]", forma), otra = $("#otra"), caja = $("#otra-caja"), abrir = $("#otra-abrir");
+    const falla = $("#donar-falla"), dar = $("#dar"), barra = $("#barra"), botonBarra = $("#barra-dar");
+    let moneda = "usd", posicion = 1, enviando = false;
+    const cuerdas = window.VD_CUERDAS ? window.VD_CUERDAS(forma) : [];
+
+    // Al volver de Stripe sin pagar, se conserva lo elegido.
+    const q = new URLSearchParams(location.search);
+    if (["usd", "mxn"].includes(q.get("moneda"))) moneda = q.get("moneda");
+    const previo = Number(q.get("importe"));
+
+    /** Centavos elegidos; null si «Otra cantidad» está vacía o no es un número. */
+    function importe() {
+      if (caja.hidden) return estado.propina[moneda].sugeridos[posicion];
+      const s = otra.value.trim().replace(/\s/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/,/g, "");
+      return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
     }
-    reserva.listo = true;
-    abrirSecciones();
-    if (!reserva.catalogo?.reservas) { pintarIntro(); return; }
-    const c = reserva.catalogo;
-    reserva.region = c.regiones.find((r) => r.id === PREFERIDA[idioma]) || c.regiones[0];
-    reserva.mes = c.desde.slice(0, 7);
-    $("#aviso-prueba").hidden = !c.prueba;
-    pintarReserva();
-  }
+    const valido = (c) => c !== null && c >= estado.propina[moneda].minimo && c <= estado.propina[moneda].maximo;
 
-  /* Muestra la reserva y las propinas solo si el servidor las tiene abiertas; si no, WhatsApp. */
-  function abrirSecciones() {
-    const reservas = Boolean(reserva.catalogo?.reservas);
-    const propinas = Boolean(reserva.catalogo?.propinas);
-    $("#cotizar").hidden = reservas;
-    $("#reserva").hidden = $("#otro").hidden = !reservas;
-    $$("[data-solo-reservas]").forEach((el) => { el.hidden = !reservas; });
-    $("#donar-cerrado").hidden = propinas;
-    $("#propina").hidden = $("#donar-nota").hidden = $("#donar-intro").hidden = !propinas;
-  }
-
-  function pintarIntro() {
-    const intro = $("#contratar-intro");
-    if (!intro || !reserva.listo) return;
-    const c = reserva.catalogo?.reservas ? reserva.catalogo : null;
-    if (!c) { intro.textContent = t("cotizar.intro"); return; }
-    intro.textContent = t("contratar.intro", { anticipo: `${c.anticipo / 100} %`, dias: c.saldoDiasAntes });
-    const desde = $("#desde");
-    if (desde) {
-      const region = c.regiones.find((r) => r.id === PREFERIDA[idioma]) || c.regiones[0];
-      const minimo = Math.min(...region.paquetes.map((p) => p.precio));
-      desde.textContent = t("hero.desde", { precio: dinero(minimo, region.moneda) });
-      desde.hidden = false;
-    }
-  }
-
-  function pintarReserva() {
-    const c = reserva.catalogo;
-    pintarIntro();
-    if (!c) return;
-    const regiones = $("#regiones");
-    regiones.replaceChildren(...c.regiones.map((r) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", String(r.id === reserva.region.id));
-      b.textContent = t(`region.${r.id}`);
-      b.addEventListener("click", () => { reserva.region = r; reserva.paquete = null; pintarReserva(); });
-      return b;
-    }));
-    const paquetes = $("#paquetes");
-    paquetes.setAttribute("aria-label", t(`region.${reserva.region.id}`));
-    paquetes.replaceChildren(...reserva.region.paquetes.map((p) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "paquete"; b.setAttribute("role", "radio");
-      b.setAttribute("aria-checked", String(reserva.paquete?.id === p.id));
-      const musicos = p.musicos === 1 ? t("musicos.1") : t("musicos.n", { n: p.musicos });
-      b.innerHTML = '<span class="marca-radio" aria-hidden="true"></span><span><strong></strong><small></small></span><span class="precio"></span>';
-      b.querySelector("strong").textContent = t(`formato.${p.formato}`);
-      b.querySelector("small").textContent = t("paquete.detalle", { horas: p.horas, musicos });
-      b.querySelector(".precio").textContent = dinero(p.precio, reserva.region.moneda);
-      b.addEventListener("click", () => { reserva.paquete = p; pintarReserva(); });
-      return b;
-    }));
-    pintarCalendario();
-    pintarResumen();
-  }
-
-  function pintarCalendario() {
-    const c = reserva.catalogo;
-    if (!c) return;
-    const [a, m] = reserva.mes.split("-").map(Number);
-    const primero = new Date(a, m - 1, 1, 12);
-    const total = new Date(a, m, 0).getDate();
-    const vacios = (primero.getDay() + 6) % 7;
-    $("#cal-mes").textContent = new Intl.DateTimeFormat(LOCALES[idioma], { month: "long", year: "numeric" }).format(primero);
-    $("#cal-ant").disabled = reserva.mes <= c.desde.slice(0, 7);
-    $("#cal-sig").disabled = reserva.mes >= c.hasta.slice(0, 7);
-    $("#cal-semana").replaceChildren(...Array.from({ length: 7 }, (_, i) => {
-      const s = document.createElement("span");
-      s.textContent = new Intl.DateTimeFormat(LOCALES[idioma], { weekday: "short" }).format(new Date(2024, 0, 1 + i));
-      return s;
-    }));
-    const ocupadas = new Set(c.ocupadas);
-    const celdas = Array.from({ length: vacios }, () => document.createElement("span"));
-    for (let d = 1; d <= total; d++) {
-      const iso = `${reserva.mes}-${String(d).padStart(2, "0")}`;
-      const libre = c.agenda && iso >= c.desde && iso <= c.hasta && !ocupadas.has(iso);
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = String(d); b.disabled = !libre;
-      b.setAttribute("aria-pressed", String(reserva.fecha === iso));
-      b.setAttribute("aria-label", `${fechaLarga(iso)}. ${libre ? t("cal.libre") : t("cal.ocupado")}`);
-      b.addEventListener("click", () => { reserva.fecha = iso; pintarCalendario(); pintarResumen(); });
-      celdas.push(b);
-    }
-    $("#cal-dias").replaceChildren(...celdas);
-    $("#cal-estado").textContent = !c.agenda ? t("cal.sinagenda") : reserva.fecha ? t("cal.elegida", { fecha: fechaLarga(reserva.fecha) }) : "";
-  }
-
-  function moverMes(delta) {
-    const [a, m] = reserva.mes.split("-").map(Number);
-    const d = new Date(a, m - 1 + delta, 1);
-    reserva.mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    pintarCalendario();
-  }
-
-  function pintarResumen() {
-    const c = reserva.catalogo;
-    const listo = c && reserva.paquete && reserva.fecha;
-    $("#resumen-vacio").hidden = Boolean(listo);
-    $("#resumen-lista").hidden = !listo;
-    const boton = $("#pagar");
-    if (!listo) { boton.disabled = true; boton.textContent = t("boton.pagar", { monto: "" }).replace(/\s+$/, ""); return; }
-    const p = reserva.paquete; const mon = reserva.region.moneda;
-    const anticipo = Math.round((p.precio * c.anticipo) / 10000);
-    $("#resumen-concepto").textContent = `${t(`formato.${p.formato}`)} · ${t(`region.${reserva.region.id}`)}`;
-    $("#resumen-fecha").textContent = fechaLarga(reserva.fecha);
-    $("#resumen-total").textContent = dinero(p.precio, mon);
-    $("#resumen-hoy").textContent = dinero(anticipo, mon);
-    $("#resumen-saldo").textContent = dinero(p.precio - anticipo, mon);
-    if (!reserva.enviando) { boton.disabled = false; boton.textContent = t("boton.pagar", { monto: dinero(anticipo, mon) }); }
-  }
-
-  function error(id, texto) { const e = $(id); e.textContent = texto || ""; e.hidden = !texto; }
-
-  async function enviarReserva(ev) {
-    ev.preventDefault();
-    if (reserva.enviando) return;
-    const f = ev.target;
-    error("#reserva-error", "");
-    $$("[aria-invalid]", f).forEach((el) => el.removeAttribute("aria-invalid"));
-    const invalidos = ["nombre", "correo", "lugar", "hora"].filter((n) => !f.elements[n].checkValidity());
-    if (!f.elements.acepto.checked) invalidos.push("acepto");
-    if (invalidos.length) {
-      invalidos.forEach((n) => f.elements[n].setAttribute("aria-invalid", "true"));
-      f.elements[invalidos[0]].focus();
-      return error("#reserva-error", t("error.campos"));
-    }
-    reserva.enviando = true;
-    const boton = $("#pagar");
-    boton.disabled = true; boton.setAttribute("aria-busy", "true"); boton.textContent = t("boton.abriendo");
-    try {
-      const datos = Object.fromEntries(new FormData(f));
-      const r = await fetch("/api/reservar", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...datos, acepto: true, paquete: reserva.paquete.id, fecha: reserva.fecha, idioma, clave: crypto.randomUUID() }),
+    function pintar() {
+      const { sugeridos } = estado.propina[moneda];
+      radios.forEach((r, i) => {
+        r.value = sugeridos[i];
+        r.checked = caja.hidden && i === posicion;
+        r.nextElementSibling.textContent = corto(sugeridos[i], moneda);
+        r.setAttribute("aria-label", dinero(sugeridos[i], moneda));
       });
-      const res = await r.json().catch(() => ({}));
-      if (r.ok && res.url) { location.assign(res.url); return; }
-      if (res.error === "fecha_ocupada") { reserva.catalogo.ocupadas.push(reserva.fecha); reserva.fecha = ""; pintarCalendario(); throw new Error(t("error.ocupada")); }
-      if (res.error === "fecha_fuera") throw new Error(t("error.fuera"));
-      if (res.error === "datos") { (res.campos || []).forEach((n) => f.elements[n]?.setAttribute("aria-invalid", "true")); throw new Error(t("error.campos")); }
-      throw new Error(t("error.pago"));
-    } catch (e) {
-      error("#reserva-error", e.message || t("error.pago"));
-      reserva.enviando = false; boton.removeAttribute("aria-busy"); pintarResumen();
+      $("#otra-moneda").textContent = moneda === "usd" ? "US$" : "$";
+      const c = importe();
+      const texto = enviando ? t("donar.abriendo") : c ? t(estado.abierto ? "donar.boton" : "donar.whatsapp", { monto: dinero(c, moneda) }) : t("donar.boton.vacio");
+      dar.textContent = texto;
+      botonBarra.textContent = enviando || !c ? texto : t("donar.boton", { monto: dinero(c, moneda) });
+      [dar, botonBarra].forEach((b) => b.setAttribute("aria-busy", String(enviando)));
+      $("#donar-nota").textContent = t(estado.abierto ? "donar.nota" : "donar.nota.whatsapp");
+      $("#moneda").textContent = t(moneda === "usd" ? "donar.pesos" : "donar.dolares");
+    }
+    function avisar(clave) {
+      const { minimo, maximo } = estado.propina[moneda];
+      falla.textContent = clave ? t(clave, { min: dinero(minimo, moneda), max: dinero(maximo, moneda) }) : "";
+      falla.hidden = !clave;
+      otra.setAttribute("aria-invalid", String(clave === "donar.limite"));
+    }
+    function mostrarOtra(si) {
+      caja.hidden = !si; abrir.hidden = si;
+      abrir.setAttribute("aria-expanded", String(si));
+      avisar(""); pintar();
+    }
+
+    radios.forEach((r, i) => r.addEventListener("change", () => {
+      // Con el teclado también vibra (sin sonido); con el dedo ya vibró al tocarla.
+      if (r.matches(":focus-visible")) cuerdas[i]?.pulsar(0.7, 0.9);
+      posicion = i; mostrarOtra(false);
+    }));
+    abrir.addEventListener("click", () => { mostrarOtra(true); otra.focus(); });
+    otra.addEventListener("input", () => { avisar(""); pintar(); });
+    // Si la deja vacía, vuelve la cantidad que estaba.
+    otra.addEventListener("blur", () => { if (!otra.value.trim()) mostrarOtra(false); else if (!valido(importe())) avisar("donar.limite"); });
+    $("#moneda").addEventListener("click", () => { moneda = moneda === "usd" ? "mxn" : "usd"; otra.value = ""; mostrarOtra(false); });
+
+    forma.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (enviando) return;
+      const c = importe();
+      if (!valido(c)) {
+        avisar("donar.limite");
+        if (caja.hidden) mostrarOtra(true);
+        forma.scrollIntoView({ block: "center" }); otra.focus();
+        return;
+      }
+      avisar("");
+      if (!estado.abierto) { window.open(wa(t("donar.mensaje", { monto: dinero(c, moneda) })), "_blank", "noopener"); return; }
+      enviando = true; pintar();
+      try {
+        const { url } = await enviar("/api/propina", { importe: c, moneda, idioma });
+        location.assign(url);
+      } catch (error) {
+        enviando = false; pintar();
+        avisar(error.codigo === "importe" ? "donar.limite" : "donar.error");
+        falla.scrollIntoView({ block: "center" });
+      }
+    });
+    // Volver con «Atrás» desde Stripe devuelve la página tal como se quedó: se reactiva el botón.
+    addEventListener("pageshow", (e) => { if (e.persisted) { enviando = false; pintar(); } });
+
+    let retomado = false;
+    pintores.push(() => {
+      if (!retomado && previo) {
+        const i = estado.propina[moneda].sugeridos.indexOf(previo);
+        if (i >= 0) { posicion = i; caja.hidden = true; } else if (previo >= estado.propina[moneda].minimo) { otra.value = String(previo / 100); caja.hidden = false; abrir.hidden = true; }
+        retomado = true;
+      }
+      pintar();
+    });
+
+    // La barra aparece cuando el botón principal queda atrás y se quita en Contratar y en el pie.
+    if ("IntersectionObserver" in window) {
+      const visto = { boton: true, contratar: false, pie: false };
+      const ver = (clave) => (es) => {
+        const x = es[es.length - 1];
+        visto[clave] = clave === "boton" ? x.isIntersecting || x.boundingClientRect.top > 0 : x.isIntersecting;
+        barra.hidden = visto.boton || visto.contratar || visto.pie;
+      };
+      new IntersectionObserver(ver("boton")).observe(dar);
+      new IntersectionObserver(ver("contratar"), { rootMargin: "0px 0px -35%" }).observe($("#contratar"));
+      new IntersectionObserver(ver("pie")).observe($(".pie"));
     }
   }
 
   /* ---------- Música ---------- */
-  let sonando = null;
-  function pintarMusica() {
-    const lista = $("#canciones");
-    if (!lista) return;
-    lista.replaceChildren(...(DATOS.canciones || []).map((c) => {
-      const li = document.createElement("li");
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "cancion";
-      b.setAttribute("aria-pressed", String(sonando === c.spotify));
-      b.setAttribute("aria-label", t("musica.escuchar", { titulo: c.titulo }));
-      b.innerHTML = '<img alt="" width="52" height="52" loading="lazy"><span><strong></strong><small></small></span><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>';
-      b.querySelector("img").src = c.imagen;
-      b.querySelector("strong").textContent = c.titulo;
-      b.querySelector("small").textContent = `Vicente Diablo · ${c.anio}`;
-      b.addEventListener("click", () => reproducir(c));
-      li.append(b);
-      return li;
-    }));
-    const enlaces = (id, items) => {
-      const ul = $(id);
-      ul.replaceChildren(...items.map((x) => {
-        const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.innerHTML = '<span></span><small></small><svg class="i" aria-hidden="true"><use href="#i-externo"/></svg>';
-        a.querySelector("span").textContent = x.nombre;
-        a.querySelector("small").textContent = x.usuario || "";
-        li.append(a); return li;
-      }));
+  const lista = $("#canciones");
+  if (lista) {
+    const disco = $("#disco"), NS = "http://www.w3.org/2000/svg";
+    const icono = () => {
+      const s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+      s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", "M7 4v16l13-8z"); s.append(p); return s;
     };
-    enlaces("#plataformas", DATOS.plataformas || []);
-    enlaces("#redes", DATOS.redes || []);
-  }
-
-  function reproducir(c) {
-    sonando = c.spotify;
-    const caja = $("#reproductor");
-    const marco = document.createElement("iframe");
-    marco.src = `https://open.spotify.com/embed/${c.spotify}?utm_source=generator&theme=0`;
-    marco.title = `Spotify · ${c.titulo}`;
-    marco.loading = "lazy";
-    marco.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-    caja.replaceChildren(marco);
-    caja.hidden = false;
-    pintarMusica();
-  }
-
-  /* ---------- Propina ---------- */
-  const propina = { importe: 150, enviando: false };
-  function pintarPropina() {
-    const c = reserva.catalogo?.propina || { moneda: "mxn", minimo: 2000, maximo: 1000000, sugeridos: [7500, 15000, 30000] };
-    const caja = $("#importes");
-    if (!caja) return;
-    caja.setAttribute("aria-label", t("donar.titulo"));
-    caja.replaceChildren(...c.sugeridos.map((cent) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.setAttribute("role", "radio");
-      const pesos = cent / 100;
-      b.setAttribute("aria-checked", String(propina.importe === pesos && !$("#propina").elements.otro.value));
-      b.textContent = `$${pesos}`;
-      b.addEventListener("click", () => { propina.importe = pesos; $("#propina").elements.otro.value = ""; pintarPropina(); });
+    const filas = D.canciones.map((c, i) => {
+      const li = document.createElement("li"), b = document.createElement("button");
+      const nombre = document.createElement("span"), anio = document.createElement("span");
+      b.type = "button"; b.setAttribute("aria-pressed", "false");
+      nombre.className = "nombre"; nombre.textContent = c.titulo; anio.className = "anio"; anio.textContent = c.anio;
+      b.append(icono(), nombre, anio); li.append(b); lista.append(li);
+      b.addEventListener("click", () => tocar(i));
       return b;
-    }));
-    const otro = Number($("#propina").elements.otro.value) || 0;
-    const monto = otro || propina.importe;
-    const boton = $("#dar");
-    if (!propina.enviando) boton.textContent = t("donar.boton", { monto: dinero(monto * 100, c.moneda) });
-  }
-
-  async function enviarPropina(ev) {
-    ev.preventDefault();
-    if (propina.enviando) return;
-    const c = reserva.catalogo?.propina || { moneda: "mxn", minimo: 2000, maximo: 1000000 };
-    const otro = Number(ev.target.elements.otro.value) || 0;
-    const monto = otro || propina.importe;
-    error("#propina-error", "");
-    if (monto * 100 < c.minimo || monto * 100 > c.maximo) {
-      return error("#propina-error", t("donar.error", { min: dinero(c.minimo, c.moneda), max: dinero(c.maximo, c.moneda) }));
+    });
+    /** La portada gira y al otro lado está el reproductor. */
+    function tocar(i) {
+      const c = D.canciones[i], marco = document.createElement("iframe");
+      marco.src = `https://open.spotify.com/embed/${c.spotify}?utm_source=generator`;
+      marco.title = t("musica.escuchar", { titulo: c.titulo });
+      marco.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      disco.replaceChildren(marco);
+      disco.classList.remove("gira"); void disco.offsetWidth; disco.classList.add("gira");
+      filas.forEach((f, k) => f.setAttribute("aria-pressed", String(k === i)));
+      if (disco.getBoundingClientRect().top < 0) disco.scrollIntoView({ block: "center" });
     }
-    propina.enviando = true;
-    const boton = $("#dar");
-    boton.disabled = true; boton.setAttribute("aria-busy", "true"); boton.textContent = t("donar.abriendo");
-    try {
-      const r = await fetch("/api/propina", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importe: monto, idioma }) });
-      const res = await r.json().catch(() => ({}));
-      if (r.ok && res.url) { location.assign(res.url); return; }
-      throw new Error();
-    } catch {
-      error("#propina-error", t("error.pago"));
-      propina.enviando = false; boton.disabled = false; boton.removeAttribute("aria-busy"); pintarPropina();
-    }
-  }
-
-  /* ---------- Página de agradecimiento ---------- */
-  function gracias() {
-    const caja = $("[data-gracias]");
-    if (!caja) return;
-    const tipo = new URLSearchParams(location.search).get("tipo") === "reserva" ? "reserva" : "propina";
-    caja.querySelector("h1").dataset.t = `gracias.${tipo}.t`;
-    caja.querySelector("h1 + p").dataset.t = `gracias.${tipo}.p`;
-  }
-
-  function todo() { traducir(); contacto(); pintarIntro(); if (reserva.catalogo?.reservas) pintarReserva(); pintarMusica(); pintarPropina(); }
-
-  gracias();
-  const selector = $("#idioma");
-  if (selector) selector.addEventListener("change", () => { idioma = selector.value; guardar("vd-idioma", idioma); todo(); });
-  if ($("#reserva")) {
-    $("#reserva").addEventListener("submit", enviarReserva);
-    $("#cal-ant").addEventListener("click", () => moverMes(-1));
-    $("#cal-sig").addEventListener("click", () => moverMes(1));
-    $("#propina").addEventListener("submit", enviarPropina);
-    $("#propina").elements.otro.addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); pintarPropina(); });
-    cargarCatalogo().then(() => {
-      pintarPropina();
-      // El alto de la página cambió: conserva el destino de enlaces como /#donar.
-      if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+    pintores.push(() => {
+      filas.forEach((f, i) => f.setAttribute("aria-label", `${t("musica.escuchar", { titulo: D.canciones[i].titulo })}, ${D.canciones[i].anio}`));
+      const img = $("#disco-portada"); if (img) img.alt = t("musica.portada", { titulo: D.canciones[0].titulo });
     });
   }
-  todo();
+
+  /* ---------- Próximas fechas ---------- */
+  const enPalabras = (fecha, opciones) => new Intl.DateTimeFormat(LOCAL[idioma], { timeZone: "UTC", ...opciones }).format(new Date(`${fecha}T12:00:00Z`));
+  if ($("#fechas")) pintores.push(() => {
+    $("#fechas").hidden = !estado.conciertos.length;
+    $("#fechas-lista").replaceChildren(...estado.conciertos.map((c) => {
+      const li = document.createElement("li"), f = document.createElement("time"), l = document.createElement("span");
+      f.dateTime = c.fecha; f.textContent = enPalabras(c.fecha, { weekday: "short", day: "numeric", month: "long" }) + (c.hora ? `, ${c.hora}` : "");
+      l.textContent = `${c.lugar}, ${c.ciudad}`;
+      li.append(f, l);
+      if (/^https:\/\//.test(c.enlace || "")) {
+        const a = document.createElement("a"); a.href = c.enlace; a.target = "_blank"; a.rel = "noopener"; a.textContent = t("fechas.enlace"); li.append(a);
+      }
+      return li;
+    }));
+  });
+
+  /* ---------- Contratar ---------- */
+  const pedir = $("#pedir");
+  if (pedir) {
+    const fecha = $("#p-fecha"), lugar = $("#p-lugar"), evento = $("#p-evento"), aviso = $("#p-aviso");
+    fecha.min = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+    let falta = false;
+    const pintarAviso = () => {
+      const ocupada = fecha.value && estado.ocupadas.includes(fecha.value);
+      aviso.textContent = falta ? t("contratar.falta") : ocupada ? t("contratar.ocupada") : "";
+      aviso.hidden = !aviso.textContent;
+      fecha.setAttribute("aria-invalid", String(falta && !fecha.value));
+      lugar.setAttribute("aria-invalid", String(falta && !lugar.value.trim()));
+    };
+    [fecha, lugar].forEach((c) => c.addEventListener("input", () => { if (fecha.value && lugar.value.trim()) falta = false; pintarAviso(); }));
+    pedir.addEventListener("submit", (e) => {
+      e.preventDefault();
+      falta = !fecha.value || !lugar.value.trim();
+      pintarAviso();
+      if (falta) { (fecha.value ? lugar : fecha).focus(); return; }
+      window.open(wa(t("contratar.mensaje", {
+        fecha: enPalabras(fecha.value, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+        lugar: lugar.value.trim(), evento: evento.selectedOptions[0].textContent,
+      })), "_blank", "noopener");
+    });
+    pintores.push(pintarAviso);
+  }
+
+  /* ---------- Gracias ---------- */
+  const gracias = $("[data-gracias]");
+  if (gracias) {
+    const sesion = new URLSearchParams(location.search).get("sesion") || "";
+    const g = { caso: sesion ? "comprobando" : "neutro", datos: null, mandado: false };
+    const nota = $("#m-nota"), forma2 = $("#mensaje");
+    const pintarGracias = () => {
+      const monto = g.datos ? dinero(g.datos.importe, g.datos.moneda) : "";
+      $("#g-titulo").textContent = t(`gracias.${g.caso}.t`, { monto });
+      $("#g-texto").textContent = t(`gracias.${g.caso}.p`, { monto });
+      forma2.hidden = g.caso !== "propina" || g.mandado;
+      const c = $("#g-cotizacion"); c.hidden = !g.datos?.cotizacion;
+      if (g.datos?.cotizacion) c.href = `/cotizacion/?c=${encodeURIComponent(g.datos.cotizacion)}`;
+    };
+    pintores.push(pintarGracias);
+    if (sesion) (async () => {
+      // El banco puede tardar unos segundos en confirmar: se pregunta hasta cuatro veces.
+      for (let i = 0; i < 4; i++) {
+        if (i) await new Promise((r) => setTimeout(r, 1500 * i));
+        try {
+          const r = await fetch(`/api/gracias?sesion=${encodeURIComponent(sesion)}`, { signal: AbortSignal.timeout(8000) });
+          if (r.status === 404 || r.status === 400) { g.caso = "neutro"; break; }
+          if (!r.ok) continue;
+          const d = await r.json();
+          if (d.pagado) { g.datos = d; g.caso = d.tipo === "propina" ? "propina" : "anticipo"; g.mandado = Boolean(d.mensaje); break; }
+          g.caso = "pendiente";
+        } catch { /* se reintenta */ }
+      }
+      if (g.caso === "comprobando") g.caso = "neutro";
+      pintarGracias();
+    })();
+    forma2.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = $("button", forma2), mensaje = $("#m-texto").value.trim(), falla = $("#m-falla");
+      const avisar = (clave) => { falla.textContent = clave ? t(clave) : ""; falla.hidden = !clave; };
+      if (!mensaje) { avisar("gracias.mensaje.falta"); $("#m-texto").focus(); return; }
+      avisar(""); boton.disabled = true; boton.setAttribute("aria-busy", "true");
+      try {
+        await enviar("/api/mensaje", { sesion, nombre: $("#m-nombre").value.trim(), mensaje });
+        g.mandado = true; pintarGracias();
+        nota.textContent = t("gracias.mensaje.listo"); nota.hidden = false; nota.focus();
+      } catch { avisar("gracias.mensaje.error"); }
+      boton.disabled = false; boton.setAttribute("aria-busy", "false");
+    });
+  }
+
+  traducir();
+  if (forma || $("#pie-correo")) consultar();
 })();

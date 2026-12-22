@@ -1,17 +1,54 @@
 /*
- * Vicente Diablo · candado de cobros.
+ * Vicente Diablo · candado de cobros y ajustes del panel.
  *
- * Con llave de prueba todo está abierto. Con llave real:
- *   - nada se cobra hasta poner la variable COBROS_ACTIVOS=si en Cloudflare
- *     (después de activar la cuenta de Stripe y configurar Stripe Tax), y
- *   - las reservas siguen cerradas mientras el catálogo tenga `prueba: true`
- *     (precios que no son de Vicente).
- * Cerrado, el sitio no muestra precios y lleva a WhatsApp.
+ * Con llave de prueba todo está abierto. Con llave real nada se cobra hasta que en el panel se
+ * enciende «Cobros en línea» (ajuste `cobros` = `si`). Sin llave, o si la base no responde, cerrado.
  */
-import { CATALOGO } from "./_catalogo.js";
+import { Falla, esObjeto } from "./_util.js";
 
-const esPrueba = (env) => /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || "");
-const realActivo = (env) => /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "") && env.COBROS_ACTIVOS === "si";
+/** Importes de la propina, en centavos. */
+export const PROPINA = {
+  usd: { sugeridos: [500, 1000, 2000], minimo: 300, maximo: 50000 },
+  mxn: { sugeridos: [10000, 20000, 40000], minimo: 6000, maximo: 1000000 },
+};
 
-export const propinasAbiertas = (env) => esPrueba(env) || realActivo(env);
-export const reservasAbiertas = (env) => esPrueba(env) || (realActivo(env) && !CATALOGO.prueba);
+export function modo(env) {
+  const llave = env.STRIPE_SECRET_KEY || "";
+  if (/^(sk|rk)_test_/.test(llave)) return "prueba";
+  if (/^(sk|rk)_live_/.test(llave)) return "real";
+  return "sin_llave";
+}
+
+export async function leerAjustes(env) {
+  const { results } = await env.DB.prepare("SELECT clave, valor FROM ajustes").all();
+  return Object.fromEntries(results.map((a) => [a.clave, a.valor]));
+}
+
+export const guardarAjuste = (env, clave, valor) =>
+  env.DB.prepare("INSERT INTO ajustes (clave, valor) VALUES (?, ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor").bind(clave, valor);
+
+export const estaAbierto = (env, ajustes) => modo(env) === "prueba" || (modo(env) === "real" && ajustes.cobros === "si");
+
+/** Corta con 503 si no se puede cobrar. */
+export async function exigirAbierto(env) {
+  let ajustes = {};
+  let hayBase = true;
+  try { ajustes = await leerAjustes(env); } catch { hayBase = false; }
+  if (!hayBase || !estaAbierto(env, ajustes)) throw new Falla("cerrado", 503);
+}
+
+/** Tres importes enteros, de menor a mayor y dentro de los límites. */
+export function sugeridosValidos(moneda, lista) {
+  const { minimo, maximo } = PROPINA[moneda];
+  return Array.isArray(lista) && lista.length === 3
+    && lista.every((n, i) => Number.isSafeInteger(n) && n >= minimo && n <= maximo && (i === 0 || n > lista[i - 1]));
+}
+
+/** Sugeridos vigentes: los del panel o, si faltan o no valen, los de omisión. */
+export function sugeridos(ajustes) {
+  let guardados;
+  try { guardados = JSON.parse(ajustes.propina || "{}"); } catch { guardados = {}; }
+  if (!esObjeto(guardados)) guardados = {};
+  return Object.fromEntries(Object.entries(PROPINA).map(([moneda, p]) =>
+    [moneda, sugeridosValidos(moneda, guardados[moneda]) ? guardados[moneda] : p.sugeridos]));
+}

@@ -4,81 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Condiciones de las propinas · Vicente Diablo</title>
-<meta name="description" content="Si disfrutas la música de Vicente, puedes dejarle una propina voluntaria. Tú eliges el importe y decides si quieres pagar.">
-<meta name="theme-color" content="#FBFAF8">
+<meta name="description" content="Una propina es una forma de agradecer la música que Vicente ya compartió. Das lo que quieras, una sola vez.">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="canonical" href="https://vicente-diablo.pages.dev/legal/propinas/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/css/estilo.css">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 </head>
 <body>
-<svg width="0" height="0" class="sprite" aria-hidden="true">
-  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
-  <symbol id="i-externo" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
-  <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-  <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
-  <symbol id="i-pausa" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
-  <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
-  <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
-</svg>
-<a class="saltar" href="/#contenido" data-t="saltar">Saltar al contenido</a>
+<a class="saltar" href="#contenido" data-t="saltar">Saltar al contenido</a>
 
 <header class="cabecera">
-  <div class="contenedor cabecera-fila">
-    <a class="marca" href="/">Vicente Diablo</a>
-    <nav aria-label="Secciones">
-      <ul class="menu">
-        <li><a href="/#contratar" data-t="nav.contratar">Contratar</a></li>
-        <li><a href="/#musica" data-t="nav.musica">Música</a></li>
-        <li><a href="/#conocelo" data-t="nav.conocelo">Conócelo</a></li>
-        <li><a href="/#donar" data-t="nav.donar">Donar</a></li>
-      </ul>
-    </nav>
-    <label class="idioma">
-      <svg class="i" aria-hidden="true"><use href="/#i-globo"/></svg>
-      <span class="oculto" data-t="idioma">Idioma</span>
-      <select id="idioma">
-        <option value="es">ES</option><option value="en">EN</option><option value="nl">NL</option><option value="fr">FR</option>
-      </select>
-    </label>
-  </div>
+  <a class="marca" href="/">Vicente Diablo</a>
+  <nav aria-label="Secciones" data-t-aria="secciones">
+    <ul class="menu">
+      <li class="menu-donar"><a href="/#donar" data-t="nav.donar">Donar</a></li>
+      <li><a href="/#musica" data-t="nav.musica">Música</a></li>
+      <li class="menu-el"><a href="/#el" data-t="nav.el">Sobre él</a></li>
+      <li><a href="/#contratar" data-t="nav.contratar">Contratar</a></li>
+    </ul>
+  </nav>
+  <label class="idioma"><span class="oculto" data-t="idioma">Idioma</span>
+    <select id="idioma"><option value="es">ES</option><option value="en">EN</option><option value="nl">NL</option><option value="fr">FR</option></select>
+  </label>
 </header>
-<main id="contenido" class="contenedor interior">
+<main id="contenido" class="interior">
 <article class="legal angosto" lang="es">
 <h1>Condiciones de las propinas</h1>
-<p class="entrada">Si disfrutas la música de Vicente, puedes dejarle una propina voluntaria. Tú eliges el importe y decides si quieres pagar.</p>
-<p class="estado">Versión del 21 de diciembre de 2026. <span data-t="legal.idioma">Este documento se publica en español.</span></p>
-<section><h2>Qué es una propina</h2><p>Es un pago voluntario por la música que Vicente ya compartió. No paga una presentación futura ni aparta fechas, y no compra productos ni derechos. No es un donativo deducible de impuestos: solo lo son los que se hacen a donatarias autorizadas.</p></section>
-<section><h2>Quién la recibe</h2><p>Es para <span data-responsable="nombre">Vicente García Torres</span>, con domicilio en Puerto Escondido, Oaxaca, México (el domicilio completo consta en la cotización o el contrato de cada evento). La cobra por su cuenta Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás en la página de pago y en el recibo. Contacto: el correo y el WhatsApp de contacto que aparecen al pie de esta página.</p></section>
-<section><h2>Importe y forma de pago</h2><p>Las propinas se reciben en línea solo cuando el sitio muestra el formulario de pago.</p><p>Puedes elegir $75, $150 o $300 pesos mexicanos u otro importe entre $20 y $10,000 MXN. Es un pago único, sin suscripción ni cargos recurrentes. Stripe procesa el pago en su propia página; el sitio no ve tu tarjeta. Stripe puede mostrarte el importe en tu moneda con su tipo de cambio y tu banco puede cobrar comisiones por conversión.</p><p>Tu comprobante es el recibo que te envía Stripe por correo.</p></section>
-<section><h2>Errores y reembolsos</h2><p>Si pagaste por error o dos veces, escríbenos dentro de los 30 días siguientes con la fecha, el importe y la referencia del recibo. Nunca envíes datos completos de tu tarjeta. Si procede, el reembolso se hace por el mismo medio de pago.</p></section>
-<section><h2>Datos personales</h2><p>Los datos del pago se tratan conforme al <a href="/legal/privacidad/">aviso integral de privacidad</a> y al aviso de Stripe. Dejar una propina no te suscribe a publicidad.</p></section>
+<p class="entrada">Una propina es una forma de agradecer la música que Vicente ya compartió. Das lo que quieras, una sola vez.</p>
+<p class="estado">Versión del 22 de diciembre de 2026. <span data-t="legal.idioma">Este documento se publica en español.</span></p>
+<section><h2>Para quién es</h2><p>Es para Vicente García Torres, conocido como Vicente Diablo, con domicilio en Puerto Escondido, Oaxaca, México. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; ese es el nombre que verás al pagar.</p><p>Una propina no aparta fechas ni es un donativo deducible de impuestos.</p></section>
+<section><h2>Cuánto y cómo</h2><p>Puedes dar entre 3 y 500 dólares estadounidenses, o entre 60 y 10,000 pesos mexicanos. Las cantidades que aparecen son una sugerencia; puedes escribir otra.</p><p>Es un solo pago, sin suscripción. Se hace en la página de Stripe y este sitio nunca ve los datos de tu tarjeta. Si tu tarjeta es de un banco mexicano, elige pesos. Si es de otro país, tu banco hace la conversión y puede cobrarte por ella.</p></section>
+<section><h2>Si fue un error</h2><p>Si pagaste dos veces o te equivocaste de cantidad, escribe por WhatsApp al <a href="https://wa.me/529541257547">+52&nbsp;954&nbsp;125&nbsp;7547</a> dentro de los 30 días siguientes con la fecha y el importe. Se te devuelve al mismo medio de pago. No mandes el número de tu tarjeta.</p></section>
+<section><h2>Tus datos</h2><p>Se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>. Dar una propina no te suscribe a nada.</p></section>
 </article>
 </main>
 <footer class="pie">
-  <div class="contenedor pie-fila">
-    <div>
-      <p class="marca">Vicente Diablo</p>
-      <p class="pie-dato" data-responsable="nombre"></p>
-      <p class="pie-dato" data-responsable="domicilio"></p>
-    </div>
-    <div>
-      <h2 class="pie-titulo" data-t="pie.contacto">Contacto</h2>
-      <p><a class="enlace" href="https://wa.me/529541257547" data-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp +52 954 125 7547</a></p>
-      <p data-responsable="correo"></p>
-    </div>
-    <div>
-      <h2 class="pie-titulo" data-t="pie.legal">Legal</h2>
-      <p><a class="enlace" href="/legal/privacidad/" data-t="pie.privacidad">Aviso de privacidad</a></p>
-      <p><a class="enlace" href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a></p>
-      <p><a class="enlace" href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a></p>
-    </div>
-  </div>
-  <p class="contenedor pie-copy">© <span data-anio>2026</span> Vicente Diablo</p>
+  <p class="pie-marca">Vicente Diablo</p>
+  <p class="pie-contacto"><a data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir">Escríbele por WhatsApp</a> <a id="pie-correo" href="mailto:" hidden></a></p>
+  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a></p>
+  <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>
 </footer>
 </body>
 </html>

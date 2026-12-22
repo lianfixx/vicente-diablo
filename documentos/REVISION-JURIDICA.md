@@ -1,4 +1,8 @@
-# Revisión jurídica · 30 de noviembre de 2026
+# Revisión jurídica · 30 de noviembre de 2026, actualizada el 22 de diciembre de 2026
+
+> Las secciones 1 y 2 son la revisión del 30 de noviembre, hecha sobre el sitio anterior; donde citan
+> `config.js`, `/contratar`, `/epk` o `sitio/legal/apoyo/` hablan de archivos que ya no existen. Su
+> fundamento sigue vigente. La sección 3 recoge lo que cambió con el sitio nuevo y la 4, lo pendiente.
 
 Revisión de los 3 textos legales del sitio publicado y de los 8 documentos del prototipo de Claude
 Design (octubre de 2026). Agente: Claude Code. Fundamento verificado el 30/11/2026 en fuentes
@@ -79,10 +83,96 @@ una revisión de cumplimiento, no un dictamen firmado.
   - permiten que el cliente elija el importe con mínimo y máximo, y redirigir al terminar;
   - «Adaptive Pricing» siempre está activo, por lo que el pagador puede ver su moneda local. Se avisa en las condiciones.
 
-## 3. Pendientes que no se pueden cerrar desde aquí
+## 3. Lo nuevo del 22 de diciembre de 2026
 
-1. **Datos del responsable** en `sitio/assets/js/config.js` (nombre, domicilio, correo): sin ellos los avisos quedan incompletos (art. 15 fr. I y LFPC art. 76 Bis) y las propinas se mantienen apagadas. El responsable es quien opera el sitio y recibe los pagos; si las propinas entran a una cuenta distinta a la de Vicente, ese titular es quien debe figurar y quien declara el ingreso.
-2. **Registro ante Profeco:** la NOM-174-SCFI-2007 exige registrar los contratos de adhesión de proveedores de «eventos sociales». No está confirmado que un músico contratado para una fiesta quede dentro; tampoco si es proveedor mercantil (LFPC art. 5; Código de Comercio art. 75 fr. XI). Conviene consultarlo a Profeco o registrar el contrato de forma preventiva. Actualización 30/11/2026: Emi indicó que las contrataciones se acordarán por separado y sin contrato; las condiciones del sitio ya no exigen contrato firmado (la fecha se aparta al aceptar la cotización por escrito y pagar el anticipo). Sin un contrato tipo, el riesgo de registro se reduce, aunque las condiciones publicadas podrían considerarse de adhesión.
-3. **Términos de anticipo y cancelación:** los porcentajes (50 %, 30 y 7 días) son la propuesta del prototipo; Vicente los confirma en el cuestionario.
-4. **Fiscal:** la propina cobrada por Stripe es ingreso de quien la recibe. Si se requieren comprobantes, el titular debe estar en un régimen que los emita.
-5. **Reglamento de la LFPDPPP:** revisar si se publica uno nuevo y ajustar el aviso.
+Artículos cotejados el 22/12/2026 en los textos vigentes: LFPC (última reforma DOF 12/12/2025), LFPDPPP
+(última reforma DOF 14/11/2025, que solo toca el art. 4), Ley Monetaria y RMF 2026, y en la lista de
+negocios restringidos de Stripe (versión del 22/09/2026).
+
+### La propina no es un donativo
+- El botón del sitio puede decir «Donar», pero el cobro, el recibo y las condiciones dicen «propina».
+- **Fiscal:** solo son deducibles los donativos a donatarias autorizadas (LISR art. 151 fr. III). Las
+  condiciones lo dicen en una frase.
+- **Stripe** acepta propinas por algo ya prestado, incluido el contenido. Un donativo exige un fin
+  benéfico concreto y no se puede recibir a nombre de otra persona. Por eso el texto la define como una
+  forma de agradecer la música ya compartida.
+- **Reembolso:** 30 días si fue un error. Ninguna ley fija ese plazo para una propina; es un
+  compromiso del sitio.
+
+### Precio en dólares
+- **LFPC art. 34:** la publicidad y las etiquetas expresan el precio «en moneda nacional», aunque
+  además se muestre en otra. La propina la elige quien da y no es el precio de algo, pero el sitio
+  ofrece también pesos, y así debe seguir.
+- **Ley Monetaria art. 8:** una deuda en moneda extranjera que se paga en México se cumple entregando su
+  equivalente en pesos al tipo de cambio del día y lugar del pago.
+- **Regla práctica:** los eventos en México se cotizan en pesos. Dólares y euros, solo para eventos
+  fuera del país. Si alguna cotización para México sale en dólares, hay que mostrar también el total
+  en pesos en el detalle.
+- El monto total con impuestos y cargos se informa antes de pagar (LFPC art. 7 Bis).
+
+### Sistemas Digitales cobra por encargo de Vicente
+- **Frente al público** ya se cumple lo básico: el sitio, las condiciones y la página de pago dicen
+  quién toca y quién cobra.
+- **Regla de Stripe.** Entre los negocios restringidos, que requieren revisión previa, está «Payment
+  facilitation and aggregation (including receiving settlement proceeds for goods or services that you
+  did not provide, on behalf of one or multiple third-party sellers)». Entre los usos prohibidos está
+  cobrar «on behalf of another undisclosed merchant» o por servicios que no se declararon al abrir la
+  cuenta. Cobrar las propinas y presentaciones de Vicente en la cuenta de Emi puede caer ahí. Stripe
+  podría pedir explicaciones, retener pagos o cerrar la cuenta.
+- **Qué hacer antes de cobrar:** describir la actividad tal cual es al activar la cuenta (cobro de
+  propinas y presentaciones de un músico, por encargo suyo) y preguntar a Stripe por escrito si la
+  acepta. Si dice que no, la salida es que Vicente tenga su propia cuenta, sola o conectada.
+- **Entre Emi y Vicente** falta un acuerdo por escrito: qué cobra Sistemas Digitales, qué descuenta,
+  cuándo entrega el dinero y quién responde por devoluciones y contracargos.
+- **Fiscal.** Quien cobra por cuenta de otro puede emitir el CFDI a su nombre con el nodo
+  «ACuentaTerceros», si tienen un contrato de comisión o de cobranza (RMF 2026, regla 2.7.1.3). Sin ese
+  contrato y sin ese registro, el ingreso puede verse como propio de Sistemas Digitales. Hay que
+  revisarlo con un contador.
+- **La factura de Stripe no es un CFDI.** Las condiciones, la cotización y el contrato lo dicen, y piden
+  avisar antes de pagar si se necesita comprobante fiscal.
+
+### Contratación por WhatsApp y cotización en línea
+- **Cuándo hay contrato:** cuando el cliente acepta la cotización y se confirma el anticipo. La base
+  guarda el momento en que aceptó.
+- **Cinco días hábiles para revocar, LFPC art. 56:** cuentan desde el pago. No aplica si el evento es
+  dentro de diez días hábiles o menos.
+- **Quién ofrece, LFPC art. 76 Bis fr. III:** antes de contratar hay que dar domicilio físico, teléfono y
+  un medio para reclamar. El sitio da ciudad y WhatsApp y ofrece el domicilio completo a quien lo pida.
+  Es una solución provisional: lo correcto es publicarlo o ponerlo en cada cotización.
+- **Si Vicente falla, LFPC arts. 92 Bis y 92 Ter:** la bonificación mínima es el 20 % de lo pagado, sin
+  perjuicio de los daños. Las condiciones y el contrato decían cosas distintas sobre la pena y los
+  daños; ahora dicen lo mismo.
+
+### Datos personales en la base del sitio
+- El sitio anterior no guardaba datos. El nuevo guarda en Cloudflare D1 propinas con nombre y mensaje
+  opcionales, y cotizaciones con nombre, correo, lugar y pagos. No guarda tarjetas. Para frenar abusos
+  guarda por poco tiempo una huella de la dirección IP, no la dirección.
+- El aviso cubre también lo que se recibe por WhatsApp, que antes no mencionaba (LFPDPPP arts. 14 y 15).
+- **Encargados** (art. 2 fr. XII): Sistemas Digitales, Cloudflare y Stripe tratan datos por cuenta de
+  Vicente. No son transferencias (art. 2 fr. XX).
+- **Seguridad, arts. 18 y 19:** el panel solo abre en dispositivos autorizados y las copias de la base no
+  van al repositorio. Si hubiera una filtración que afecte de forma significativa a las personas, hay
+  que avisarles.
+- **Aviso simplificado, art. 16 fr. II:** va junto a los campos donde alguien deja sus datos (mensaje de
+  la propina y correo de la cotización), con enlace al aviso completo.
+
+## 4. Pendientes que no se pueden cerrar desde aquí
+
+1. **Domicilio completo de Vicente** para el aviso y las condiciones (LFPDPPP art. 15 fr. I; LFPC art.
+   76 Bis fr. III). Se pregunta en el cuestionario. También falta un correo de contacto; mientras, el
+   único medio es el WhatsApp.
+2. **Quién es Sistemas Digitales.** Falta el nombre de su titular, su domicilio y su régimen fiscal. No se
+   inventaron: los da Emi.
+3. **Stripe:** activar la cuenta y confirmar por escrito que acepta cobrar por encargo de Vicente
+   (sección 3).
+4. **Acuerdo entre Emi y Vicente** sobre los cobros, y revisión con un contador de quién declara y quién
+   emite los CFDI.
+5. **Registro ante Profeco:** la NOM-174-SCFI-2007 exige registrar los contratos de adhesión de
+   proveedores de «eventos sociales». No está confirmado que un músico contratado para una fiesta quede
+   dentro, ni si es proveedor mercantil (LFPC art. 5; Código de Comercio art. 75 fr. XI). Emi indicó el
+   30/11/2026 que se contrata sin contrato firmado, lo que reduce el riesgo, aunque las condiciones
+   publicadas podrían considerarse de adhesión. Conviene consultarlo a Profeco.
+6. **Anticipo y cancelación:** los porcentajes (50 %, 30 y 7 días) son una propuesta; Vicente los confirma
+   en el cuestionario. Si una cotización pide un anticipo mayor al 50 %, cancelar entre 30 y 8 días antes
+   cuesta más que la mitad del precio, y con el 100 %, el precio completo.
+7. **Reglamento de la LFPDPPP:** revisar si se publica uno nuevo y ajustar el aviso.

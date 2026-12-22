@@ -2,11 +2,11 @@ name: Publicar en Cloudflare Pages
 
 # Publica sitio/ en el proyecto «vicente-diablo» de Cloudflare Pages en cada cambio a main
 # que toque sitio/, o a mano desde la pestaña Actions. Autorizado por Emi el 30/11/2026.
-# Requiere el secreto CLOUDFLARE_API_TOKEN (permiso «Cloudflare Pages: Edit»). Sin él, avisa y no publica.
+# Requiere el secreto CLOUDFLARE_API_TOKEN (permisos «Cloudflare Pages: Edit» y «D1: Edit»). Sin él, avisa y no publica.
 on:
   push:
     branches: [main]
-    paths: ["sitio/**", ".github/workflows/publicar-cloudflare.yml"]
+    paths: ["sitio/**", "functions/**", "datos/**", "wrangler.toml", ".github/workflows/publicar-cloudflare.yml"]
   workflow_dispatch:
 
 permissions:
@@ -37,10 +37,22 @@ jobs:
           else
             echo "lista=si" >> "$GITHUB_OUTPUT"
           fi
+      - name: Preparar Node 22
+        if: steps.llave.outputs.lista == 'si'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
       - name: Verificar el sitio
         if: steps.llave.outputs.lista == 'si'
         run: python3 pruebas/verificar.py
-      - name: Publicar sitio/
+      - name: Probar las funciones
+        if: steps.llave.outputs.lista == 'si'
+        run: node pruebas/servidor.mjs
+      # Antes de publicar: el código nuevo cuenta con las tablas nuevas. Si falla, no se publica.
+      - name: Actualizar la base de datos (D1)
+        if: steps.llave.outputs.lista == 'si'
+        run: npx --yes wrangler@4.20.0 d1 migrations apply DB --remote --env production
+      - name: Publicar sitio/ y functions/
         if: steps.llave.outputs.lista == 'si'
         run: >
           npx --yes wrangler@4.20.0 pages deploy sitio

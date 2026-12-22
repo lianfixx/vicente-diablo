@@ -4,24 +4,21 @@
  * Variables de entorno (Cloudflare Pages → Settings → Variables and secrets):
  *   STRIPE_SECRET_KEY      secreto · llave restringida (rk_…) o secreta (sk_…)
  *   STRIPE_WEBHOOK_SECRET  secreto · firma del webhook (whsec_…)
+ *   STRIPE_TAX             «si» calcula impuestos con Stripe Tax; sin ella no se calculan. El total no cambia.
  *
- * Cobra la cuenta dueña de la llave: la de Emi («SISTEMAS DIGITALES»), decisión del 01/12/2026.
- * STRIPE_CUENTA_VICENTE es opcional y hoy no se usa: con una acct_… cobraría en una cuenta
- * conectada de Vicente y se aplicaría la comisión del catálogo.
+ * Cobra la cuenta dueña de la llave: la de Emi, «Sistemas Digitales». Esa cuenta tiene otros negocios:
+ * todo lo que se crea aquí lleva `metadata.sitio` y se exige al leerlo.
  */
+import { SITIO, Falla } from "./_util.js";
+
 export const VERSION_API = "2026-11-18.endive";
 
 function aplanar(objeto, prefijo = "", salida = new URLSearchParams()) {
   for (const [clave, valor] of Object.entries(objeto)) {
     if (valor === undefined || valor === null) continue;
     const nombre = prefijo ? `${prefijo}[${clave}]` : clave;
-    if (Array.isArray(valor)) {
-      valor.forEach((v, i) => (typeof v === "object" ? aplanar(v, `${nombre}[${i}]`, salida) : salida.append(`${nombre}[${i}]`, String(v))));
-    } else if (typeof valor === "object") {
-      aplanar(valor, nombre, salida);
-    } else {
-      salida.append(nombre, String(valor));
-    }
+    if (typeof valor === "object") aplanar(valor, nombre, salida); // las listas salen como nombre[0], nombre[1]…
+    else salida.append(nombre, String(valor));
   }
   return salida;
 }
@@ -34,62 +31,134 @@ export class ErrorStripe extends Error {
   }
 }
 
-/** Llama a la API v1 de Stripe. `cuenta` agrega Stripe-Account (cobros directos en la cuenta conectada). */
-export async function stripe(env, metodo, ruta, parametros = {}, { cuenta, idempotencia } = {}) {
-  if (!env.STRIPE_SECRET_KEY) throw new ErrorStripe({ error: { message: "Falta STRIPE_SECRET_KEY" } }, 500);
-  const cabeceras = {
-    Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
-    "Stripe-Version": VERSION_API,
-  };
-  if (cuenta) cabeceras["Stripe-Account"] = cuenta;
+/** Llama a la API v1 de Stripe. Todo fallo, también el de red, sale como `ErrorStripe`. */
+export async function stripe(env, metodo, ruta, parametros = {}, { idempotencia } = {}) {
+  if (!env.STRIPE_SECRET_KEY) throw new ErrorStripe({ error: { message: "Falta la llave de Stripe." } }, 0);
+  const cabeceras = { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Stripe-Version": VERSION_API };
   if (idempotencia) cabeceras["Idempotency-Key"] = idempotencia;
   let url = `https://api.stripe.com${ruta}`;
   let cuerpo;
+  const campos = aplanar(parametros).toString();
   if (metodo === "GET") {
-    const q = aplanar(parametros).toString();
-    if (q) url += `?${q}`;
+    if (campos) url += `?${campos}`;
   } else {
     cabeceras["Content-Type"] = "application/x-www-form-urlencoded";
-    cuerpo = aplanar(parametros).toString();
+    cuerpo = campos;
   }
-  const r = await fetch(url, { method: metodo, headers: cabeceras, body: cuerpo });
-  const datos = await r.json();
+  let r;
+  let datos;
+  try {
+    r = await fetch(url, { method: metodo, headers: cabeceras, body: cuerpo, signal: AbortSignal.timeout(20_000) });
+    datos = await r.json();
+  } catch {
+    throw new ErrorStripe({ error: { message: "No hubo respuesta de Stripe." } }, r?.status || 0);
+  }
   if (!r.ok) throw new ErrorStripe(datos, r.status);
   return datos;
 }
 
-export const cuentaVicente = (env) => env.STRIPE_CUENTA_VICENTE || undefined;
+export const esDelSitio = (objeto) => objeto?.metadata?.sitio === SITIO;
+/** Id de un campo que Stripe puede devolver como texto o como objeto expandido. */
+export const idDe = (v) => (typeof v === "string" ? v : v?.id) || null;
+
+/** Lee una sesión de Checkout de este sitio; las de otros negocios de la cuenta responden 404. */
+export async function leerSesion(env, id) {
+  if (typeof id !== "string" || !/^cs_(test|live)_[A-Za-z0-9]{8,240}$/.test(id)) throw new Falla("no_encontrada", 404);
+  let sesion;
+  try {
+    sesion = await stripe(env, "GET", `/v1/checkout/sessions/${id}`);
+  } catch (e) {
+    if (e.estado === 404) throw new Falla("no_encontrada", 404);
+    throw new Falla("pago", 502);
+  }
+  if (!esDelSitio(sesion)) throw new Falla("no_encontrada", 404);
+  return sesion;
+}
+
+/* ---------- lo que se muestra en la página de pago ---------- */
+
+const LOCALES = { es: "es-419", en: "en", nl: "nl", fr: "fr" };
+export const idiomaValido = (i) => (typeof i === "string" && Object.hasOwn(LOCALES, i) ? i : "es");
+
+const AVISO = {
+  es: {
+    cargo: "En tu estado de cuenta el cargo aparece como «Sistemas Digitales».",
+    usd: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos: no se le puede cobrar en dólares.",
+    otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos: pide tu cotización en esa moneda.",
+  },
+  en: {
+    cargo: "The charge appears on your statement as “Sistemas Digitales”.",
+    usd: "If your card was issued by a Mexican bank, go back and choose pesos: it can’t be charged in dollars.",
+    otra: "If your card was issued by a Mexican bank, you have to pay in pesos: ask for your quote in that currency.",
+  },
+  nl: {
+    cargo: "Op je afschrift staat de betaling als ‘Sistemas Digitales’.",
+    usd: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s: in dollars afschrijven kan niet.",
+    otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen: vraag je offerte in die munt aan.",
+  },
+  fr: {
+    cargo: "Sur ton relevé, le paiement apparaît au nom de « Sistemas Digitales ».",
+    usd: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos : elle ne peut pas être débitée en dollars.",
+    otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos : demande ton devis dans cette monnaie.",
+  },
+};
+
+/** Texto junto al botón de pagar: quién cobra y, fuera de pesos, qué hacer con una tarjeta mexicana. */
+export function avisoDePago(idioma, moneda, tipo) {
+  const t = AVISO[idioma];
+  if (moneda === "mxn") return t.cargo;
+  return `${t.cargo} ${tipo === "propina" ? t.usd : t.otra}`;
+}
+
+/**
+ * Parámetros comunes de toda página de pago de este sitio. Solo tarjeta (incluye Apple Pay y Google Pay),
+ * sin convertir la moneda: el importe que se ve es el que se eligió.
+ */
+export function paginaDePago({ tipo, idioma, moneda, importe, nombre, descripcion, codigoFiscal, exito, regreso, metadata, resumen }) {
+  const marcas = { sitio: SITIO, tipo, ...metadata };
+  return {
+    mode: "payment",
+    submit_type: "pay",
+    locale: LOCALES[idioma],
+    allowed_payment_method_types: ["card"],
+    adaptive_pricing: { enabled: false },
+    integration_identifier: `${SITIO}-${tipo}`,
+    branding_settings: { display_name: "Vicente Diablo" },
+    custom_text: { submit: { message: avisoDePago(idioma, moneda, tipo) } },
+    success_url: exito,
+    cancel_url: regreso,
+    line_items: [{
+      quantity: 1,
+      price_data: {
+        currency: moneda,
+        unit_amount: importe,
+        tax_behavior: "inclusive",
+        product_data: { name: nombre, description: descripcion || undefined, tax_code: codigoFiscal },
+      },
+    }],
+    payment_intent_data: { description: resumen, statement_descriptor_suffix: "VICENTE", metadata: marcas },
+    metadata: marcas,
+  };
+}
+
+/* ---------- firma del webhook ---------- */
 
 /** Verifica la firma de un webhook de Stripe (esquema v1, tolerancia de 5 minutos). */
 export async function verificarFirma(cuerpo, cabecera, secreto, ahora = Date.now()) {
   if (!cabecera || !secreto) return false;
-  const partes = Object.fromEntries(
-    cabecera.split(",").map((p) => p.split("=")).filter((p) => p.length === 2).map(([k, v]) => [k.trim(), v.trim()]),
-  );
-  const firmas = cabecera.split(",").filter((p) => p.trim().startsWith("v1=")).map((p) => p.trim().slice(3));
-  const tiempo = Number(partes.t);
+  const partes = cabecera.split(",").map((p) => p.trim());
+  const tiempo = Number(partes.find((p) => p.startsWith("t="))?.slice(2));
+  const firmas = partes.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3));
   if (!tiempo || !firmas.length || Math.abs(ahora / 1000 - tiempo) > 300) return false;
   const llave = await crypto.subtle.importKey("raw", new TextEncoder().encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const firma = await crypto.subtle.sign("HMAC", llave, new TextEncoder().encode(`${tiempo}.${cuerpo}`));
   const esperada = [...new Uint8Array(firma)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return firmas.some((f) => f.length === esperada.length && iguales(f, esperada));
+  return firmas.some((f) => iguales(f, esperada));
 }
 
 function iguales(a, b) {
+  if (a.length !== b.length) return false;
   let diferencia = 0;
   for (let i = 0; i < a.length; i++) diferencia |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diferencia === 0;
-}
-
-export function json(datos, estado = 200, extra = {}) {
-  return new Response(JSON.stringify(datos), {
-    status: estado,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra },
-  });
-}
-
-/** 8 letras aleatorias para `integration_identifier`. */
-export function sufijo() {
-  const letras = "abcdefghijklmnopqrstuvwxyz";
-  return [...crypto.getRandomValues(new Uint8Array(8))].map((n) => letras[n % 26]).join("");
 }

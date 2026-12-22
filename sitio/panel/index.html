@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panel · Vicente Diablo</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/panel.css">
+<script src="/assets/js/preguntas.js" defer></script>
+<script src="/assets/js/panel.js" defer></script>
+</head>
+<body class="panel">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<nav class="menu" id="menu" aria-label="Apartados" hidden>
+  <p class="marca">Vicente Diablo</p>
+  <a href="#hoy">Hoy</a>
+  <a href="#contratos">Contratos</a>
+  <a href="#fechas">Fechas</a>
+  <a href="#ajustes">Ajustes</a>
+</nav>
+<main id="contenido" tabindex="-1" aria-busy="true"><p class="nota" role="status">Abriendo el panel…</p></main>
+<div class="oculto" id="voz" role="status" aria-live="polite"></div>
+<dialog id="confirmar" aria-labelledby="confirmar-titulo"><h2 id="confirmar-titulo"></h2><p id="confirmar-texto"></p><div class="acciones"><button type="button" class="boton" id="confirmar-si"></button><button type="button" class="boton-claro" id="confirmar-no">Volver</button></div></dialog>
+<noscript><p>El panel necesita JavaScript.</p></noscript>
+</body>
+</html>

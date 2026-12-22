@@ -1,8 +1,9 @@
 # Contrato de prestación de servicios artísticos
 
-> Plantilla · versión del 30 de noviembre de 2026. Los campos entre corchetes se llenan para cada
-> evento. Se usa junto con la cotización aceptada y el rider. No llenar con datos reales dentro de
-> este repositorio: es público.
+> Plantilla · versión del 22 de diciembre de 2026. Es opcional: para contratar basta con que el cliente
+> acepte la cotización en línea y pague el anticipo. Se usa cuando el evento es grande o el cliente pide
+> un contrato firmado, junto con la cotización y el rider. Los campos entre corchetes se llenan para
+> cada evento. No llenar con datos reales dentro de este repositorio: es público.
 
 Contrato que celebran, por una parte, **[nombre completo del artista]**, conocido artísticamente como
 «Vicente Diablo», por su propio derecho, con RFC [__________] y domicilio en [__________]
@@ -16,8 +17,8 @@ I. El Artista declara que es músico profesional, que tiene capacidad para oblig
 los conocimientos, instrumentos y, en su caso, músicos acompañantes necesarios para la presentación.
 
 II. El Contratante declara que tiene capacidad para contratar, que dispone del lugar del evento o de
-la autorización de quien lo administra y que conoce la cotización folio [VD-____-___], que forma
-parte de este contrato.
+la autorización de quien lo administra y que conoce la cotización en línea del [fecha] por $[______],
+que forma parte de este contrato.
 
 ## Cláusulas
 
@@ -29,18 +30,20 @@ descansos de [__] minutos.
 las [__:__] y término a las [__:__] horas, [zona horaria]. El Artista llegará al menos [__] minutos
 antes del inicio para montaje y prueba de sonido.
 
-**Tercera. Precio.** El precio total es de $[______] MXN ([cantidad con letra] pesos 00/100 M.N.),
+**Tercera. Precio.** El precio total es de $[______] [MXN] ([cantidad con letra] [pesos 00/100 M.N.]),
 con todos los impuestos, cargos y gastos incluidos, conforme a la cotización. Comprende
 [honorarios, sonido, traslados, hospedaje y viáticos, según aplique]. No se cobrará ningún concepto
-que no aparezca en la cotización aceptada. Si el Contratante requiere comprobante fiscal (CFDI),
-proporcionará sus datos fiscales al firmar.
+que no aparezca en la cotización aceptada. La factura que envía Stripe es una solicitud de pago, no un
+CFDI; si el Contratante requiere comprobante fiscal, lo pedirá con sus datos fiscales antes de pagar.
 
-**Cuarta. Forma de pago.** a) Anticipo de $[______] MXN ([__] %) a la firma, con el que la fecha
-queda apartada; b) saldo de $[______] MXN a más tardar el día del evento, antes de iniciar. Los pagos
-se hacen por [transferencia a la cuenta que el Artista indique por escrito / efectivo contra recibo].
-Sin anticipo cubierto la fecha no se considera apartada.
+**Cuarta. Forma de pago.** a) Anticipo de $[______] ([50] %) en la página de pago de la cotización en
+línea. La fecha queda apartada cuando el Contratante acepta la cotización y se confirma ese pago; antes,
+sigue disponible para otras personas. b) Saldo de $[______], que el Contratante recibe por correo como
+factura de Stripe con vencimiento 7 días antes del evento o, si ya falta menos, al día siguiente del
+anticipo. Los pagos los cobra Sistemas Digitales, que administra el sitio y los cobros por encargo del
+Artista; lo que el Contratante le pague a Sistemas Digitales cuenta como pagado al Artista.
 
-**Quinta. Tiempo extra.** Cada hora adicional pedida durante el evento cuesta $[______] MXN, se paga
+**Quinta. Tiempo extra.** Cada hora adicional pedida durante el evento cuesta $[______], se paga
 en ese momento y depende de la disponibilidad del Artista y de los horarios que permita la autoridad.
 
 **Sexta. Obligaciones del Contratante.** Proporcionar: a) un área segura, plana y protegida de la
@@ -77,16 +80,18 @@ no tiene costo, sujeto a disponibilidad. Ningún cambio de lugar, horario, durac
 por aceptado sin acuerdo escrito de ambas partes.
 
 **Décima tercera. Cancelación.**
-a) *Por el Contratante:* con más de 30 días naturales de anticipación, lo pagado se aplica a otra fecha
-dentro de los seis meses siguientes o se devuelve, descontando solo los gastos ya realizados y
+a) *Por el Contratante,* después del plazo de revocación de la cláusula décima quinta: con más de 30
+días naturales de anticipación, lo pagado se aplica a otra fecha dentro de los seis meses siguientes o se devuelve, descontando solo los gastos ya realizados y
 comprobados con terceros; entre 30 y 8 días, el Artista conserva el anticipo como pena; con 7 días o
 menos, se paga el precio total como pena.
 b) *Por el Artista,* por causa imputable a él: devuelve lo recibido dentro de 5 días hábiles y paga una
 pena equivalente a la que pagaría el Contratante si cancelara en ese mismo plazo, que nunca será menor
 al 20 % del precio; o, si el Contratante lo prefiere, ofrece otra fecha o un músico sustituto de nivel
-equivalente que el Contratante apruebe.
-c) Las penas no exceden el precio contratado, sustituyen a los daños y perjuicios por la misma
-causa y no se aplican en los supuestos de la cláusula décima cuarta.
+equivalente que el Contratante apruebe. Si el servicio se presta de forma deficiente, paga una
+bonificación de al menos el 20 % de lo pagado. En ambos casos el Contratante que sea consumidor conserva
+su derecho a reclamar daños y perjuicios.
+c) Las penas no exceden el precio contratado y no se aplican en los supuestos de la cláusula décima
+cuarta.
 
 **Décima cuarta. Caso fortuito y fuerza mayor.** Ninguna parte responde por incumplimientos causados por
 huracanes, tormentas, cortes generales de energía, disposiciones de autoridad u otros hechos
@@ -96,7 +101,8 @@ terceros. Si ya se tocó más de la mitad del tiempo contratado, el servicio se 
 
 **Décima quinta. Revocación.** Si este contrato se celebró a distancia o fuera de un establecimiento, el
 Contratante que sea consumidor puede revocarlo sin responsabilidad dentro de los cinco días hábiles
-siguientes a su firma, con aviso por escrito, y se le devuelve lo pagado. No aplica si la presentación
+siguientes al pago del anticipo o a la firma, lo que ocurra después, con aviso por escrito (basta
+WhatsApp), y se le devuelve lo pagado. No aplica si la presentación
 es dentro de diez días hábiles o menos desde la contratación.
 
 **Décima sexta. Naturaleza de la relación.** Es un contrato de prestación de servicios de carácter civil.
@@ -121,4 +127,4 @@ Leído y entendido, se firma por duplicado en [lugar], el [fecha].
 | Correo / WhatsApp: [__________] | Correo / WhatsApp: [__________] |
 | Firma: | Firma: |
 
-Anexos: 1. Cotización folio [VD-____-___]. 2. Rider de hospitalidad y técnico.
+Anexos: 1. Copia de la cotización en línea. 2. Rider de hospitalidad y técnico.

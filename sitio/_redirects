@@ -1,10 +1,14 @@
-# Rutas del sitio anterior
+# /p es la dirección corta del código QR
+/p  /  302
+/propina  /  302
+/donar  /  302
+/apoyar  /  301
+/apoyar/  /  301
 /contratar  /#contratar  301
 /contratar/  /#contratar  301
-/apoyar  /#donar  301
-/apoyar/  /#donar  301
-/epk  /#conocelo  301
-/epk/  /#conocelo  301
-/pago  /gracias/  301
+/epk  /#el  301
+/epk/  /#el  301
+/pago  /  301
+/pago/  /  301
 /legal/apoyo  /legal/propinas/  301
 /legal/apoyo/  /legal/propinas/  301

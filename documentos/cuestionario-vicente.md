@@ -1,5 +1,9 @@
 # Cuestionario para Vicente
 
+> **El cuestionario vigente está en línea, en `/cuestionario/`** (desde el 22 de diciembre de 2026). Se
+> contesta con un enlace que se crea en el panel, y las respuestas llegan ahí. Este documento y su PDF
+> quedan como respaldo, por si hace falta hacerlo en papel o por audio; ya no se actualizan.
+
 > Versión del 30 de noviembre de 2026. Sustituye a «Preguntas para Vicente» del prototipo de Claude
 > Design. Cada pregunta alimenta algo concreto de la página o de los documentos (columna «Para»).
 > Las respuestas no se guardan en este repositorio: es público.

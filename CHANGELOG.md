@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 2026-12-22 · Rediseño: donar primero, cotizaciones con enlace y panel propio
+- Agente: Claude Code
+- Solicitud: Emi, 22/12/2026: auditar a fondo y rehacer el sitio «sin parecer plantilla», minimalista y claro; «donar es lo principal» y casi instantáneo; precios en dólares; panel de administración; facturas; quitar avisos que estorban; investigar qué más aporta. Autorizó todo, incluida la publicación.
+- Cambios:
+  - Portada nueva en 4 idiomas: la propina es la primera pantalla (US$5, 10, 20 u otra cantidad; también en pesos), con tres cuerdas que vibran y suenan. Después, música, quién es y contratar (tres datos y WhatsApp). Sin preguntas frecuentes, precios de prueba ni avisos sueltos.
+  - Servidor con base de datos Cloudflare D1 (`datos/`): propinas con mensaje para Vicente, cotizaciones con enlace propio, anticipo con Stripe y factura del saldo, fecha única por contrato, límite de solicitudes. Los cobros reales nacen apagados y se encienden en el panel.
+  - Panel `/panel/` sin contraseñas (enlace de un solo uso por dispositivo): lo recibido, contratos, fechas, presentaciones, cantidades sugeridas y cuestionario de Vicente.
+  - Páginas nuevas: `/cotizacion/`, `/cuestionario/` y `/cartel/` (código QR para imprimir). Legales más cortos y con quién cobra.
+  - Se retiran el catálogo por regiones, los precios de prueba, el candado anterior y los recursos sin uso (siguen en el historial).
+- Archivos: `sitio/`, `functions/`, `datos/`, `herramientas/`, `pruebas/`, `documentos/`, `wrangler.toml`, `.env.example`, `.github/workflows/publicar-cloudflare.yml`, `README.md`, `AGENTS.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (235 comprobaciones con Stripe imitado); `VD_SIN_PAGO=1 node pruebas/navegador.js` contra el sitio local con D1 → aprobado; capturas a 390 y 1440 px revisadas.
+- Pendiente: probar con Stripe de prueba en la vista previa, revisión independiente y publicar. Emi: activar la cuenta de Stripe. Vicente: contestar el cuestionario. Contador: tratamiento fiscal de propinas y anticipos.
+
 ## 2026-12-21 · Los cobros pasan a la cuenta de Stripe de Emi
 - Agente: Claude Code
 - Solicitud: Emi, 01/12/2026: «no entiendo eso del stripe de vicente hazlo en el mío si o si», «hazlo tú eso de las llaves», «te autorizo todo»; 21/12/2026: «continúa».

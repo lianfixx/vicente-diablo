@@ -1,0 +1,164 @@
+/* Vicente Diablo · portada y páginas públicas. Va después de base.css. */
+
+.cabecera { position: relative; z-index: 20; display: flex; align-items: center; gap: clamp(.9rem, 2.5vw, 2.25rem); min-height: 4rem; padding-inline: var(--margen); background: var(--papel); }
+.marca { color: var(--tinta); text-decoration: none; font-weight: 800; font-stretch: 78%; font-size: 1.45rem; letter-spacing: -.02em; white-space: nowrap; }
+.cabecera nav { margin-left: auto; }
+.menu { display: flex; gap: clamp(1rem, 2.4vw, 2.1rem); margin: 0; padding: 0; list-style: none; }
+.menu a { display: block; padding-block: .75rem; color: var(--tinta); text-decoration: none; font-weight: 550; font-size: 1rem; }
+.menu a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+.idioma select { min-height: 2.75rem; padding: .3rem .2rem; border: 0; background: transparent; font-weight: 550; cursor: pointer; }
+
+/* Donar */
+.donar { display: grid; }
+.donar-foto { overflow: hidden; background: #0B0908; }
+.donar-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 48% 22%; }
+.donar-texto { position: relative; z-index: 1; padding: 1.4rem var(--margen) 2rem; }
+.donar-bajada { margin-top: .7rem; color: var(--gris); font-size: 1.0625rem; line-height: 1.45; }
+#propina { margin-top: 1.1rem; }
+
+/* El mástil: los trastes guardan la proporción real (12.ª raíz de 2). La cuerda más gruesa va entorchada. */
+.mastil { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; }
+.mastil::before { content: ""; position: absolute; inset: 0 0 0 5.6rem; pointer-events: none;
+  border-left: 5px solid var(--tinta);
+  background:
+    radial-gradient(circle, #C9D1D0 5.5px, transparent 6px) 37.4% 50% / 14px 14px no-repeat,
+    radial-gradient(circle, #C9D1D0 5.5px, transparent 6px) 64% 50% / 14px 14px no-repeat,
+    radial-gradient(circle, #C9D1D0 5.5px, transparent 6px) 88% 50% / 14px 14px no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 15.6% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 30.4% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 44.4% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 57.6% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 70.1% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 81.8% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--linea), var(--linea)) 92.9% 0 / 2px 100% no-repeat; }
+.cuerda { position: relative; display: flex; align-items: center; height: 3.35rem; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.cuerda input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.cifra { flex: none; width: 4.9rem; margin-right: .7rem; padding: .38rem 0; border-radius: var(--radio); text-align: center; font-weight: 700; font-stretch: 82%; font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; transition: background-color .15s; }
+.cuerda-hilo { flex: 1; min-width: 0; height: 100%; overflow: visible; pointer-events: none; }
+.cuerda-hilo path { fill: none; stroke: #8E999B; stroke-width: 1.6; stroke-linecap: round; transition: stroke .15s; }
+.cuerda:nth-of-type(2) .cuerda-hilo path { stroke-width: 2.6; }
+.cuerda:nth-of-type(3) .cuerda-hilo path { stroke-width: 4; }
+.entorchada path + path { stroke: #fff !important; stroke-width: 4 !important; stroke-dasharray: .8 2.4; stroke-linecap: butt; opacity: .55; }
+.cuerda:hover .cifra { background: var(--sal); }
+.cuerda:has(input:checked) .cifra { background: var(--palma); }
+.cuerda:has(input:checked) .cuerda-hilo path { stroke: var(--tinta); }
+.cuerda:has(input:focus-visible) .cifra { outline: 3px solid var(--camisa); outline-offset: 2px; }
+
+.donar-otra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; min-height: 3.1rem; margin-top: .2rem; }
+.donar-otra .enlace { min-height: 2.75rem; font-size: 1rem; }
+.otra-caja { display: inline-flex; align-items: center; gap: .4rem; padding: 0 .8rem; border: 1.5px solid var(--borde); border-radius: var(--radio); font-weight: 700; font-stretch: 82%; font-size: 1.25rem; }
+.otra-caja:focus-within { border-color: var(--camisa); outline: 3px solid color-mix(in srgb, var(--camisa) 35%, transparent); }
+.otra-caja input { width: 5.2rem; min-height: 2.6rem; border: 0; outline: 0; background: none; font-variant-numeric: tabular-nums; }
+#dar { width: 100%; min-height: 3.7rem; margin-top: .35rem; font-size: 1.25rem; font-weight: 700; font-stretch: 88%; }
+#propina .falla { margin-top: .6rem; }
+#propina .nota { margin-top: .8rem; }
+
+/* Barra de vidrio: solo flota cuando la portada ya no está a la vista, para tener la propina a un toque. */
+.barra { position: fixed; z-index: 30; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: .4rem; border-radius: calc(var(--radio) + .4rem); background: rgb(255 255 255 / .55); -webkit-backdrop-filter: blur(16px) saturate(1.7); backdrop-filter: blur(16px) saturate(1.7); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 6px 24px rgb(10 20 22 / .16); animation: subir .35s var(--curva); }
+.barra .boton-dar { min-width: min(20rem, calc(100vw - 3.5rem)); font-size: 1.1rem; }
+@keyframes subir { from { transform: translate(-50%, 130%); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .barra { background: #fff; } }
+
+/* Música */
+.musica { display: grid; gap: 2rem; padding: clamp(3.5rem, 9vw, 7.5rem) var(--margen); }
+.disco { aspect-ratio: 1; width: 100%; max-width: 34rem; perspective: 1200px; }
+.disco img, .disco iframe { width: 100%; height: 100%; border: 0; border-radius: 3px; object-fit: cover; }
+.disco.gira > * { animation: voltear .55s var(--curva); }
+@keyframes voltear { from { transform: rotateY(-88deg); } }
+.canciones { margin: 1.6rem 0 1rem; padding: 0; list-style: none; border-top: 1px solid var(--linea); }
+.canciones li { border-bottom: 1px solid var(--linea); }
+.canciones button { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .9rem; width: 100%; min-height: 4.1rem; padding: .5rem 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.canciones .nombre { font-weight: 650; font-stretch: 86%; font-size: 1.3rem; line-height: 1.15; }
+.canciones .anio { color: var(--gris); font-variant-numeric: tabular-nums; }
+.canciones svg { width: 1.3rem; height: 1.3rem; fill: currentColor; }
+.canciones button:hover .nombre { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.canciones [aria-pressed="true"] { color: var(--camisa); }
+.enlaces { margin-top: 1.8rem; display: grid; gap: .4rem; }
+.enlaces p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.3rem; }
+.enlaces span { min-width: 6.2rem; color: var(--gris); }
+.enlaces a { display: inline-block; padding-block: .55rem; color: var(--tinta); font-weight: 600; }
+
+/* Fechas */
+.fechas { padding: 0 var(--margen) clamp(3.5rem, 9vw, 7.5rem); }
+.fechas ul { margin: 1.6rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linea); }
+.fechas li { display: grid; gap: .1rem 2rem; padding: 1.1rem 0; border-bottom: 1px solid var(--linea); }
+.fechas time { font-weight: 700; font-stretch: 84%; font-size: 1.3rem; }
+
+/* Sobre él */
+.el { display: grid; gap: 2rem; padding: clamp(3.5rem, 9vw, 7rem) var(--margen); background: var(--sal); }
+.el-texto { display: grid; gap: 1.1rem; align-content: center; }
+.el-texto h2 { max-width: 16ch; margin-bottom: .4rem; }
+.el-foto { width: 100%; max-width: 38rem; }
+
+/* Contratar */
+.contratar { display: grid; background: #0A0A0D; color: #fff; }
+.contratar-foto { width: 100%; height: 100%; max-height: 28rem; object-fit: cover; object-position: 50% 28%; }
+.contratar-texto { display: grid; align-content: center; gap: 1.1rem; padding: 2.2rem var(--margen) 4.5rem; }
+.contratar .nota { color: #B9C2C4; }
+#pedir { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem .9rem; margin-top: .5rem; }
+#pedir > * { min-width: 0; }
+.campo-ancho { grid-column: 1 / -1; }
+#pedir .campo :is(input, select) { background: #fff; border-color: #fff; color: var(--tinta); }
+#pedir .campo :is(input, select):focus-visible { outline: 3px solid var(--palma); }
+#pedir .boton { background: #fff; color: var(--tinta); min-height: 3.5rem; font-size: 1.1rem; }
+#pedir .boton:hover { background: var(--sal); }
+.contratar :focus-visible { outline-color: var(--palma); }
+.aviso { color: var(--palma-viva); font-weight: 550; }
+
+/* Pie */
+.pie { display: grid; gap: 1rem 3rem; padding: 3rem var(--margen) 7rem; background: #0A0A0D; color: #B9C2C4; border-top: 1px solid #26282C; font-size: 1rem; }
+.pie a { display: inline-block; padding-block: .55rem; margin-right: 1.4rem; color: #fff; }
+.pie-marca { color: #fff; font-weight: 800; font-stretch: 78%; font-size: 1.45rem; letter-spacing: -.02em; }
+.pie :focus-visible { outline-color: var(--palma); }
+
+/* Páginas interiores */
+.interior { padding: clamp(2.5rem, 7vw, 5rem) var(--margen) clamp(4rem, 9vw, 7rem); }
+.angosto { max-width: 44rem; margin-inline: auto; }
+.interior .entrada { margin-top: 1.1rem; font-size: 1.2rem; line-height: 1.5; }
+.interior .acciones { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+.legal h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+.legal .estado { margin-top: 1rem; color: var(--gris); font-size: .95rem; }
+.legal section { margin-top: 2.6rem; }
+.legal h2 { font-size: 1.55rem; }
+.legal section p { margin-top: .8rem; }
+.gracias form { display: grid; gap: 1.1rem; margin-top: 2.6rem; padding-top: 2.2rem; border-top: 1px solid var(--linea); }
+.gracias form .boton { justify-self: start; }
+
+/* Celular: la foto cede para que la propina completa quepa sin deslizar. */
+@media (max-width: 59.99rem) {
+  .donar-foto { height: clamp(8rem, calc(100svh - 34rem), 24rem); }
+  .donar h1 { font-size: clamp(1.95rem, 8.4vw, 3.4rem); }
+}
+@media (max-width: 34rem) and (max-height: 43rem) { .donar-texto { padding-top: 1rem; } .donar-bajada { font-size: 1rem; margin-top: .5rem; } #propina { margin-top: .6rem; } .cuerda { height: 2.9rem; } }
+@media (max-width: 34rem) {
+  .menu-donar, .menu-el { display: none; }
+  .cabecera { min-height: 3.5rem; }
+}
+@media (max-width: 23rem) { .marca { font-size: 1.2rem; } .menu { gap: .8rem; } }
+
+/* Escritorio: las cuerdas llegan hasta la foto, como si ella las sujetara. */
+@media (min-width: 60rem) {
+  .donar { grid-template-columns: minmax(28rem, 42%) 1fr; min-height: min(56rem, calc(100svh - 4rem)); }
+  .donar-foto { grid-column: 2; grid-row: 1; position: relative; }
+  .donar-foto img { position: absolute; inset: 0; object-position: 50% 20%; }
+  .donar-texto { grid-column: 1; grid-row: 1; align-self: center; padding-block: 2rem 2.5rem; padding-right: 0; }
+  .donar-texto > :is(h1, .donar-bajada), .donar-otra, #dar, #propina .nota { margin-right: clamp(2rem, 4vw, 4rem); }
+  .donar h1 { font-size: clamp(2.5rem, 4.05vw, 3.9rem); }
+  .donar-bajada { font-size: 1.2rem; }
+  #propina { margin-top: 1.8rem; }
+  .cuerda { height: 4.1rem; }
+  .cifra { font-size: 1.6rem; width: 5.6rem; }
+  .mastil::before { left: 6.3rem; }
+  #dar { width: calc(100% - clamp(2rem, 4vw, 4rem)); }
+  .musica { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(3rem, 7vw, 7rem); align-items: center; }
+  .fechas li { grid-template-columns: 14rem 1fr auto; align-items: baseline; }
+  .el { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(3rem, 7vw, 7rem); align-items: center; }
+  .contratar { grid-template-columns: 1.15fr 1fr; }
+  .contratar-foto { max-height: none; min-height: 44rem; }
+  .contratar-texto { padding-block: 5rem; padding-left: clamp(2.5rem, 5vw, 5rem); }
+  .pie { grid-template-columns: auto 1fr; align-items: baseline; padding-bottom: 4rem; }
+  .barra { left: auto; right: var(--margen); transform: none; }
+  .barra .boton-dar { min-width: 11rem; }
+  @keyframes subir { from { transform: translateY(130%); } }
+}
+@media print { .barra, .cabecera nav, .idioma { display: none; } }
