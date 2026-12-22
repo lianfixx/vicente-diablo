@@ -1,11 +1,11 @@
 # Registro de cambios
 
 ## 2026-12-21 · Los cobros pasan a la cuenta de Stripe de Emi
-- Agente: Claude Code (claude-opus-5-6)
+- Agente: Claude Code
 - Solicitud: Emi, 01/12/2026: «no entiendo eso del stripe de vicente hazlo en el mío si o si», «hazlo tú eso de las llaves», «te autorizo todo»; 21/12/2026: «continúa».
 - Cambios: se abandona la cuenta conectada de Vicente; cobra «SISTEMAS DIGITALES». Los avisos legales y los textos en 4 idiomas dicen quién cobra (Sistemas Digitales, por cuenta de Vicente). Comentarios de `functions/` y README al día; la lógica de cobro no cambia. En la cuenta real de Stripe se creó el webhook `we_1UpGFlFlsmqIrhU90LzPp9ml` hacia `https://vicente-diablo.pages.dev/api/webhook`, y su firma se guardó como secreto `STRIPE_WEBHOOK_SECRET` de producción en Cloudflare. El sitio publicado no cambia.
 - Archivos: `functions/`, `herramientas/generar.py`, `sitio/assets/js/textos.js`, páginas generadas, `README.md`, `CHANGELOG.md`.
-- Verificación: `python3 pruebas/verificar.py` → aprobado; consulta a la cuenta real → `charges_enabled: false`, faltan datos del titular y Stripe Tax sin domicilio ni registro.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; publicado en la vista previa y `VD_CON_STRIPE=1 node pruebas/navegador.js` contra ella → aprobado (cobros de prueba); consulta a la cuenta real → `charges_enabled: false`, faltan datos del titular y Stripe Tax sin domicilio ni registro.
 - Pendiente: llave restringida real (Stripe pide verificación por correo del titular); activar la cuenta de Stripe; domicilio y registro de IVA; precios reales y `prueba: false`; correo de contacto; autorización para publicar el sitio nuevo en producción. No se ha hecho ningún cobro real.
 
 ## 2026-12-01 · Vista previa del sitio nuevo en Cloudflare
