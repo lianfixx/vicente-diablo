@@ -6,9 +6,10 @@
 - Cambios:
   - PR #4 fusionado. Base de datos de producción creada con `datos/0001_inicial.sql` y sitio publicado en https://vicente-diablo.pages.dev desde `main` (`4f958df`), con `wrangler`.
   - Webhooks de Stripe (prueba y real) con tres eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`.
-  - Corrección hallada en producción: «Encender cobros» encendía aunque la cuenta de Stripe no estuviera activada, porque Stripe sí abre la página de pago y rechaza después la tarjeta. Ahora consulta `charges_enabled` antes de encender. Se apagó al instante; no hubo cobros.
-- Archivos: `functions/api/panel/cobros.js`, `sitio/assets/js/panel.js`, `pruebas/servidor.mjs`, `CHANGELOG.md`.
-- Verificación: vista previa con Stripe de prueba → propina de US$10, anticipo de US$600, factura con vencimiento correcto y saldo de US$600 pagados; el panel sumó US$20 y US$2,400. `pruebas/navegador.js` contra la vista previa → aprobado. Producción a 390 y 1440 px → páginas 200, 404 propio, sin errores de consola ni desbordes, botones a WhatsApp, panel y cuestionario abren. `pruebas/servidor.mjs` → aprobado (304 comprobaciones).
+  - Corrección hallada en producción: «Encender cobros» encendía aunque la cuenta de Stripe no estuviera activada, porque Stripe sí abre la página de pago y rechaza después la tarjeta. Ahora consulta `charges_enabled` antes de encender. Se apagó al instante; no hubo cobros. A la llave restringida real se le agregó un permiso de solo lectura («Accounts») para esa consulta.
+  - PR #5 fusionado y publicado (`f4bf7ae`).
+- Archivos: `functions/api/panel/cobros.js`, `sitio/assets/js/panel.js`, `pruebas/servidor.mjs`, `.env.example`, `CHANGELOG.md`.
+- Verificación: vista previa con Stripe de prueba → propina de US$10, anticipo de US$600, factura con vencimiento correcto y saldo de US$600 pagados; el panel sumó US$20 y US$2,400. `pruebas/navegador.js` contra la vista previa → aprobado. Producción a 390 y 1440 px → páginas 200, 404 propio, sin errores de consola ni desbordes, botones a WhatsApp, panel y cuestionario abren. `pruebas/servidor.mjs` → aprobado (304 comprobaciones). En producción, encender los cobros con la cuenta sin activar → rechazado con la razón, y el sitio sigue en «cerrado».
 - Pendiente: Emi: activar la cuenta de Stripe (datos, banco y términos) y encender los cobros en el panel; llave `CLOUDFLARE_API_TOKEN` en GitHub para publicar solo. Vicente: contestar el cuestionario. Contador: tratamiento fiscal. Falta probar en un iPhone real y que un hablante nativo lea neerlandés y francés.
 
 ## 2026-12-22 · Correcciones de la revisión independiente y pagos de prueba completos
