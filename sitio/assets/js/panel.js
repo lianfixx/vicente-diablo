@@ -269,7 +269,7 @@
         const detalle = typeof e.datos.detalle === "string" ? e.datos.detalle : "";
         // Lo que falta en el servidor lo dice en español; lo que rechaza Stripe viene en inglés.
         if (/^Falta /.test(detalle)) return resultado(id, `Los cobros siguen apagados. ${detalle} Se agrega en Cloudflare, en las variables del proyecto.`, { mal: true });
-        resultado(id, "Los cobros siguen apagados: Stripe rechazó la prueba. Lo más común es que falten datos de la cuenta. Entra a Stripe, completa lo que te pida (negocio, identificación, banco) y vuelve a encenderlos aquí.", { mal: true, extra: () => [
+        resultado(id, `Los cobros siguen apagados: ${e.datos.inactiva ? "tu cuenta de Stripe todavía no puede cobrar" : "Stripe rechazó la prueba. Lo más común es que falten datos de la cuenta"}. Entra a Stripe, completa lo que te pida (negocio, identificación, banco) y vuelve a encenderlos aquí.`, { mal: true, extra: () => [
           h("p", {}, h("a", { class: "boton", href: "https://dashboard.stripe.com/account/onboarding", ...afuera }, "Completar la cuenta en Stripe")),
           detalle && h("details", {}, h("summary", {}, "Ver la respuesta de Stripe"), h("p", { class: "nota", lang: "en" }, detalle)),
         ] });

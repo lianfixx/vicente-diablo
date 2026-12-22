@@ -55,13 +55,14 @@ class D1 {
 }
 
 /* ---------- Stripe ---------- */
-const S = { sesiones: new Map(), facturas: new Map(), claves: new Map(), llamadas: [], n: 0, falla: null, correoMalo: null };
-function reiniciarStripe() { S.sesiones.clear(); S.facturas.clear(); S.claves.clear(); S.llamadas = []; S.falla = null; S.correoMalo = null; }
+const S = { sesiones: new Map(), facturas: new Map(), claves: new Map(), llamadas: [], n: 0, falla: null, correoMalo: null, activa: true };
+function reiniciarStripe() { S.sesiones.clear(); S.facturas.clear(); S.claves.clear(); S.llamadas = []; S.falla = null; S.correoMalo = null; S.activa = true; }
 class E extends Error { constructor(estado, mensaje) { super(mensaje); this.estado = estado; } }
 
 function atender(metodo, ruta, p) {
   const metadata = () => Object.fromEntries([...p].filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v]));
   let m;
+  if (metodo === "GET" && ruta === "/v1/account") return { id: "acct_prueba", charges_enabled: S.activa };
   if (metodo === "POST" && ruta === "/v1/checkout/sessions") {
     // La API vigente rechaza payment_method_types en Checkout.
     if ([...p.keys()].some((k) => k.startsWith("payment_method_types"))) throw new E(400, "Received unknown parameter: payment_method_types");
@@ -860,7 +861,9 @@ await grupo("encender cobros con llave real", async () => {
   es("si Stripe la rechaza, no enciende", [(await panel("POST", "cobros", { activo: true })).d, await abierto()], [{ error: "stripe", detalle: "Fallo simulado de Stripe" }, false]);
   S.falla = (l) => l.ruta.startsWith("/v1/invoices");
   es("sin permiso de facturas no enciende", [(await panel("POST", "cobros", { activo: true })).estado, await abierto(), S.sesiones.size], [409, false, 0]);
-  S.falla = null;
+  S.falla = null; S.activa = false;
+  es("con la cuenta sin activar no enciende", [(await panel("POST", "cobros", { activo: true })).d, await abierto(), S.sesiones.size], [{ error: "stripe", inactiva: true }, false, 0]);
+  S.activa = true;
   es("enciende", [(await panel("POST", "cobros", { activo: true })).estado, await abierto()], [200, true]);
   const [s] = S.sesiones.values();
   es("la comprobación es de US$5 y queda cerrada", [s.amount_total, s.currency, s.status], [500, "usd", "expired"]);
