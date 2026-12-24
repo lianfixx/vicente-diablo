@@ -77,9 +77,10 @@ a.enlace { display: inline-flex; align-items: center; }
 .campo ::-webkit-date-and-time-value { text-align: left; }
 .campo select { appearance: none; padding-right: 2.2rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2315181A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right .85rem center; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .6rem; }
-.tres legend { font-weight: 600; margin-bottom: .4rem; padding: 0; }
-.tres .falla { grid-column: 1 / -1; margin-top: .4rem; }
+.cuatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 .6rem; }
+.cuatro legend { font-weight: 600; margin-bottom: .4rem; padding: 0; }
+.cuatro input { padding-inline: .6rem; }
+.cuatro .falla { grid-column: 1 / -1; margin-top: .4rem; }
 
 /* ---------- Contratos ---------- */
 .contratos > li { padding: 0; }
@@ -90,6 +91,8 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .contratos .donde { grid-column: 1 / -1; color: var(--gris); overflow-wrap: anywhere; }
 .contratos .como { grid-column: 1 / -1; font-weight: 600; }
 .contratos summary:hover .quien { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.contratos .como { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.distintivo { padding: .1rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--camisa) 10%, transparent); color: var(--camisa); font-size: .95rem; }
 .como.camisa { color: var(--camisa); } .como.bien { color: var(--bien); } .como.mal { color: var(--error); } .como.apagado { color: var(--gris); }
 .contratos details[open] { padding-bottom: 1.25rem; }
 .ficha { display: grid; gap: .5rem; margin: 0 0 1.1rem; }
@@ -122,6 +125,17 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .muestra { position: relative; width: 1.1rem; height: 1.1rem; border-radius: .25rem; }
 
 /* ---------- Ajustes ---------- */
+/* Precios: tres formatos por renglón; el nombre de cada renglón va arriba para que quepa en celular, y el encabezado acompaña al bajar. */
+.precios { width: calc(100% + 1.2rem); margin-inline: -.6rem; table-layout: fixed; border-spacing: .6rem 0; }
+.precios :is(th, td) { padding: 0; text-align: left; vertical-align: top; }
+.precios thead th { position: sticky; top: env(safe-area-inset-top); z-index: 1; padding: .4rem 0; background: var(--papel); box-shadow: .6rem 0 var(--papel); font-size: 1.15rem; font-stretch: 88%; font-weight: 700; }
+.precios tbody th { padding: .9rem 0 .4rem; border-top: 1px solid var(--linea); font-weight: 600; }
+.precios .campo { gap: .3rem; margin-bottom: .9rem; }
+.precios input { padding-inline: .6rem; font-variant-numeric: tabular-nums; }
+.precios .aviso .falla { margin: -.4rem 0 .9rem; }
+.vista { min-height: 2.8em; color: var(--gris); font-size: .9rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.vista .monto { display: block; }
+.precios ::placeholder, .b-tarifas .par ::placeholder { color: var(--gris); opacity: 1; font-style: italic; }
 .ajustes > .bloque { padding-top: 1.5rem; margin-top: 1.75rem; border-top: 1px solid var(--linea); }
 .ajustes > .bloque:first-child { padding-top: 1.5rem; }
 .salida { max-width: none; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
@@ -156,7 +170,7 @@ dialog p { margin: .75rem 0 1.5rem; }
   .dos > div + div { margin-top: 0; }
   .contratos summary { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 9rem; align-items: baseline; }
   .contratos .donde { grid-column: 1; grid-row: 2; }
-  .contratos .como { grid-column: 2; grid-row: 1; }
+  .contratos .como { grid-column: 2; grid-row: 1 / span 2; }
   .contratos summary .monto { grid-column: 3; grid-row: 1; text-align: right; }
   .ajustes > .bloque { display: grid; grid-template-columns: 15rem minmax(0, 40rem); gap: 0 3rem; }
 }

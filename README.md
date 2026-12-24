@@ -9,16 +9,16 @@ Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada c
 
 ## Cómo funciona
 
-- **Propinas.** Se elige una cantidad en dólares o pesos y se paga en la página de Stripe. Cobra la cuenta de Emi, «Sistemas Digitales», por encargo de Vicente. El cartel con QR está en `/cartel/` y manda a `/p`.
-- **Contrataciones.** El sitio pide fecha, ciudad y tipo de evento y abre WhatsApp. El precio se acuerda ahí. Después se crea una cotización en el panel y se le manda al cliente su dirección. La fecha queda apartada cuando paga el anticipo; el saldo le llega por correo como factura de Stripe.
-- **Panel.** En `/panel/` están las propinas y sus mensajes, las cotizaciones, las fechas ocupadas, los conciertos, las cantidades sugeridas y el interruptor «Cobros en línea».
+- **Propinas.** Cada quien escribe su cantidad, con cuatro sugerencias debajo, y paga en la página de Stripe. La moneda sale del idioma (español, pesos; inglés, dólares; neerlandés y francés, euros) y se puede cambiar. Cobra la cuenta de Emi, «Sistemas Digitales», por encargo de Vicente. El cartel con QR está en `/cartel/` y manda a `/p`.
+- **Contrataciones.** En la portada se elige zona, formato y día, se ve el precio total y se paga ahí mismo el 50 %. El saldo llega por correo como factura de Stripe y vence 7 días antes del evento. Los precios se ponen en el panel (Ajustes, «Precios para reservar en línea»). Sin precios, con los cobros apagados, para otro país o con menos de 15 días, el mismo formulario termina en WhatsApp, y desde el panel se manda una cotización con su enlace.
+- **Panel.** En `/panel/` están las propinas y sus mensajes, las cotizaciones, las fechas ocupadas, los conciertos, las cantidades sugeridas, los precios y el interruptor «Cobros en línea».
 - **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel.
 
 ## Qué hay en cada carpeta
 
 | Carpeta | Contenido |
 |---|---|
-| `sitio/` | Páginas, estilos y JavaScript, sin librerías ni compilación. Textos en español, inglés, neerlandés y francés en `assets/js/textos.js`; contacto y canciones en `assets/js/datos.js`. |
+| `sitio/` | Páginas, estilos y JavaScript, sin librerías ni compilación. `cielo.js` dibuja el cielo de la portada (WebGL), `musica.js` los discos y videos, `viaje.js` la ruta y `contratar.js` la reserva. Textos en español, inglés, neerlandés y francés en `assets/js/textos.js`; contacto, canciones y videos en `assets/js/datos.js`; las figuras de papel, en `assets/img/papel.svg`. |
 | `functions/` | Cobros, cotizaciones y panel (Cloudflare Pages Functions). |
 | `datos/` | Tablas de la base D1. |
 | `herramientas/` | `generar.py` escribe los textos legales, `/gracias/` y la página 404, y copia al HTML los textos en español. `qr.mjs` genera el QR del cartel. |
@@ -89,6 +89,7 @@ Con una llave de prueba todo está abierto. Con la llave real no se cobra nada h
 2. **Guardar la llave real** en Cloudflare Pages como secreto `STRIPE_SECRET_KEY` de producción: `npx wrangler pages secret put STRIPE_SECRET_KEY`. Nunca en el repositorio.
 3. **Revisar el webhook** en Stripe: debe apuntar a `https://vicente-diablo.pages.dev/api/webhook` con tres eventos, `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`. Su firma se guarda como secreto `STRIPE_WEBHOOK_SECRET`.
 4. **Encender los recibos por correo** en Stripe (Configuración → Negocio → Correos a clientes → «Pagos realizados») y completar los datos públicos: nombre legal, domicilio, correo de atención y enlace al aviso de privacidad. Sin esto el sitio promete un recibo que no llega. En modo de prueba no se mandan recibos.
-5. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
+5. **Poner los precios** en el panel. Con la llave real nunca se cobran los de prueba: sin precios guardados, contratar sigue por WhatsApp.
+6. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
 
 Los impuestos se calculan con Stripe Tax solo si la variable `STRIPE_TAX` vale `si`, y antes hay que registrar el domicilio y el IVA en Stripe. Los pendientes legales y fiscales están en `documentos/REVISION-JURIDICA.md`.

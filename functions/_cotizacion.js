@@ -14,6 +14,8 @@ const SALDO_DIAS_ANTES = 7;
 export const CODIGO_FISCAL = "txcd_20030000";
 /** Cobro mínimo que acepta Stripe por moneda, en centavos. */
 export const COBRO_MINIMO = { usd: 50, mxn: 1000, eur: 50 };
+/** Tope de Stripe por cobro. */
+export const TOTAL_MAXIMO = 99_999_999;
 
 export const conImpuestos = (env) => env.STRIPE_TAX === "si";
 
@@ -34,11 +36,20 @@ export const leerCotizacion = (env, id) =>
 export const OCUPADA = `(EXISTS (SELECT 1 FROM cotizaciones o WHERE o.fecha = ?1 AND o.estado IN ('apartada','liquidada'))
   OR EXISTS (SELECT 1 FROM bloqueos b WHERE b.fecha = ?1))`;
 
-/** Verdadero si la fecha ya está apartada o Vicente la bloqueó. */
-export async function fechaOcupada(env, fecha) {
-  const r = await env.DB.prepare(`SELECT ${OCUPADA} AS ocupada`).bind(fecha).first();
+/** Condición SQL; la fecha va en ?1. Aparte, porque un concierto solo estorba a las reservas del sitio. */
+export const CON_CONCIERTO = "EXISTS (SELECT 1 FROM conciertos k WHERE k.fecha = ?1)";
+
+/** Verdadero si la fecha ya está apartada o Vicente la bloqueó; con `conciertos`, también si ese día toca en público. */
+export async function fechaOcupada(env, fecha, conciertos = false) {
+  const r = await env.DB.prepare(`SELECT (${OCUPADA}${conciertos ? ` OR ${CON_CONCIERTO}` : ""}) AS ocupada`).bind(fecha).first();
   return Boolean(r.ocupada);
 }
+
+/**
+ * ¿Ya no se puede pagar el anticipo de esta cotización? Un concierto solo estorba a las reservas del sitio:
+ * en las del panel Vicente ya decidió que alcanza a hacer las dos cosas.
+ */
+export const diaOcupado = (env, c) => fechaOcupada(env, c.fecha, c.origen === "sitio");
 
 /* ---------- anticipo pagado ---------- */
 
@@ -102,8 +113,8 @@ async function enConflicto(env, id, sesion, pago, cliente) {
  */
 async function registrarPagoDoble(env, c, sesion, pago, cliente) {
   await env.DB.prepare(
-    `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
-     SELECT ?1, ?2, nombre, correo, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6`,
+    `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, telefono, origen, region, formato, horas, musicos, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
+     SELECT ?1, ?2, nombre, correo, telefono, origen, region, formato, horas, musicos, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6`,
   ).bind(`doble-${(await huella(pago || sesion)).slice(0, 32)}`, ahoraISO(), sesion, pago, cliente, c.id).run();
 }
 
@@ -208,7 +219,7 @@ const agregarConcepto = (env, c, f) => stripe(env, "POST", "/v1/invoiceitems", {
 }, { idempotencia: `${SITIO}-concepto-${f.id}` });
 
 /** Lee un objeto de Stripe; null si no existe (por ejemplo, si se creó con otra llave). */
-async function buscar(env, ruta) {
+export async function buscar(env, ruta) {
   try {
     return await stripe(env, "GET", ruta);
   } catch (e) {
@@ -285,18 +296,27 @@ export async function cerrarSesion(env, id) {
 }
 
 /**
+ * Cuántas se cierran en una sola solicitud: Cloudflare permite 50 llamadas y la factura del saldo necesita otras.
+ * También es el tope de reservas del sitio sin pagar a la vez, para que siempre alcance.
+ */
+export const PAGINAS = 35;
+/** Duran 31 minutos: las que se abrieron antes de este momento ya vencieron. */
+export const desdeAbiertas = () => new Date(Date.now() - 40 * 60_000).toISOString();
+
+/**
  * Cierra las páginas de pago abiertas de los días que ya no están libres: cada pago que entre ahí habría que
  * devolverlo y Stripe se queda con su comisión. Nunca falla: si una no se cierra, su pago queda en «conflicto».
+ * Con `soloSitio` no toca las cotizaciones del panel.
  */
-export async function cerrarPaginas(env, desde, hasta = desde) {
+export async function cerrarPaginas(env, desde, hasta = desde, { soloSitio = false } = {}) {
   const anotar = (e) => console.error(e?.message);
   try {
-    // Duran 31 minutos: las anteriores ya vencieron.
     const { results } = await env.DB.prepare(
       `SELECT sesion FROM cotizaciones WHERE estado = 'pendiente' AND sesion IS NOT NULL AND fecha BETWEEN ? AND ? AND aceptado >= ?
-       ORDER BY aceptado DESC LIMIT 15`,
-    ).bind(desde, hasta, new Date(Date.now() - 40 * 60_000).toISOString()).all();
-    await Promise.all(results.map((p) => cerrarSesion(env, p.sesion).catch(anotar)));
+         ${soloSitio ? "AND origen = 'sitio'" : ""} ORDER BY aceptado DESC LIMIT ${PAGINAS}`,
+    ).bind(desde, hasta, desdeAbiertas()).all();
+    // Sin consultarlas antes, para gastar una sola llamada en cada una: si ya no estaba abierta, Stripe lo rechaza con 400.
+    await Promise.all(results.map((p) => stripe(env, "POST", `/v1/checkout/sessions/${p.sesion}/expire`).catch((e) => e.estado === 400 || anotar(e))));
   } catch (e) {
     anotar(e);
   }

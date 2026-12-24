@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/cotizacion.css">
@@ -16,9 +17,9 @@
 <body>
 <a class="saltar" href="#hoja">Saltar al contenido</a>
 <div class="propuesta">
-  <figure class="foto"><img src="/images/vicente-guitar.webp" width="1200" height="1200" alt="Vicente Diablo tocando la guitarra en el escenario" id="foto" fetchpriority="high"></figure>
+  <figure class="foto"><div class="quien"><svg class="sol" viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cabeza"/></svg><img src="/images/vicente-guitarra.webp" width="974" height="630" alt="Vicente Diablo ríe mientras toca la guitarra" id="foto" fetchpriority="high"></div></figure>
   <div class="lado">
-    <header><a class="marca" href="/">Vicente Diablo</a></header>
+    <header><a class="marca" href="/" aria-label="Vicente Diablo"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a></header>
     <main id="hoja" tabindex="-1" aria-busy="true"><p class="nota" role="status">Abriendo la cotización…</p></main>
   </div>
 </div>

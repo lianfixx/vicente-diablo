@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 2026-12-24 · El Diablo en todo el sitio, monto libre y reserva en línea con el 50 %
+- Agente: Claude Code
+- Solicitud: Emi, 23/12/2026: «parece mucho plantilla de IA aún»; que la persona ponga el monto y abajo vayan las sugerencias; jugar más con «El Diablo»; pagar en la moneda del idioma; idioma más visible; más imágenes y mejor puestas; en «Llévalo a tu evento», pagar el 50 % ahí mismo; toque hippie, paradisiaco, chilango y viajero, con hongos; animaciones y vidrio líquido; que funcione en todas las pantallas.
+- Cambios:
+  - Diseño nuevo a partir de su logo, vuelto a trazar en vectores: sol con cuernos, cola que subraya el monto y une los lugares de su viaje, papel picado, señales como las del metro, palmas, magueyes y hongos. Letra de títulos «Diablo Titular» (Spicy Rice, licencia OFL, con el signo de euro redibujado).
+  - Propina: cantidad escrita, cuatro sugerencias en forma de púa, frase y cielo que cambian con el monto (WebGL propio, sin librerías). Pesos en español, dólares en inglés y euros en neerlandés y francés; se puede cambiar.
+  - Idioma: botón de vidrio siempre a la vista con los cuatro idiomas.
+  - Música: ocho discos con avance de 30 segundos de Apple, tres videos de YouTube (`youtube-nocookie.com`) y sus redes. Nada externo se carga hasta pulsar.
+  - Sobre él: seis lugares con foto y datos comprobados. Las fotos salen de sus videos y perfiles públicos; su Instagram es privado y no se usó.
+  - Contratar: zona, formato, calendario, precio total y pago del 50 % en la misma sección; el saldo va por factura. Sin precios publicados sigue por WhatsApp.
+  - Servidor: `POST /api/reserva`, euros, precios desde el panel, y candado para que un precio de prueba nunca se cobre con la llave real. Panel: tabla de precios con vista previa en tres monedas, reservas del sitio sin pagar y avisos de choque con presentaciones.
+  - Mismo aspecto en contratación, gracias, 404, legales, cartel, ícono e imagen para compartir. Legales al día: reserva en línea, euros, teléfono, Apple y YouTube.
+- Archivos: `sitio/`, `functions/`, `datos/0002_reservas.sql`, `herramientas/generar.py`, `pruebas/`, `README.md`, `AGENTS.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (461 comprobaciones); capturas de 320 a 1920 px revisadas.
+- Pendiente: pruebas de navegador, revisión independiente, pagos de prueba en la vista previa y publicación. La tabla `datos/0002_reservas.sql` se aplica antes que el código.
+
 ## 2026-12-22 · Sitio nuevo en producción, con los cobros reales apagados
 - Agente: Claude Code
 - Solicitud: Emi, 22/12/2026: auditar, que todo funcione y publicar («te doy permiso de absolutamente todo»).

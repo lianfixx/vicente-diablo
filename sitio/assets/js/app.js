@@ -1,6 +1,7 @@
 /*
- * Vicente Diablo · portada, gracias y páginas públicas. Sin librerías.
+ * Vicente Diablo · lo común de las páginas públicas (idioma, moneda, estado), la propina y las gracias. Sin librerías.
  * El HTML ya trae el español; aquí se traduce, se consulta /api/estado y se abre el pago.
+ * Las demás piezas de la portada (cielo, música, viaje, contratar) usan lo que se publica en window.VD.
  */
 (function () {
   "use strict";
@@ -8,13 +9,19 @@
   if (!T || !D) return;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+  const guardar = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* sin almacenamiento */ } };
   const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const LOCAL = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" };
+  /** Cada quien ve primero su moneda. */
+  const MONEDA = { es: "mxn", en: "usd", nl: "eur", fr: "eur" };
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+  const raiz = document.documentElement, pintores = [];
+  const consulta = new URLSearchParams(location.search);
 
-  /* ---------- Idioma ---------- */
-  const elegido = leer("vd-idioma");
-  let idioma = LOCAL[elegido] ? elegido : (navigator.languages || [navigator.language || "es"]).map((l) => l.slice(0, 2)).find((l) => LOCAL[l]) || "en";
+  /* ---------- Idioma y moneda ---------- */
+  const pedido = [consulta.get("idioma"), leer("vd-idioma")].find((l) => LOCAL[l]);
+  let idioma = pedido || (navigator.languages || [navigator.language || "es"]).map((l) => l.slice(0, 2)).find((l) => LOCAL[l]) || "en";
+  let moneda = [consulta.get("moneda"), leer("vd-moneda")].find((m) => ["mxn", "usd", "eur"].includes(m)) || MONEDA[idioma];
 
   /** Texto en el idioma actual; "" si la clave no existe. */
   function t(clave, valores) {
@@ -22,17 +29,31 @@
     for (const k in valores) s = s.replaceAll(`{${k}}`, valores[k]);
     return s;
   }
-  /** Importe en centavos → «US$10», «$200 MXN». En dólares siempre se dice cuáles. */
-  function dinero(centavos, moneda) {
-    const n = new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
-    return moneda === "usd" ? `US$${n}` : moneda === "eur" ? `€${n}` : `$${n} MXN`;
+  const numero = (centavos) => new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
+  /** Símbolo como se escribe en cada idioma. El corto va junto al selector de moneda, que ya dice cuál es. */
+  function simbolo(m, corto) {
+    if (m === "eur") return "€";
+    if (m === "usd") return idioma === "fr" ? "$US" : idioma === "en" && corto ? "$" : "US$";
+    return idioma === "es" ? "$" : idioma === "fr" ? "$MX" : "MX$";
   }
-  const corto = (centavos, moneda) => dinero(centavos, moneda).replace(" MXN", "");
+  function dinero(centavos, m, corto) {
+    const n = numero(centavos), s = simbolo(m, corto);
+    if (idioma === "fr") return `${n} ${s}`;
+    if (idioma === "nl") return `${s} ${n}`;
+    return `${s}${n}${m === "mxn" && idioma === "es" && !corto ? " MXN" : ""}`;
+  }
   const wa = (mensaje) => `https://wa.me/${D.whatsapp}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
+  const enPalabras = (fecha, opciones) => new Intl.DateTimeFormat(LOCAL[idioma], { timeZone: "UTC", ...opciones }).format(new Date(`${fecha}T12:00:00Z`));
 
+  const caja = $(".idiomas"), gota = document.createElement("i");
+  gota.className = "gota"; caja?.append(gota);
+  function moverGota() {
+    const b = caja && $("[aria-pressed='true']", caja);
+    if (b) { gota.style.width = `${b.offsetWidth}px`; gota.style.transform = `translateX(${b.offsetLeft}px)`; }
+  }
   function traducir() {
-    document.documentElement.lang = LOCAL[idioma];
-    const poner = (atributo, hacer) => $$(`[${atributo}]`).forEach((e) => { const s = t(e.getAttribute(atributo)); if (s) hacer(e, s); });
+    raiz.lang = LOCAL[idioma];
+    const poner = (atributo, hacer) => $$(`[${atributo}]`).forEach((e) => { const s = t(e.getAttribute(atributo)); if (s && !s.includes("{")) hacer(e, s); });
     poner("data-t", (e, s) => { e.textContent = s; });
     poner("data-t-aria", (e, s) => e.setAttribute("aria-label", s));
     poner("data-t-alt", (e, s) => e.setAttribute("alt", s));
@@ -40,81 +61,123 @@
     const titulo = $("#propina") ? t("titulo.portada") : $("[data-gracias]") ? `${t("gracias.titulo")} · Vicente Diablo`
       : $("[data-t='nf.t']") ? `${t("nf.t").replace(/\.$/, "")} · Vicente Diablo` : "";
     if (titulo) document.title = titulo;
-    const sel = $("#idioma");
-    if (sel) sel.value = idioma;
-    pintores.forEach((p) => p());
+    $$("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
+    moverGota(); pintar();
   }
-  const pintores = [];
-  /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
-  const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
-  $("#idioma")?.addEventListener("change", (e) => { idioma = e.target.value; guardar("vd-idioma", idioma); traducir(); });
+  const pintar = () => pintores.forEach((p) => p());
+  function ponerMoneda(m, aMano) {
+    if (m === moneda) return;
+    const antes = moneda; moneda = m;
+    if (aMano) guardar("vd-moneda", m);
+    VD.alCambiarMoneda.forEach((f) => f(antes));
+    pintar();
+  }
+  function ponerIdioma(nuevo) {
+    if (nuevo === idioma || !LOCAL[nuevo]) return;
+    const cambiar = () => { idioma = nuevo; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
+    if (document.startViewTransition && !quieto.matches) document.startViewTransition(cambiar); else cambiar();
+  }
+  $$("[data-idioma]").forEach((b) => b.addEventListener("click", () => ponerIdioma(b.dataset.idioma)));
+  if (consulta.get("idioma")) guardar("vd-idioma", idioma);
+  if (caja) new ResizeObserver(moverGota).observe(caja);
+  $$("[data-moneda]").forEach((s) => s.addEventListener("change", () => ponerMoneda(s.value, true)));
+  pintores.push(() => $$("[data-moneda]").forEach((s) => {
+    [...s.options].forEach((o) => { if ("largo" in s.dataset) o.textContent = t(`moneda.${o.value}`); });
+    s.value = moneda;
+  }));
 
   /* ---------- Estado del sitio ---------- */
+  const SUGERIDOS = { sugeridos: [500, 1000, 2000, 5000], minimo: 300, maximo: 50000 };
   const estado = {
     abierto: null, // sin respuesta todavía: se intenta el pago; solo «false» manda a WhatsApp
-    propina: {
-      usd: { sugeridos: [500, 1000, 2000], minimo: 300, maximo: 50000 },
-      mxn: { sugeridos: [10000, 20000, 40000], minimo: 6000, maximo: 1000000 },
-    },
-    conciertos: [], ocupadas: [], correo: "",
+    propina: { mxn: { sugeridos: [10000, 20000, 50000, 100000], minimo: 6000, maximo: 1000000 }, usd: SUGERIDOS, eur: SUGERIDOS },
+    conciertos: [], ocupadas: [], correo: "", reserva: null,
   };
+  /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
+  const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   async function consultar() {
     try {
       const r = await fetch("/api/estado", { signal: limite(6000) });
-      if (r.ok) Object.assign(estado, await r.json());
+      if (r.ok) { const d = await r.json(); Object.assign(estado, d, { propina: { ...estado.propina, ...d.propina } }); }
     } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
     const correo = $("#pie-correo");
     if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
-    pintores.forEach((p) => p());
+    pintar();
   }
   const enviar = async (ruta, datos) => {
     const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos), signal: limite(20000) });
     const cuerpo = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(cuerpo.error || "red"), { codigo: cuerpo.error });
+    if (!r.ok) throw Object.assign(new Error(cuerpo.error || "red"), { codigo: cuerpo.error, cuerpo });
     return cuerpo;
+  };
+
+  /* ---------- El sol tapa la pantalla mientras se abre el pago ---------- */
+  let telon = null;
+  function cubrir(boton) {
+    if (telon) return;
+    const r = boton.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    telon = document.createElement("div"); telon.className = "telon"; telon.setAttribute("role", "status");
+    telon.style.setProperty("--x", `${x}px`); telon.style.setProperty("--y", `${y}px`);
+    telon.innerHTML = '<svg viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg>';
+    telon.append(Object.assign(document.createElement("span"), { textContent: t("donar.abriendo") }));
+    document.body.append(telon);
+    void telon.offsetWidth;
+    telon.style.setProperty("--r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40}px`);
+  }
+  function descubrir() {
+    if (!telon) return;
+    const v = telon; telon = null;
+    v.style.setProperty("--r", "0px"); setTimeout(() => v.remove(), quieto.matches ? 0 : 650);
+  }
+
+  const VD = window.VD = {
+    $, $$, t, dinero, simbolo, wa, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [],
+    get idioma() { return idioma; }, get local() { return LOCAL[idioma]; }, get moneda() { return moneda; },
   };
 
   /* ---------- Donar ---------- */
   const forma = $("#propina");
   if (forma) {
-    const radios = $$("input[name=importe]", forma), otra = $("#otra"), caja = $("#otra-caja"), abrir = $("#otra-abrir");
-    const falla = $("#donar-falla"), dar = $("#dar"), barra = $("#barra"), botonBarra = $("#barra-dar");
-    let moneda = "usd", posicion = 1, enviando = false;
-    const cuerdas = window.VD_CUERDAS ? window.VD_CUERDAS(forma) : [];
+    const campo = $("#monto"), eco = $("#eco"), signo = $("#signo"), cajaMonto = $("#monto-caja"), puas = $$(".pua");
+    const falla = $("#donar-falla"), dar = $("#dar"), dock = $("#dock"), dockDar = $("#dock-dar"), remate = $("#remate");
+    let enviando = false, nivel = 2, tocado = false;
+    const reglas = () => estado.propina[moneda];
+    const cola = colaDelDiablo($("#cola"));
 
-    // Al volver de Stripe sin pagar, se conserva lo elegido.
-    const q = new URLSearchParams(location.search);
-    if (["usd", "mxn"].includes(q.get("moneda"))) moneda = q.get("moneda");
-    const previo = Number(q.get("importe"));
-
-    /** Centavos elegidos; null si «Otra cantidad» está vacía o no es un número. */
+    /** Centavos escritos; null si está vacío o no es un número. Acepta «7,50», «1.000», «1,000», «$80» y «80 pesos». */
     function importe() {
-      if (caja.hidden) return estado.propina[moneda].sugeridos[posicion];
-      // Acepta «7,50», «1.000», «1,000», «$80» y «80 pesos».
-      const s = otra.value.replace(/[\s$\p{L}]/gu, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(",", ".");
+      const s = campo.value.replace(/[\s$€\p{L}]/gu, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(",", ".");
       return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
     }
+    const valido = (c) => c !== null && c >= reglas().minimo && c <= reglas().maximo;
     const porWhatsApp = () => wa(t("donar.mensaje", { monto: dinero(importe(), moneda) }));
-    const valido = (c) => c !== null && c >= estado.propina[moneda].minimo && c <= estado.propina[moneda].maximo;
+    const poner = (centavos) => { campo.value = numero(centavos); };
 
-    function pintar() {
-      const { sugeridos } = estado.propina[moneda];
-      radios.forEach((r, i) => {
-        r.value = sugeridos[i];
-        r.checked = caja.hidden && i === posicion;
-        r.nextElementSibling.textContent = corto(sugeridos[i], moneda);
-        r.setAttribute("aria-label", dinero(sugeridos[i], moneda));
-      });
-      $("#otra-moneda").textContent = moneda === "usd" ? "US$" : "$";
-      const c = importe();
-      const texto = enviando ? t("donar.abriendo") : c ? t(estado.abierto === false ? "donar.whatsapp" : "donar.boton", { monto: dinero(c, moneda) }) : t("donar.boton.vacio");
-      dar.textContent = texto; botonBarra.textContent = texto;
-      [dar, botonBarra].forEach((b) => b.setAttribute("aria-busy", String(enviando)));
-      $("#donar-nota").textContent = t(estado.abierto === false ? "donar.nota.whatsapp" : "donar.nota");
-      $("#moneda").textContent = t(moneda === "usd" ? "donar.pesos" : "donar.dolares");
+    function pintarMonto() {
+      const c = importe(), { sugeridos } = reglas();
+      eco.textContent = campo.value || "0";
+      cajaMonto.style.setProperty("--k", Math.min(1, 4.4 / Math.max(1, eco.textContent.length + (simbolo(moneda, true).length - 1) * .7)).toFixed(3));
+      cajaMonto.classList.toggle("con-cuernos", /0$/.test(campo.value.trim()));
+      cajaMonto.classList.toggle("al-final", idioma === "fr");
+      signo.textContent = simbolo(moneda, true);
+      puas.forEach((p, i) => { p.dataset.importe = sugeridos[i]; p.textContent = dinero(sugeridos[i], moneda, true); p.setAttribute("aria-pressed", String(sugeridos[i] === c)); });
+      const monto = c ? dinero(c, moneda, true) : "", cerrado = estado.abierto === false;
+      dar.textContent = enviando ? t("donar.abriendo") : c ? t(cerrado ? "donar.whatsapp" : "donar.boton", { monto }) : t("donar.boton.vacio");
+      dockDar.textContent = c ? t("donar.boton.corto", { monto }) : t("nav.donar");
+      [dar, dockDar].forEach((b) => b.setAttribute("aria-busy", String(enviando)));
+      $("#donar-nota").textContent = t(cerrado ? "donar.nota.whatsapp" : "donar.nota");
+      remate.textContent = t(tocado ? `donar.nivel.${nivel}` : "donar.remate");
+    }
+    /** El cielo, la playa y la frase cambian con lo que se da. */
+    function sentir(fuerza) {
+      const c = importe() ?? 0, n = reglas().sugeridos.filter((s) => c >= s).length, cambio = n !== nivel || !tocado;
+      nivel = n; tocado = true; raiz.dataset.nivel = n;
+      cola.mover(fuerza); VD.cielo?.pulso();
+      pintarMonto();
+      if (cambio) { remate.classList.remove("salta"); void remate.offsetWidth; remate.classList.add("salta"); }
     }
     function avisar(clave) {
-      const { minimo, maximo } = estado.propina[moneda];
+      const { minimo, maximo } = reglas();
       falla.textContent = clave ? t(clave, { min: dinero(minimo, moneda), max: dinero(maximo, moneda) }) : "";
       if (clave === "donar.error") {
         const a = document.createElement("a");
@@ -122,61 +185,61 @@
         falla.append(" ", a);
       }
       falla.hidden = !clave;
-      otra.setAttribute("aria-invalid", String(clave === "donar.limite"));
-    }
-    function mostrarOtra(si) {
-      caja.hidden = !si; abrir.hidden = si;
-      abrir.setAttribute("aria-expanded", String(si));
-      avisar(""); pintar();
+      campo.setAttribute("aria-invalid", String(clave === "donar.limite"));
     }
 
-    radios.forEach((r, i) => r.addEventListener("change", () => {
-      // Con el teclado también vibra (sin sonido); con el dedo ya vibró al tocarla.
-      if (r.matches(":focus-visible")) cuerdas[i]?.pulsar(0.7, 0.9);
-      posicion = i; mostrarOtra(false);
+    puas.forEach((p, i) => p.addEventListener("click", (e) => {
+      poner(Number(p.dataset.importe)); avisar(""); cajaMonto.classList.remove("nuevo");
+      sentir(0.7 + i * 0.25);
+      if (e.detail) puntear(i); // con el teclado, en silencio
     }));
-    abrir.addEventListener("click", () => { mostrarOtra(true); otra.focus(); });
-    otra.addEventListener("input", () => { avisar(""); pintar(); });
-    // Si la deja vacía, vuelve la cantidad que estaba.
-    otra.addEventListener("blur", () => { if (!otra.value.trim()) mostrarOtra(false); else if (!valido(importe())) avisar("donar.limite"); });
-    $("#moneda").addEventListener("click", () => { moneda = moneda === "usd" ? "mxn" : "usd"; otra.value = ""; mostrarOtra(false); });
+    campo.addEventListener("focus", () => { cajaMonto.classList.remove("nuevo"); campo.select(); });
+    campo.addEventListener("input", () => { avisar(""); sentir(0.6); });
+    campo.addEventListener("blur", () => {
+      if (!campo.value.trim()) { poner(reglas().sugeridos[1]); sentir(0.4); } else if (!valido(importe())) avisar("donar.limite");
+      else { poner(importe()); pintarMonto(); }
+    });
+    cajaMonto.addEventListener("click", (e) => { if (!e.target.closest("select, label")) campo.focus(); });
+    // Al cambiar de moneda se conserva «cuánto» en espíritu: la misma púa, o la más cercana.
+    VD.alCambiarMoneda.push((antes) => {
+      const c = importe(), previos = estado.propina[antes].sugeridos, igual = previos.indexOf(c);
+      poner(reglas().sugeridos[igual >= 0 ? igual : c ? Math.max(0, previos.filter((s) => c >= s).length - 1) : 1]);
+      avisar(""); if (tocado) sentir(0.4);
+    });
 
     forma.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (enviando) return;
-      const c = importe();
-      if (!valido(c)) {
-        avisar("donar.limite");
-        if (caja.hidden) mostrarOtra(true);
-        forma.scrollIntoView({ block: "center" }); otra.focus();
-        return;
-      }
+      const c = importe(), boton = e.submitter || dar;
+      if (!valido(c)) { avisar("donar.limite"); cajaMonto.scrollIntoView({ block: "center" }); campo.focus({ preventScroll: true }); return; }
       avisar("");
       if (estado.abierto === false) { window.open(porWhatsApp(), "_blank", "noopener"); return; }
-      enviando = true; pintar();
+      enviando = true; pintarMonto(); cubrir(boton);
       try {
         const { url } = await enviar("/api/propina", { importe: c, moneda, idioma });
         location.assign(url);
       } catch (error) {
-        enviando = false;
+        enviando = false; descubrir();
         // Los cobros están cerrados y la portada aún no lo sabía: sigue por WhatsApp en la misma pestaña.
-        if (error.codigo === "cerrado") { estado.abierto = false; pintar(); location.assign(porWhatsApp()); return; }
-        pintar();
+        if (error.codigo === "cerrado") { estado.abierto = false; pintarMonto(); location.assign(porWhatsApp()); return; }
+        pintarMonto();
         avisar(error.codigo === "importe" ? "donar.limite" : "donar.error");
         falla.scrollIntoView({ block: "center" });
       }
     });
     // Volver con «Atrás» desde Stripe devuelve la página tal como se quedó: se reactiva el botón.
-    addEventListener("pageshow", (e) => { if (e.persisted) { enviando = false; pintar(); } });
+    addEventListener("pageshow", (e) => { if (e.persisted) { enviando = false; descubrir(); pintarMonto(); } });
 
-    let retomado = false;
+    // Al volver de Stripe sin pagar, se conserva lo elegido.
+    const previo = Number(consulta.get("importe"));
+    if (previo >= reglas().minimo && previo <= reglas().maximo) { poner(previo); tocado = true; nivel = reglas().sugeridos.filter((s) => previo >= s).length; raiz.dataset.nivel = nivel; } else { poner(reglas().sugeridos[1]); cajaMonto.classList.add("nuevo"); }
+    let idiomaPintado = idioma;
     pintores.push(() => {
-      if (!retomado && previo) {
-        const i = estado.propina[moneda].sugeridos.indexOf(previo);
-        if (i >= 0) { posicion = i; caja.hidden = true; } else if (previo >= estado.propina[moneda].minimo) { otra.value = String(previo / 100); caja.hidden = false; abrir.hidden = true; }
-        retomado = true;
-      }
-      pintar();
+      // Un cambio de idioma vuelve a escribir la cantidad con su puntuación.
+      if (idiomaPintado !== idioma) { const c = importe(); idiomaPintado = idioma; if (c) poner(c); }
+      // Si el panel cambió las sugerencias y nadie ha tocado nada, manda la segunda.
+      if (!tocado && document.activeElement !== campo) poner(reglas().sugeridos[1]);
+      pintarMonto();
     });
 
     // La barra aparece cuando el botón principal queda atrás y se quita en Contratar y en el pie.
@@ -185,102 +248,76 @@
       const ver = (clave) => (es) => {
         const x = es[es.length - 1];
         visto[clave] = clave === "boton" ? x.isIntersecting || x.boundingClientRect.top > 0 : x.isIntersecting;
-        barra.hidden = visto.boton || visto.contratar || visto.pie;
+        dock.hidden = visto.boton || visto.contratar || visto.pie;
       };
       new IntersectionObserver(ver("boton")).observe(dar);
       new IntersectionObserver(ver("contratar"), { rootMargin: "0px 0px -35%" }).observe($("#contratar"));
       new IntersectionObserver(ver("pie")).observe($(".pie"));
+      new IntersectionObserver(([x]) => document.body.classList.toggle("abajo", !x.isIntersecting), { rootMargin: "-90px 0px 0px" }).observe($(".arriba"));
+      const enlaces = $$(".menu a"), seccion = new IntersectionObserver((es) => es.forEach((x) => {
+        const a = enlaces.find((l) => l.hash === `#${x.target.id}`);
+        if (x.isIntersecting) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      }), { rootMargin: "-45% 0px -50%" });
+      enlaces.forEach((l) => seccion.observe($(l.hash)));
     }
+    if (!quieto.matches) setTimeout(() => cola.mover(1), 900);
   }
 
-  /* ---------- Música ---------- */
-  const lista = $("#canciones");
-  if (lista) {
-    const disco = $("#disco"), NS = "http://www.w3.org/2000/svg";
-    const icono = () => {
-      const s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
-      s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", "M7 4v16l13-8z"); s.append(p); return s;
+  /** La cola de su logo: subraya el monto y se mueve cuando algo le gusta. La raíz queda fija y la punta es la que más viaja. */
+  function colaDelDiablo(svg) {
+    const trazo = $("path", svg), N = 40;
+    let ancho = 1, alto = 1, cuadro = 0, inicio = 0, fuerza = 0;
+    const altura = (x, s) => {
+      const base = Math.sin(x * Math.PI * 2.1 + 0.4) * 0.17 - x * x * 0.12;
+      const golpe = fuerza * Math.exp(-s * 1.9) * Math.pow(x, 1.4) * Math.sin(x * 5.2 - s * 15) * 0.42;
+      return alto * (0.52 + base + golpe);
     };
-    const filas = D.canciones.map((c, i) => {
-      const li = document.createElement("li"), b = document.createElement("button");
-      const nombre = document.createElement("span"), anio = document.createElement("span");
-      b.type = "button"; b.setAttribute("aria-pressed", "false");
-      nombre.className = "nombre"; nombre.textContent = c.titulo; anio.className = "anio"; anio.textContent = c.anio;
-      b.append(icono(), nombre, anio); li.append(b); lista.append(li);
-      b.addEventListener("click", () => tocar(i));
-      return b;
-    });
-    /** La portada gira y al otro lado está el reproductor. */
-    function tocar(i) {
-      const c = D.canciones[i], marco = document.createElement("iframe");
-      marco.src = `https://open.spotify.com/embed/${c.spotify}?utm_source=generator`;
-      marco.title = t("musica.escuchar", { titulo: c.titulo });
-      marco.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-      disco.replaceChildren(marco);
-      disco.classList.remove("gira"); void disco.offsetWidth; disco.classList.add("gira");
-      filas.forEach((f, k) => f.setAttribute("aria-pressed", String(k === i)));
-      if (disco.getBoundingClientRect().top < 0) disco.scrollIntoView({ block: "center" });
+    function dibujar(s) {
+      const P = [];
+      for (let i = 0; i <= N; i++) { const x = i / N; P.push([x * (ancho - 20), altura(x, s)]); }
+      const normal = (i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+      const orilla = (lado) => P.map((p, i) => { const n = normal(i), g = (4.6 - 3 * i / N) * (i < 2 ? 0.55 + i * 0.22 : 1); return `${(p[0] + n[0] * g * lado).toFixed(1)} ${(p[1] + n[1] * g * lado).toFixed(1)}`; });
+      const f = P[N], [nx, ny] = normal(N), tx = ny, ty = -nx;
+      const punta = [[f[0] - tx * 5 + nx * 10, f[1] - ty * 5 + ny * 10], [f[0] + tx * 20, f[1] + ty * 20], [f[0] - tx * 5 - nx * 10, f[1] - ty * 5 - ny * 10], [f[0], f[1]]];
+      trazo.setAttribute("d", `M${orilla(1).join("L")}L${orilla(-1).reverse().join("L")}ZM${punta.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join("L")}Z`);
     }
-    pintores.push(() => {
-      filas.forEach((f, i) => f.setAttribute("aria-label", `${t("musica.escuchar", { titulo: D.canciones[i].titulo })}, ${D.canciones[i].anio}`));
-      const img = $("#disco-portada"); if (img) img.alt = t("musica.portada", { titulo: D.canciones[0].titulo });
-    });
+    function medir() {
+      const r = svg.getBoundingClientRect(); ancho = Math.max(60, r.width); alto = Math.max(10, r.height);
+      svg.setAttribute("viewBox", `0 0 ${ancho} ${alto}`); if (!cuadro) dibujar(9);
+    }
+    new ResizeObserver(medir).observe(svg); medir();
+    const paso = (ahora) => {
+      const s = (ahora - inicio) / 1000;
+      if (s > 2.6) { cuadro = 0; dibujar(9); return; }
+      dibujar(s); cuadro = requestAnimationFrame(paso);
+    };
+    return { mover(f = 1) { if (quieto.matches) return; fuerza = Math.min(1.6, f); inicio = performance.now(); if (!cuadro) cuadro = requestAnimationFrame(paso); } };
   }
 
-  /* ---------- Próximas fechas ---------- */
-  const enPalabras = (fecha, opciones) => new Intl.DateTimeFormat(LOCAL[idioma], { timeZone: "UTC", ...opciones }).format(new Date(`${fecha}T12:00:00Z`));
-  if ($("#fechas")) pintores.push(() => {
-    $("#fechas").hidden = !estado.conciertos.length;
-    $("#fechas-lista").replaceChildren(...estado.conciertos.map((c) => {
-      const li = document.createElement("li"), f = document.createElement("time"), l = document.createElement("span");
-      f.dateTime = c.fecha; f.textContent = enPalabras(c.fecha, { weekday: "short", day: "numeric", month: "long" }) + (c.hora ? `, ${c.hora}` : "");
-      l.textContent = `${c.lugar}, ${c.ciudad}`;
-      li.append(f, l);
-      if (/^https:\/\//.test(c.enlace || "")) {
-        const a = document.createElement("a"); a.href = c.enlace; a.target = "_blank"; a.rel = "noopener"; a.textContent = t("fechas.enlace"); li.append(a);
-      }
-      return li;
-    }));
-  });
-
-  /* ---------- Contratar ---------- */
-  const pedir = $("#pedir");
-  if (pedir) {
-    const fecha = $("#p-fecha"), lugar = $("#p-lugar"), evento = $("#p-evento"), aviso = $("#p-aviso");
-    fecha.min = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
-    let intentado = false;
-    /** Qué falta corregir: «fecha», «lugar», «ambos», «pasada» o nada. */
-    const falta = () => {
-      const f = !fecha.value, l = !lugar.value.trim();
-      return f && l ? "ambos" : f ? "fecha" : fecha.value < fecha.min ? "pasada" : l ? "lugar" : "";
-    };
-    const pintarAviso = () => {
-      const x = intentado ? falta() : "";
-      const ocupada = fecha.value && estado.ocupadas.includes(fecha.value);
-      aviso.textContent = x ? t(`contratar.falta.${x}`) : ocupada ? t("contratar.ocupada") : "";
-      aviso.hidden = !aviso.textContent;
-      fecha.setAttribute("aria-invalid", String(["ambos", "fecha", "pasada"].includes(x)));
-      lugar.setAttribute("aria-invalid", String(["ambos", "lugar"].includes(x)));
-    };
-    [fecha, lugar].forEach((c) => c.addEventListener("input", () => { if (!falta()) intentado = false; pintarAviso(); }));
-    pedir.addEventListener("submit", (e) => {
-      e.preventDefault();
-      intentado = true;
-      pintarAviso();
-      if (falta()) { (falta() === "lugar" ? lugar : fecha).focus(); return; }
-      intentado = false;
-      window.open(wa(t("contratar.mensaje", {
-        fecha: enPalabras(fecha.value, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-        lugar: lugar.value.trim(), evento: evento.selectedOptions[0].textContent,
-      })), "_blank", "noopener");
-    });
-    pintores.push(pintarAviso);
+  /** Cada púa puntea su cuerda: la nota se genera al momento con el método de Karplus y Strong. Solo al tocarla. */
+  let audio;
+  function puntear(i) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const hz = audio.sampleRate, largo = Math.floor(hz * 1.6), n = Math.round(hz / [196, 246.94, 293.66, 392][i]);
+      const buffer = audio.createBuffer(1, largo, hz), d = buffer.getChannelData(0);
+      let previo = 0;
+      for (let k = 0; k < n; k++) { previo = previo * 0.55 + (Math.random() * 2 - 1) * 0.45; d[k] = previo; }
+      for (let k = n; k < largo; k++) d[k] = 0.4975 * (d[k - n] + d[k - n + 1]);
+      const fuente = audio.createBufferSource(), volumen = audio.createGain(), ahora = audio.currentTime;
+      fuente.buffer = buffer;
+      volumen.gain.setValueAtTime(0.26, ahora);
+      volumen.gain.exponentialRampToValueAtTime(0.0001, ahora + 1.5);
+      fuente.connect(volumen).connect(audio.destination);
+      fuente.start();
+    } catch { /* Sin audio, la púa solo se mueve. */ }
   }
 
   /* ---------- Gracias ---------- */
   const gracias = $("[data-gracias]");
   if (gracias) {
-    const sesion = new URLSearchParams(location.search).get("sesion") || "";
+    const sesion = consulta.get("sesion") || "";
     const g = { caso: sesion ? "comprobando" : "neutro", datos: null, mandado: false };
     const nota = $("#m-nota"), forma2 = $("#mensaje");
     const pintarGracias = () => {
@@ -312,6 +349,7 @@
       }
       if (g.caso === "comprobando") g.caso = "neutro";
       pintarGracias();
+      if (["propina", "anticipo", "completo"].includes(g.caso)) confeti();
     })();
     forma2.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -327,7 +365,26 @@
       boton.disabled = false; boton.setAttribute("aria-busy", "false");
     });
   }
+  /** Lluvia corta de papelitos con sus figuras: cara, estrella y hongo. */
+  function confeti() {
+    if (quieto.matches) return;
+    const colores = ["#F9D45F", "#FFF6E0", "#1F0B12", "#21A99C"], figuras = ["cara", "estrella", "hongo", "estrella"];
+    for (let i = 0; i < 34; i++) {
+      const caja2 = document.createElement("div"), talla = 14 + Math.random() * 22, x = Math.random() * 100;
+      caja2.className = "confeti"; caja2.setAttribute("aria-hidden", "true");
+      caja2.style.cssText = `left:${x}vw;width:${talla}px;color:${colores[i % 4]}`;
+      caja2.innerHTML = `<svg viewBox="0 0 ${{ cara: "107 126.5", estrella: "40 40", hongo: "202 222" }[figuras[i % 4]]}"><use href="/assets/img/papel.svg#${figuras[i % 4]}"/></svg>`;
+      $("main").prepend(caja2);
+      caja2.animate([{ transform: "translate(0, 0) rotate(0)" }, { transform: `translate(${(Math.random() - .5) * 30}vw, ${innerHeight + 90}px) rotate(${(Math.random() - .5) * 900}deg)` }],
+        { duration: 2600 + Math.random() * 2600, delay: Math.random() * 900, easing: "cubic-bezier(.3,.1,.6,1)", fill: "backwards" }).onfinish = () => caja2.remove();
+    }
+  }
 
-  traducir();
-  if (forma || $("#pie-correo")) consultar();
+  // Refracción del vidrio: solo Chromium dibuja un filtro SVG detrás de un elemento; los demás ven el desenfoque.
+  if (navigator.userAgentData?.brands?.some((b) => b.brand === "Chromium")) {
+    document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lente" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".009 .022" numOctaves="1" seed="7"/><feGaussianBlur stdDeviation="3"/><feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
+    raiz.classList.add("refracta");
+  }
+
+  addEventListener("DOMContentLoaded", () => { traducir(); if (forma || $("#pie-correo")) consultar(); });
 })();

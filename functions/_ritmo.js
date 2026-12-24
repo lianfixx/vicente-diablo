@@ -3,11 +3,12 @@
  *
  * No se guarda la IP, solo una huella que cambia cada día y lleva un secreto derivado de las llaves:
  * sin él no se puede volver a la dirección. Un bar entero comparte red, por eso la propina y su mensaje son generosos.
+ * Con 6 reservas por ventana, una sola red no alcanza a llenar el tope de todo el sitio (`PAGINAS`, en 40 minutos).
  */
 import { Falla, hoyMexico, huella } from "./_util.js";
 
 const VENTANA = 600_000;
-const LIMITES = { propina: 60, gracias: 240, mensaje: 60, entrar: 10, cotizacion: 10, saldo: 60 };
+const LIMITES = { propina: 60, gracias: 240, mensaje: 60, entrar: 10, cotizacion: 10, reserva: 6, saldo: 60 };
 
 /* Sin llaves configuradas (desarrollo) basta un valor al azar por proceso. */
 let respaldo;

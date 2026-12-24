@@ -1,34 +1,38 @@
-/* Vicente Diablo · cotización del cliente. Una hoja: foto a un lado (arriba en celular) y la propuesta. */
-.foto { margin: 0; background: #120d12; }
-.foto img { width: 100%; height: clamp(6.5rem, 17svh, 9.5rem); object-fit: cover; object-position: 50% 29%; }
+/* Vicente Diablo · la contratación del cliente. Una hoja: Vicente y su sol a un lado (arriba en celular) y el trato. */
+.foto { position: relative; margin: 0; height: clamp(8rem, 22svh, 12rem); overflow: clip; background: repeating-radial-gradient(circle at 50% 70%, #F9D45F 0 2.6rem, #F7C23E 2.6rem 5.2rem, #FBDD7C 5.2rem 7.8rem); }
+.quien { position: absolute; left: 50%; bottom: -1.2rem; height: 96%; aspect-ratio: 974 / 630; translate: -44% 0; }
+.quien .sol { position: absolute; left: 9%; bottom: 13%; width: 53.5%; height: auto; aspect-ratio: 107 / 126.5; color: var(--rojo); }
+.quien img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lado { padding: 1rem var(--margen) 3rem; }
-.marca { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--tinta); font-weight: 700; font-stretch: 85%; text-decoration: none; }
-.marca:hover { text-decoration: underline; }
+.marca { display: block; width: 6.4rem; margin-bottom: 1rem; color: var(--rojo); }
+.marca svg { width: 100%; height: auto; aspect-ratio: 800 / 440; }
 main { max-width: 34rem; outline: none; }
-main h1 { font-size: clamp(1.9rem, 1.3rem + 2.4vw, 3rem); overflow-wrap: anywhere; }
+main h1, .estado h2 { font-family: var(--titular); font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
+main h1 { font-size: clamp(2.1rem, 1.4rem + 2.8vw, 3.4rem); line-height: 1; color: var(--rojo); overflow-wrap: anywhere; }
 main > .bajada { margin-top: .75rem; }
 
 /* Fecha, lugar, hora y qué incluye */
-.datos { margin: 1rem 0 0; }
-.datos > div { display: grid; grid-template-columns: 5.25rem 1fr; gap: .75rem; padding: .55rem 0; border-top: 1px solid var(--linea); }
+.datos { margin: 1.2rem 0 0; }
+.datos > div { display: grid; grid-template-columns: 5.25rem 1fr; gap: .75rem; padding: .5rem 0; }
 .datos dt { color: var(--gris); }
 .datos dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .datos .fecha dd { font-weight: 650; }
 
 /* Total, hoy y saldo */
-.cuenta { margin: 0; border-top: 1.5px solid var(--tinta); }
-.cuenta > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .5rem 0; }
-.cuenta > div + div { border-top: 1px solid var(--linea); }
+.cuenta { margin: 1rem 0 0; padding: .7rem 1.2rem; border-radius: 1.2rem; background: var(--sal); }
+.cuenta > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding: .5rem 0; }
 .cuenta dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cuenta .hoy { font-weight: 700; }
-.cuenta .hoy dd { font-size: 1.75rem; font-stretch: 85%; line-height: 1.1; letter-spacing: -.01em; }
+.cuenta .hoy { margin-block: .2rem; padding-block: .7rem; border-block: 2px dotted var(--borde); font-weight: 700; }
+.cuenta .hoy:last-child { border-bottom: 0; }
+.cuenta .hoy dd { font-family: var(--titular); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--rojo); }
 
-form { display: grid; gap: 1.1rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--linea); }
-.casilla { display: grid; grid-template-columns: 1.5rem 1fr; gap: .75rem; align-items: start; padding: .35rem 0; cursor: pointer; }
-.casilla input { width: 1.5rem; height: 1.5rem; margin: 0; }
-form .boton-dar { width: 100%; font-size: 1.125rem; }
-.estado { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--linea); display: grid; gap: 1rem; justify-items: start; }
-.estado h2 { font-size: 1.5rem; line-height: 1.15; }
+form { display: grid; gap: 1.1rem; margin-top: 1.5rem; }
+.casilla { display: grid; grid-template-columns: 1.6rem 1fr; gap: .75rem; align-items: start; padding: .35rem 0; cursor: pointer; }
+.casilla input { width: 1.6rem; height: 1.6rem; margin: 0; }
+.boton-dar { min-height: 3.7rem; border-radius: 1rem; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.4rem; line-height: 1.1; }
+form .boton-dar { width: 100%; }
+.estado { margin-top: 1.5rem; display: grid; gap: 1rem; justify-items: start; }
+.estado h2 { font-size: 1.8rem; line-height: 1.05; }
 .estado :is(.boton, .boton-dar, .boton-claro) { width: 100%; }
 .pie { margin-top: 1rem; }
 .sin-guion { padding: 1rem var(--margen); }
@@ -38,9 +42,8 @@ form .boton-dar { width: 100%; font-size: 1.125rem; }
 }
 @media (min-width: 60rem) {
   .propuesta { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: 100svh; }
-  .foto { position: sticky; top: 0; height: 100svh; }
-  .foto img { height: 100%; object-position: 48% 50%; }
+  .foto { position: sticky; top: 0; height: 100svh; background: repeating-radial-gradient(circle at 46% 64%, #F9D45F 0 5.5vw, #F7C23E 5.5vw 11vw, #FBDD7C 11vw 16.5vw); }
+  .quien { bottom: 0; height: min(62svh, 40vw); translate: -40% 13%; }
   .lado { display: grid; grid-template-rows: auto 1fr; padding: 1.5rem clamp(2.5rem, 6vw, 6rem) 2.5rem; }
   main { width: 100%; align-self: center; }
-  .datos { margin-top: 1.5rem; }
 }

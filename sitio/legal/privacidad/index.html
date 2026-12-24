@@ -9,46 +9,50 @@
 <link rel="canonical" href="https://vicente-diablo.pages.dev/legal/privacidad/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 </head>
-<body>
+<body class="interna">
 <a class="saltar" href="#contenido" data-t="saltar">Saltar al contenido</a>
 
 <header class="cabecera">
-  <a class="marca" href="/">Vicente Diablo</a>
+  <a class="logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
   <nav aria-label="Secciones" data-t-aria="secciones">
     <ul class="menu">
-      <li class="menu-donar"><a href="/#donar" data-t="nav.donar">Donar</a></li>
-      <li class="menu-musica"><a href="/#musica" data-t="nav.musica">Música</a></li>
-      <li class="menu-el"><a href="/#el" data-t="nav.el">Sobre él</a></li>
+      <li><a href="/#musica" data-t="nav.musica">Música</a></li>
+      <li><a href="/#el" data-t="nav.el">Sobre él</a></li>
       <li><a href="/#contratar" data-t="nav.contratar">Contratar</a></li>
     </ul>
   </nav>
-  <label class="idioma"><span class="oculto" data-t="idioma">Idioma</span>
-    <select id="idioma"><option value="es">ES</option><option value="en">EN</option><option value="nl">NL</option><option value="fr">FR</option></select>
-  </label>
+  <div class="idiomas vidrio" role="group" aria-label="Idioma" data-t-aria="idioma">
+    <button type="button" data-idioma="es" lang="es" aria-pressed="true" title="Español"><span aria-hidden="true">ES</span><span class="lengua">Español</span></button>
+    <button type="button" data-idioma="en" lang="en" aria-pressed="false" title="English"><span aria-hidden="true">EN</span><span class="lengua">English</span></button>
+    <button type="button" data-idioma="nl" lang="nl" aria-pressed="false" title="Nederlands"><span aria-hidden="true">NL</span><span class="lengua">Nederlands</span></button>
+    <button type="button" data-idioma="fr" lang="fr" aria-pressed="false" title="Français"><span aria-hidden="true">FR</span><span class="lengua">Français</span></button>
+  </div>
 </header>
 <main id="contenido" class="interior">
 <article class="legal angosto" lang="es">
 <h1>Aviso de privacidad</h1>
 <p class="entrada">Qué datos tuyos recibe este sitio, para qué se usan y cómo pedir que se corrijan o se borren.</p>
-<p class="estado">Versión del 22 de diciembre de 2026. <span data-t="legal.idioma">Este documento se publica en español.</span></p>
+<p class="estado">Versión del 24 de diciembre de 2026. <span data-t="legal.idioma">Este documento se publica en español.</span></p>
 <section><h2>Quién responde por tus datos</h2><p>Vicente García Torres, conocido como Vicente Diablo, con domicilio en Puerto Escondido, Oaxaca, México. Para cualquier duda, o si necesitas el domicilio completo, escribe por WhatsApp al <a href="https://wa.me/529541257547">+52&nbsp;954&nbsp;125&nbsp;7547</a> (el enlace está también al pie de esta página).</p></section>
-<section><h2>Qué datos se reciben</h2><p><strong>Si escribes por WhatsApp:</strong> tu número, el nombre de tu perfil y lo que cuentes de tu evento. El sitio solo prepara el mensaje; se manda cuando tú lo envías.</p><p><strong>Si pides una cotización:</strong> tu nombre, tu correo, la fecha, la hora y el lugar del evento, lo acordado y los pagos. La cotización se abre con una dirección privada; compártela solo con quien quieras que la vea.</p><p><strong>Si dejas una propina:</strong> el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican.</p><p><strong>Al pagar:</strong> los datos de tu tarjeta se escriben en la página de Stripe y este sitio nunca los ve. Stripe nos informa tu nombre, tu correo y el estado del pago.</p><p><strong>Al navegar:</strong> no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. Spotify se conecta solo si pulsas reproducir.</p><p>No necesitamos datos sensibles, por ejemplo de salud o creencias. Por favor, no los incluyas en tus mensajes.</p></section>
-<section><h2>Para qué se usan</h2><p>Para responderte, preparar tu cotización, cobrar, organizar la presentación, recibir tu propina, resolver aclaraciones y devoluciones y cumplir la ley. Todo eso es necesario para lo que tú pides.</p><p>No se manda publicidad. Si algún día quisiéramos avisarte de próximas fechas, te pediríamos permiso antes.</p></section>
+<section><h2>Qué datos se reciben</h2><p><strong>Si escribes por WhatsApp:</strong> tu número, el nombre de tu perfil y lo que cuentes de tu evento. El sitio solo prepara el mensaje; se manda cuando tú lo envías.</p><p><strong>Si reservas en línea o recibes una cotización:</strong> tu nombre, tu correo, tu teléfono, la fecha, la hora y el lugar del evento, lo acordado y los pagos. Tu contratación se abre con una dirección privada; compártela solo con quien quieras que la vea.</p><p><strong>Si dejas una propina:</strong> el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican.</p><p><strong>Al pagar:</strong> los datos de tu tarjeta se escriben en la página de Stripe y este sitio nunca los ve. Stripe nos informa tu nombre, tu correo y el estado del pago.</p><p><strong>Al navegar:</strong> no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma y la moneda que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. El sonido de los discos viene de Apple y los videos, de YouTube: esas empresas reciben tu dirección IP solo si pulsas reproducir.</p><p>No necesitamos datos sensibles, por ejemplo de salud o creencias. Por favor, no los incluyas en tus mensajes.</p></section>
+<section><h2>Para qué se usan</h2><p>Para responderte, preparar tu reserva o tu cotización, cobrar, organizar la presentación, recibir tu propina, resolver aclaraciones y devoluciones y cumplir la ley. Todo eso es necesario para lo que tú pides.</p><p>No se manda publicidad. Si algún día quisiéramos avisarte de próximas fechas, te pediríamos permiso antes.</p></section>
 <section><h2>Con quién se comparten</h2><p>Tres empresas usan los datos solo para que el sitio funcione: Sistemas Digitales, que administra el sitio y los cobros; Cloudflare, que aloja el sitio y su base de datos, y Stripe, que procesa los pagos y envía las facturas. Una parte puede guardarse fuera de México.</p><p>Con los músicos, los técnicos y el lugar de tu evento se comparte solo lo necesario para organizarlo y, con las autoridades, lo que la ley obligue. Para eso la ley no exige pedirte permiso. Si hiciera falta compartirlos con alguien más, te lo preguntaríamos primero. Tus datos no se venden.</p></section>
-<section><h2>Cuánto tiempo se guardan</h2><p>Los de pagos y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.</p></section>
+<section><h2>Cuánto tiempo se guardan</h2><p>Los de pagos, reservas y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.</p></section>
 <section><h2>Tus derechos</h2><p>Puedes ver tus datos, corregirlos, borrarlos, oponerte a que se usen, limitar su uso o retirar un permiso que hayas dado. Es gratis; solo podrían cobrarse copias o envíos.</p><p>Escribe por WhatsApp con tu nombre, qué datos son y qué necesitas. Te pediremos un documento que confirme tu identidad o la de quien te represente y, si es una corrección, algo que la respalde.</p><p>La respuesta llega en un máximo de 20 días hábiles y, si procede, se cumple en los 15 siguientes. Cada plazo puede ampliarse una vez si el caso lo justifica. Si no te convence, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.</p></section>
 <section><h2>Si estás en la Unión Europea</h2><p>Tus datos se usan para cumplir lo que contratas o pagas, para cumplir la ley, por el interés legítimo de proteger el sitio o con tu permiso. También puedes pedir una copia para llevarla a otro servicio y reclamar ante la autoridad de protección de datos de tu país.</p></section>
 <section><h2>Si este aviso cambia</h2><p>La versión nueva se publica aquí con su fecha. Si tus datos se fueran a usar para algo distinto, te avisaríamos antes.</p><p>Este aviso sigue la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada el 20 de marzo de 2025.</p></section>
 </article>
 </main>
 <footer class="pie">
-  <p class="pie-marca">Vicente Diablo</p>
+  <div class="jardin" aria-hidden="true"><svg viewBox="0 0 288 314" style="left:-2em;width:15em"><use href="/assets/img/papel.svg#palma"/></svg><svg viewBox="0 0 188 146" style="left:11em;width:9em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h" viewBox="0 0 202 222" style="left:18.5em;width:4.2em;rotate:-6deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h2" viewBox="0 0 202 222" style="left:22em;width:2.6em;rotate:8deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:20em;width:6.5em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h2" viewBox="0 0 202 222" style="right:16.5em;width:3.4em;rotate:-7deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h" viewBox="0 0 202 222" style="right:10.5em;width:6em;rotate:5deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:-2em;width:12em"><use href="/assets/img/papel.svg#maguey"/></svg></div>
+  <a class="pie-logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
   <p class="pie-contacto"><a data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir">Escríbele por WhatsApp</a> <a id="pie-correo" href="mailto:" hidden></a></p>
   <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a></p>
   <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>

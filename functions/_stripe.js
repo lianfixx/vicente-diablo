@@ -81,26 +81,29 @@ export async function leerSesion(env, id) {
 const LOCALES = { es: "es-419", en: "en", nl: "nl", fr: "fr" };
 export const idiomaValido = (i) => (typeof i === "string" && Object.hasOwn(LOCALES, i) ? i : "es");
 
-/** `cargo`: Stripe puede recortar el nombre en el estado de cuenta, así que no se promete completo. */
+/**
+ * `cargo`: Stripe puede recortar el nombre en el estado de cuenta, así que no se promete completo.
+ * `fuera`: propina en dólares o euros. `otra`: contratación en dólares o euros.
+ */
 export const AVISO = {
   es: {
     cargo: "En tu estado de cuenta aparece Sistemas Digitales, a veces abreviado.",
-    usd: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos: no se le puede cobrar en dólares.",
+    fuera: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos: no se le puede cobrar en otra moneda.",
     otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos: pide tu cotización en esa moneda.",
   },
   en: {
     cargo: "Your statement will show Sistemas Digitales, sometimes shortened.",
-    usd: "If your card was issued by a Mexican bank, go back and choose pesos: it can’t be charged in dollars.",
+    fuera: "If your card was issued by a Mexican bank, go back and choose pesos: it can’t be charged in another currency.",
     otra: "If your card was issued by a Mexican bank, you have to pay in pesos: ask for your quote in that currency.",
   },
   nl: {
     cargo: "Op je afschrift staat Sistemas Digitales, soms afgekort.",
-    usd: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s: in dollars afschrijven kan niet.",
+    fuera: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s: in een andere munt afschrijven kan niet.",
     otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen: vraag je offerte in die munt aan.",
   },
   fr: {
     cargo: "Ton relevé indique Sistemas Digitales, parfois en abrégé.",
-    usd: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos : elle ne peut pas être débitée en dollars.",
+    fuera: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos : elle ne peut pas être débitée dans une autre monnaie.",
     otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos : demande ton devis dans cette monnaie.",
   },
 };
@@ -109,7 +112,7 @@ export const AVISO = {
 export function avisoDePago(idioma, moneda, tipo) {
   const t = AVISO[idioma];
   if (moneda === "mxn") return t.cargo;
-  return `${t.cargo} ${tipo === "propina" ? t.usd : t.otra}`;
+  return `${t.cargo} ${tipo === "propina" ? t.fuera : t.otra}`;
 }
 
 /**
