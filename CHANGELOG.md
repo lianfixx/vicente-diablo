@@ -13,8 +13,8 @@
   - Servidor: `POST /api/reserva`, euros, precios desde el panel, y candado para que un precio de prueba nunca se cobre con la llave real. Panel: tabla de precios con vista previa en tres monedas, reservas del sitio sin pagar y avisos de choque con presentaciones.
   - Mismo aspecto en contratación, gracias, 404, legales, cartel, ícono e imagen para compartir. Legales al día: reserva en línea, euros, teléfono, Apple y YouTube.
 - Archivos: `sitio/`, `functions/`, `datos/0002_reservas.sql`, `herramientas/generar.py`, `pruebas/`, `README.md`, `AGENTS.md`, `CHANGELOG.md`.
-- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (461 comprobaciones); capturas de 320 a 1920 px revisadas.
-- Pendiente: pruebas de navegador, revisión independiente, pagos de prueba en la vista previa y publicación. La tabla `datos/0002_reservas.sql` se aplica antes que el código.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (461 comprobaciones); `VD_RESERVA=1 node pruebas/navegador.js` contra la vista previa con Stripe de prueba → aprobado (155 comprobaciones: 8 tamaños de pantalla de 320 a 1920 px en 4 idiomas, propina, reserva, cobros cerrados, teclado, movimiento reducido y sin JavaScript); capturas revisadas.
+- Pendiente: revisión independiente, pagos de prueba completos y publicación. La tabla `datos/0002_reservas.sql` se aplica antes que el código.
 
 ## 2026-12-22 · Sitio nuevo en producción, con los cobros reales apagados
 - Agente: Claude Code
