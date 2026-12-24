@@ -65,6 +65,8 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
 
   /** Espera a que algo ocurra, sin depender de lo rápida que esté la máquina. */
   const hasta = async (cosa, ms = 8000) => { for (const fin = Date.now() + ms; Date.now() < fin && !(await cosa());) await new Promise((r) => setTimeout(r, 60)); };
+  /** Al centro de la pantalla, para que el clic no caiga bajo la cabecera fija. */
+  const opcion = async (p, nombre, valor) => { const o = p.locator(`label:has([name=${nombre}][value=${valor}])`); await o.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); await o.click(); };
   const idioma = async (p, l) => { await p.click(`[data-idioma=${l}]`); await p.waitForFunction((x) => document.documentElement.lang.startsWith(x), l); await p.waitForTimeout(400); };
   const cabe = (p) => p.evaluate(() => {
     const caja = (s) => document.querySelector(s).getBoundingClientRect(), m = caja("#monto-caja"), h = caja("h1"), i = caja(".idiomas");
@@ -225,13 +227,13 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.ir("/?idioma=es");
     await elegir(dia(5));
     ok((await p.textContent("#r-pagar")).includes("WhatsApp") && await p.isVisible("#trato-aviso"), "con menos de 15 días sigue por WhatsApp y dice por qué");
-    await p.check("[name=region][value=otro]", { force: true }); await elegir(dia(60)); await p.fill("#r-lugar", "Lima & Cusco");
+    await opcion(p, "region", "otro"); await elegir(dia(60)); await p.fill("#r-lugar", "Lima & Cusco");
     await p.evaluate(() => { window.open = (u) => { window.__abierto = u; }; });
     await p.click("#r-pagar");
     const u = new URL(await p.evaluate(() => window.__abierto));
     ok(u.host === "wa.me" && u.searchParams.get("text").includes("Lima & Cusco"), "para otro país abre WhatsApp con el lugar y la fecha");
     // Solo teclado: un tabulador entra al calendario y las flechas lo recorren.
-    await p.check("[name=region][value=costa]", { force: true });
+    await opcion(p, "region", "costa");
     await p.focus(`[data-fecha="${dia(60)}"]`); await p.keyboard.press("ArrowRight"); await p.keyboard.press("Enter");
     ok((await p.getAttribute(`[data-fecha="${dia(61)}"]`, "aria-pressed")) === "true", "el calendario se usa con el teclado");
     await idioma(p, "nl");
@@ -253,11 +255,11 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.fill("#r-lugar", "Hotel Zoa"); await p.evaluate(() => document.querySelector("#r-cotizar a").addEventListener("click", (e) => e.preventDefault())); await p.click("#r-cotizar a");
     const pide = new URL(await p.getAttribute("#r-cotizar a", "href")).searchParams.get("text");
     ok(pide.includes("cotización") && pide.includes("Hotel Zoa") && pide.includes("por definir"), "la cotización sale con lo que lleve escrito, aunque falte el día");
-    await p.check("[name=quien][value=festival]", { force: true });
+    await opcion(p, "quien", "festival");
     ok(!(await p.isVisible("#trato-cuentas")) && (await p.textContent("[data-precio=duo]")).includes("9,500") && await p.isVisible("#trato-prensa a"), "un festival ve el precio como referencia, no paga ahí y tiene la página de prensa");
     await p.evaluate(() => { window.open = (u) => { window.__abierto = u; }; }); await p.click("#r-pagar");
     ok(new URL(await p.evaluate(() => window.__abierto)).searchParams.get("text").includes("festival"), "y la propuesta se manda por WhatsApp sin exigir día");
-    await p.check("[name=quien][value=fiesta]", { force: true });
+    await opcion(p, "quien", "fiesta");
     ok(await p.isVisible("#trato-cuentas") && !(await p.isVisible("#r-cotizar")), "al volver a «fiesta» regresa el pago de la mitad");
     await cerrar(p);
     const k = await nueva({ permissions: ["clipboard-read", "clipboard-write"] });

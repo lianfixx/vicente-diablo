@@ -15,7 +15,7 @@ window.VD_DATOS = {
   ],
   videos: [
     { titulo: "Medley, Diablo con Manteca", youtube: "jdfA8uPL8L0", imagen: "/images/video-manteca.webp" },
-    { titulo: "México Canta", youtube: "G_RwJUJnFCU", imagen: "/images/video-mexico-canta.webp" },
+    { titulo: "México Canta, 2022", youtube: "G_RwJUJnFCU", imagen: "/images/video-mexico-canta.webp" },
     { titulo: "Acompañándome", youtube: "h0qap2QFMLE", imagen: "/images/video-acompanandome.webp" },
   ],
 };

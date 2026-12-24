@@ -147,7 +147,7 @@ LEGAL = {
                 "El precio en línea vale para la zona, los músicos y las horas que se muestran al elegir. Si el lugar que escribes queda en otra zona, te escribimos para corregirlo; si el nuevo precio no te convence, se te devuelve todo.",
             ]),
             ("Precio y pagos", [
-                "El precio que ves antes de pagar es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta.",
+                "El precio que ves antes de pagar es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta. Si contratas como empresa o institución y tu ley te obliga a retener impuestos, dilo antes de pagar y queda escrito en la cotización.",
                 "El anticipo es del 50 % al reservar en línea; en una cotización puede ser otro y ahí se dice la cantidad exacta. El saldo te llega por correo como factura de Stripe y vence 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo.",
                 "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar. Si tu tarjeta es de un banco mexicano, elige pesos.",
             ]),
@@ -240,13 +240,14 @@ def prensa():
     """Lo mínimo que pide quien programa un festival. Cada dato sale de sus perfiles públicos (fuentes en CHANGELOG.md)."""
     videos = "".join(
         f'<li><a class="video-boton" href="https://www.youtube.com/watch?v={y}" target="_blank" rel="noopener"><img src="/images/{i}.webp" alt="" loading="lazy" width="640" height="360"><span>{n}</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i></a></li>'
-        for n, y, i in (("Medley, Diablo con Manteca", "jdfA8uPL8L0", "video-manteca"), ("México Canta", "G_RwJUJnFCU", "video-mexico-canta"), ("Acompañándome", "h0qap2QFMLE", "video-acompanandome"))
+        for n, y, i in (("Medley, Diablo con Manteca", "jdfA8uPL8L0", "video-manteca"), ("México Canta, 2022", "G_RwJUJnFCU", "video-mexico-canta"), ("Acompañándome", "h0qap2QFMLE", "video-acompanandome"))
     )
     copiar = lambda c: f'<p class="copiable" id="b-{c}" data-t="prensa.{c}"></p><button class="boton-claro" type="button" data-copiar="b-{c}" data-t="prensa.copiar"></button>'
     cuerpo = f"""<div class="prensa" data-prensa>
 <div class="prensa-alto">
 <div><h1 data-t="prensa.titulo"></h1>
 <p class="entrada" data-t="prensa.bajada"></p>
+<p class="cartel"><span data-t="contratar.cartel"></span> <a href="https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/" target="_blank" rel="noopener">Amsterdam Dance Event 2026</a>, <a href="https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/" target="_blank" rel="noopener">Música al carrer 2024</a>, <a href="https://musicon.nl/event/latin-night-live-vicente-diablo/" target="_blank" rel="noopener">Musicon 2027</a></p>
 <p class="acciones"><a class="boton-dar" href="/?quien=festival#contratar" data-t="prensa.boton"></a><a class="boton-claro" data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir"></a></p></div>
 <img src="/images/formato-solo.webp" width="720" height="721" alt="" data-t-alt="foto.solo">
 </div>

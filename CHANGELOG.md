@@ -9,6 +9,11 @@
   - Atajo a contratar en la primera pantalla del celular, que además dice qué toca; marcas y festivales en la descripción del sitio y en la última parada del viaje.
   - Para empresas: aviso de pedir cotización o CFDI antes de pagar (sin prometerlo: falta que Vicente y el contador lo confirmen), y de que grabar o usar su imagen en una campaña se acuerda aparte, como ya decían las condiciones. Las condiciones aclaran quién paga lo que el lugar cobre por recibir proveedores de fuera.
   - Cuestionario de Vicente: su historia con los datos nuevos, para que los confirme, y una pregunta sobre marcas y festivales.
+  - Respaldo comprobable, con enlace a cada fuente, en contratar y en prensa: su ficha en el Amsterdam Dance Event 2026, el ciclo municipal Música al carrer de Pollença (nota del 24/05/2024) y Musicon (18/02/2027). Dice «En cartel», no «ha tocado», porque Musicon es una fecha por venir. La ruta y la biografía usan los mismos datos.
+  - «México Canta» lleva el año (2022) para no confundirla con el concurso oficial del mismo nombre, donde no consta que participara.
+  - Condiciones: si quien contrata es empresa y debe retener impuestos, se dice antes de pagar y queda en la cotización.
+  - Cuestionario: se pregunta por clientes que se puedan nombrar y por agencia o exclusividad (TLX lo anuncia en Países Bajos).
+  - No se usó una cita de la guía Fodor's porque su página no se pudo abrir para confirmarla.
   - Decisiones apoyadas en una investigación con fuentes (compras de empresas, 16 páginas de artistas y usabilidad): el precio se queda a la vista para todos, la pregunta es sobre el evento y viene contestada, y no se publican porcentajes de ventas, clientes ni reseñas sin respaldo.
   - Accesibilidad y compatibilidad (16 hallazgos de un revisor aparte, en Chromium, Firefox y WebKit): el video cabe y se puede cerrar con el celular acostado; el teclado de Android no desacomoda la propina; calendario en navegadores de 2023; sin desplazamiento lateral en iOS 15; título separado de los cuernos; muesca del iPhone; foco visible; alto contraste; lectores de pantalla sin repeticiones y con el importe anunciado.
   - `pruebas/navegador.js` corre sus grupos a la vez, espera a que las cosas ocurran en lugar de un tiempo fijo y cubre lo anterior.
