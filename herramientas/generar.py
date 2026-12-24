@@ -165,7 +165,7 @@ LEGAL = {
                 "Si es por algo que nadie puede evitar, como un huracán, nadie paga penas: se busca otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve lo pagado, menos gastos ya hechos con terceros y comprobados. Si ya se tocó más de la mitad del tiempo, la presentación se considera cumplida.",
             ]),
             ("El día del evento", [
-                "Quien organiza pone un espacio seguro y protegido de la lluvia, corriente eléctrica adecuada, acceso para el equipo y los permisos del lugar. También cubre los derechos de autor por tocar música en público, salvo que se acuerde otra cosa.",
+                "Quien organiza pone un espacio seguro y protegido de la lluvia, corriente eléctrica adecuada, acceso para el equipo y los permisos del lugar. También cubre los derechos de autor por tocar música en público y lo que el lugar cobre por recibir proveedores de fuera, como hacen algunos hoteles, salvo que se acuerde otra cosa.",
                 "La música puede detenerse si hay riesgo para las personas o el equipo. Si el riesgo es responsabilidad de quien organiza, el precio se mantiene.",
                 "Puedes grabar para uso personal. Para una grabación profesional o un uso comercial, pide permiso a Vicente por escrito.",
             ]),

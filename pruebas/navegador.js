@@ -254,7 +254,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     const pide = new URL(await p.getAttribute("#r-cotizar a", "href")).searchParams.get("text");
     ok(pide.includes("cotización") && pide.includes("Hotel Zoa") && pide.includes("por definir"), "la cotización sale con lo que lleve escrito, aunque falte el día");
     await p.check("[name=quien][value=festival]", { force: true });
-    ok(!(await p.isVisible("#trato-cuentas")) && !/\d/.test(await p.textContent("[data-precio=duo]")) && await p.isVisible("#trato-prensa a"), "con un festival no hay precio en pantalla y se ofrece la página de prensa");
+    ok(!(await p.isVisible("#trato-cuentas")) && (await p.textContent("[data-precio=duo]")).includes("9,500") && await p.isVisible("#trato-prensa a"), "un festival ve el precio como referencia, no paga ahí y tiene la página de prensa");
     await p.evaluate(() => { window.open = (u) => { window.__abierto = u; }; }); await p.click("#r-pagar");
     ok(new URL(await p.evaluate(() => window.__abierto)).searchParams.get("text").includes("festival"), "y la propuesta se manda por WhatsApp sin exigir día");
     await p.check("[name=quien][value=fiesta]", { force: true });

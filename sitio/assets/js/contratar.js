@@ -2,7 +2,7 @@
  * Vicente Diablo · el pacto: zona, formato, día y pago de la mitad en la misma sección.
  * Los precios y los días ocupados vienen de /api/estado; el servidor vuelve a calcular el precio antes de cobrar.
  * Si no hay precios publicados, los cobros están apagados, falta poco o es otro país, la reserva sigue por WhatsApp.
- * Una marca paga igual que una fiesta y además puede pedir cotización; con un festival el trato se habla, sin precio en pantalla.
+ * Una marca paga igual que una fiesta y además puede pedir cotización; con un festival el precio es la referencia y el trato se habla.
  */
 (function () {
   "use strict";
@@ -95,13 +95,13 @@
     pintarCalendario();
     const r = estado.reserva, region = elegido("region"), formato = elegido("formato"), total = precio(formato), linea = enLinea();
     ["solo", "duo", "banda"].forEach((f) => {
-      const d = festival() ? null : r?.formatos?.[f], c = festival() ? null : precio(f);
+      const d = r?.formatos?.[f], c = precio(f);
       $(`[data-detalle=${f}]`).textContent = d ? t(d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas, musicos: d.musicos }) : "";
-      $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : r && region !== "otro" && !festival() ? t("formato.no") : "";
+      $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : r && region !== "otro" ? t("formato.no") : "";
     });
     $("#contratar-bajada").textContent = t(r || !estado.leido ? "contratar.bajada" : "contratar.bajada.wa");
     cuentas.hidden = !linea;
-    aviso.textContent = linea ? "" : festival() ? t("contratar.festival") : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
+    aviso.textContent = linea ? "" : festival() && precio(formato) ? t("contratar.festival") : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
     aviso.hidden = !aviso.textContent;
     $("#trato-prensa").hidden = !festival();
     $("label[for=r-nombre]", forma).textContent = t(elegido("quien") === "marca" ? "contratar.nombre.marca" : "contratar.nombre");

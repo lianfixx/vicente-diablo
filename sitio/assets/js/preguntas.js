@@ -17,7 +17,7 @@
     /* Quién eres */
     { id: "nombre_artistico", tema: "Quién eres", tipo: "confirma", pregunta: "En tu página te llamas así. ¿Está bien?", dato: ["Vicente Diablo"], corregir: "¿Cómo te ponemos?" },
     { id: "historia", tema: "Quién eres", tipo: "confirma", pregunta: "Así contamos tu historia. ¿Es cierta?",
-      dato: ["Empezaste a cantar a los 15 años en el transporte público de la Ciudad de México.", "Puerto Escondido es parte de tu historia.", "Has tocado en México y en Países Bajos."],
+      dato: ["Llevas más de 25 años tocando y empezaste a los 15 en el transporte público de la Ciudad de México.", "Has cantado en México, España, Países Bajos, Italia, Francia, Marruecos, Malasia, Indonesia, Sri Lanka y Filipinas.", "Maíz d’Elvis se formó en la costa de Oaxaca.", "Tocas salsa con Diablo con Manteca, desde Pollença, Mallorca.", "En octubre de 2026 tocaste en Ámsterdam durante el Amsterdam Dance Event."],
       corregir: "¿Qué cambiamos?", mas: { etiqueta: "¿Desde qué año estás en la costa?" } },
     { id: "formacion", tema: "Quién eres", tipo: "confirma", pregunta: "¿Estudiaste en estas escuelas?",
       dato: ["Conservatorio Nacional de Música", "Fermatta", "Escuela Autónoma de Música", "Escuela Superior de Música"], corregir: "¿Cuál falta o cuál sobra?" },
@@ -62,6 +62,13 @@
       dato: ["Paga la mitad para apartar la fecha.", "Si cancela con más de 30 días, cambia la fecha o se le devuelve.", "Si cancela entre 30 y 8 días antes, te quedas el anticipo.", "Si cancela con 7 días o menos, te paga completo.",
         "En los cinco días hábiles después de pagar puede cancelar y se le devuelve todo, salvo que el evento sea muy pronto.", "Si cancelas tú, le devuelves lo que pagó y le pagas lo mismo que él te pagaría: al menos el 20 % del precio."],
       corregir: "¿Cómo lo prefieres?" },
+    { id: "empresas", tema: "Cuando te contratan", tipo: "grupo", pregunta: "Si te contrata una marca o un festival, ¿qué cambia?",
+      campos: [
+        { id: "precio", etiqueta: "¿Les cobras lo mismo que a una fiesta?" },
+        { id: "corto", etiqueta: "¿Harías una presentación corta? ¿De cuántos minutos?" },
+        { id: "imagen", etiqueta: "¿Pueden grabarte o usar tu imagen en su publicidad? ¿Con qué condiciones?", largo: true },
+        { id: "marcas", etiqueta: "¿Con qué marcas no trabajarías?" },
+      ] },
     { id: "factura", tema: "Cuando te contratan", tipo: "una", pregunta: "Si te piden factura, ¿la das?", opciones: ["Sí", "No", "Todavía no, pero me interesa"] },
     { id: "no_acepta", tema: "Cuando te contratan", tipo: "texto", pregunta: "¿Qué tocadas no aceptas?", ayuda: "Tipos de evento, horarios, distancias, lo que sea." },
 

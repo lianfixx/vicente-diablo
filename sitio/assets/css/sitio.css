@@ -515,3 +515,4 @@ html { scroll-padding-bottom: 6rem; }
 .prensa [data-copiar] { margin-top: 1rem; }
 .prensa .acciones .boton-dar { width: auto; min-height: 3.25rem; margin: 0; font-size: 1.2rem; }
 @media (min-width: 60rem) { .prensa-alto { grid-template-columns: 1.1fr 1fr; align-items: center; } .prensa-dos { grid-template-columns: 1fr 1fr; } }
+.cotizar .nota { margin-top: 0; }
