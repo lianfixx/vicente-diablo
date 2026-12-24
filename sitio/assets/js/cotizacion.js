@@ -135,7 +135,7 @@
   function dinero(centavos, moneda) {
     const n = new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
     if (moneda === "usd") return `US$${n}`;
-    if (moneda === "eur") return idioma === "fr" ? `${n} €` : `€${n}`;
+    if (moneda === "eur") return idioma === "fr" ? `${n} €` : `€${idioma === "nl" ? "\u00a0" : ""}${n}`;
     return `$${n}\u00a0MXN`;
   }
   const esFecha = (f) => /^\d{4}-\d\d-\d\d$/.test(f || "");
