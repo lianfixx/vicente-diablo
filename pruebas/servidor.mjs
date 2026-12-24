@@ -1052,7 +1052,8 @@ await grupo("reserva: datos, trampa, precio, fechas y cobros cerrados", async ()
   await panel("POST", "concierto", { fecha: dia(2), lugar: "Bar", ciudad: "Zipolite" });
   await pagado(env, pagar(paginaDe(await reservar(env, { fecha: dia(3) })).id));
   const antes = [filasDe(env).length, S.sesiones.size];
-  es("bloqueada, con concierto o apartada", [await campos({ fecha: dia(1) }), await campos({ fecha: dia(2) }), await campos({ fecha: dia(3) })], Array(3).fill({ error: "fecha_ocupada" }));
+  es("bloqueada, con concierto o apartada por otra persona", [await campos({ fecha: dia(1) }), await campos({ fecha: dia(2) }), await campos({ fecha: dia(3), clave: "la-clave-de-otra-persona" })], Array(3).fill({ error: "fecha_ocupada" }));
+  es("apartada con su propio pago", await campos({ fecha: dia(3) }), { error: "pagada" });
   es("ocupada: ni fila ni página de pago", [filasDe(env).length, S.sesiones.size], antes);
   es("la portada las marca", (await pedir(env, "GET", "/api/estado")).d.ocupadas, [dia(1), dia(2), dia(3)]);
   const delPanel = await panel("POST", "cotizacion", { ...COTIZACION, fecha: dia(2) });
@@ -1108,7 +1109,7 @@ await grupo("reserva: la clave repetida es un solo intento", async () => {
   // Pagó, el aviso no ha llegado, y vuelve a pulsar con otro día: se aparta el que pagó.
   pagar(paginaDe(corregida).id);
   es("ya pagada: se dice y no cambia", [(await reservar(env, { fecha: sumarDias(FECHA, 2) })).d, estadoDe(env, id).estado, estadoDe(env, id).fecha, estadoDe(env, id).total, filasDe(env).length], [{ error: "pagada" }, "apartada", otroDia, 34000, 1]);
-  es("el mismo día ya es suyo: ocupado", (await reservar(env, { fecha: otroDia })).d, { error: "fecha_ocupada" });
+  es("el mismo día ya es suyo: se le dice que ya pagó", (await reservar(env, { fecha: otroDia })).d, { error: "pagada" });
   const tercera = await reservar(env, { fecha: sumarDias(FECHA, 2) });
   es("ya no está pendiente: con la misma clave nace otra", [tercera.estado, tercera.d.id !== id, estadoDe(env, id).estado, filasDe(env).length], [200, true, "apartada", 2]);
   await panel("POST", "cancelar", { id: tercera.d.id });

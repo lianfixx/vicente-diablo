@@ -6,12 +6,12 @@
 (() => {
   "use strict";
   const WHATSAPP = "https://wa.me/529541257547";
-  const LOCAL = { es: "es-MX", en: "en-GB", nl: "nl-NL", fr: "fr-FR" };
+  const LOCAL = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" };
 
   const TEXTOS = {
     es: {
-      saltar: "Saltar al contenido", foto: "Vicente Diablo ríe mientras toca la guitarra", pestana: "Cotización para {nombre} · Vicente Diablo",
-      titulo: "Cotización para {nombre}", falta: "La fecha todavía no está apartada. Revisa los datos y paga aquí abajo para apartarla.", fecha: "Fecha", lugar: "Lugar", hora: "Hora", incluye: "Incluye",
+      saltar: "Saltar al contenido", foto: "Vicente Diablo ríe mientras toca la guitarra",
+      titulo: "Cotización para {nombre}", pacto: "{nombre}, este es el trato", falta: "La fecha todavía no está apartada. Revisa los datos y paga aquí abajo para apartarla.", fecha: "Fecha", lugar: "Lugar", hora: "Hora", incluye: "Incluye",
       total: "Total", hoy: "Pagas hoy", hoyParte: "Pagas hoy, {parte} %", saldo: "Saldo", saldoFecha: "Saldo, a más tardar el {fecha}",
       pagado: "Anticipo pagado", correo: "Tu correo", correoAyuda: "Aquí te llegan el recibo y la factura del saldo.", correoAyudaTotal: "Aquí te llega el recibo.",
       datos: "Tus datos los cuida Vicente García Torres, en Puerto Escondido, Oaxaca, y se usan para tu contratación y tu pago. Para limitar su uso, escribe por {whatsapp}.",
@@ -30,38 +30,38 @@
       pasadaT: "Esta fecha ya pasó", pasadaP: "Escríbenos si quieres otra.",
       noT: "No encontramos esta cotización", noP: "Revisa que el enlace esté completo. Si sigue sin abrir, escríbenos y te lo mandamos de nuevo.",
       errorT: "No se pudo abrir la cotización", errorP: "Puede ser la conexión. La cotización sigue en su lugar.", reintentar: "Intentar de nuevo",
-      whatsapp: "Escribir por WhatsApp", mensaje: "Hola, escribo por la cotización de Vicente Diablo para el {fecha}, a nombre de {nombre}.", mensajeCorto: "Hola, no puedo abrir mi cotización de Vicente Diablo.",
+      whatsapp: "Escribir por WhatsApp", mensaje: "Hola, Vicente. Te escribo por la contratación para el {fecha}, a nombre de {nombre}.", mensajeCorto: "Hola, Vicente. No puedo abrir mi cotización.",
       eCorreo: "Escribe un correo válido, como nombre@correo.com.", eAcepto: "Marca la casilla para poder pagar.",
       ePago: "No se pudo abrir el pago. No se te cobró nada. Intenta de nuevo o escríbenos por WhatsApp.", eRitmo: "Hubo varios intentos seguidos. Espera unos minutos y vuelve a intentar.", eDatos: "Revisa tu correo y vuelve a intentar.",
     },
     en: {
-      saltar: "Skip to content", foto: "Vicente Diablo laughing as he plays guitar", pestana: "Quote for {nombre} · Vicente Diablo",
-      titulo: "Quote for {nombre}", falta: "The date isn’t held yet. Check the details and pay below to hold it.", fecha: "Date", lugar: "Place", hora: "Time", incluye: "Includes",
+      saltar: "Skip to content", foto: "Vicente Diablo laughing as he plays guitar",
+      titulo: "Quote for {nombre}", pacto: "{nombre}, here’s the deal", falta: "The date isn’t held yet. Check the details and pay below to hold it.", fecha: "Date", lugar: "Place", hora: "Time", incluye: "Includes",
       total: "Total", hoy: "You pay today", hoyParte: "You pay today, {parte}%", saldo: "Balance", saldoFecha: "Balance, due by {fecha}",
       pagado: "Deposit paid", correo: "Your email", correoAyuda: "Your receipt and the invoice for the balance go here.", correoAyudaTotal: "Your receipt goes here.",
-      datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, looks after your details. They are used for your booking and your payment. To limit how they are used, write on {whatsapp}.",
+      datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, looks after your details. They are used for your booking and your payment. To limit how they are used, message him on {whatsapp}.",
       acepto: "I accept the {terminos} and have read the {privacidad} (both in Spanish).", terminos: "booking terms", privacidad: "privacy notice",
       pagar: "Pay the {monto} deposit", pagarTotal: "Pay {monto}", abriendo: "Opening the payment page…",
       cobra: "Sistemas Digitales collects the payment on Vicente’s behalf. You pay on Stripe.",
       apartadaT: "The date is yours", apartadaP: "We received your {monto} deposit.", pagarSaldo: "Pay the {monto} balance",
       saldoPorCorreo: "The invoice for the balance will reach you by email.", saldoVence: "The balance is due by {fecha}.",
       liquidadaT: "Everything is paid", liquidadaP: "Vicente plays for you on {fecha}.", liquidadaPaso: "Thank you for having his music at your event.",
-      canceladaT: "This quote was cancelled", canceladaP: "If you would still like Vicente to play at your event, write to us and we will make a new one.",
-      ocupadaT: "That date is no longer free", ocupadaP: "You have not been charged. Write to us and we will look for another one.",
-      confirmandoT: "We have received your payment", confirmandoP: "We are confirming the date. Open this link again in a few minutes.",
-      conflictoT: "We received your payment, but the date could not be held", conflictoP: "Write to us to choose another date or to get your money back.",
-      cerradoT: "Online payment is closed for now", cerradoP: "Write to us on WhatsApp and we will tell you how to hold the date.",
-      caducadaT: "This booking can no longer be paid here", caducadaP: "The price changed or the date is too close. You have not been charged. Write to us and we will tell you how to hold it.",
-      pasadaT: "This date has passed", pasadaP: "Write to us if you would like another one.",
-      noT: "We could not find this quote", noP: "Check that the link is complete. If it still does not open, write to us and we will send it again.",
-      errorT: "The quote could not be opened", errorP: "It may be your connection. Nothing has been lost.", reintentar: "Try again",
-      whatsapp: "Write on WhatsApp", mensaje: "Hello, I am writing about the Vicente Diablo quote for {fecha}, under the name {nombre}.", mensajeCorto: "Hello, I cannot open my Vicente Diablo quote.",
+      canceladaT: "This quote was cancelled", canceladaP: "If you’d still like Vicente to play at your event, message us and we’ll make a new one.",
+      ocupadaT: "That date is no longer free", ocupadaP: "You haven’t been charged. Message us and we’ll look for another one.",
+      confirmandoT: "We’ve received your payment", confirmandoP: "We’re confirming the date. Open this link again in a few minutes.",
+      conflictoT: "We received your payment, but the date couldn’t be held", conflictoP: "Message us to choose another date or to get your money back.",
+      cerradoT: "Online payment is closed for now", cerradoP: "Message us on WhatsApp and we’ll tell you how to hold the date.",
+      caducadaT: "This booking can no longer be paid here", caducadaP: "The price changed or the date is too close. You haven’t been charged. Message us and we’ll tell you how to hold it.",
+      pasadaT: "This date has passed", pasadaP: "Message us if you’d like another one.",
+      noT: "We couldn’t find this quote", noP: "Check that the link is complete. If it still doesn’t open, message us and we’ll send it again.",
+      errorT: "The quote couldn’t be opened", errorP: "It may be your connection. Nothing has been lost.", reintentar: "Try again",
+      whatsapp: "Message on WhatsApp", mensaje: "Hi Vicente. I’m writing about the booking for {fecha}, under the name {nombre}.", mensajeCorto: "Hi Vicente. I can’t open my quote.",
       eCorreo: "Enter a valid email, such as name@email.com.", eAcepto: "Tick the box to continue to payment.",
-      ePago: "The payment page could not be opened. You have not been charged. Try again or write to us on WhatsApp.", eRitmo: "There were several attempts in a row. Wait a few minutes and try again.", eDatos: "Check your email and try again.",
+      ePago: "The payment page couldn’t be opened. You haven’t been charged. Try again or message us on WhatsApp.", eRitmo: "There were several attempts in a row. Wait a few minutes and try again.", eDatos: "Check your email and try again.",
     },
     nl: {
-      saltar: "Naar de inhoud", foto: "Vicente Diablo lacht terwijl hij gitaar speelt", pestana: "Offerte voor {nombre} · Vicente Diablo",
-      titulo: "Offerte voor {nombre}", falta: "De datum ligt nog niet vast. Controleer de gegevens en betaal hieronder om hem vast te leggen.", fecha: "Datum", lugar: "Plaats", hora: "Tijd", incluye: "Inclusief",
+      saltar: "Naar de inhoud", foto: "Vicente Diablo lacht terwijl hij gitaar speelt",
+      titulo: "Offerte voor {nombre}", pacto: "{nombre}, dit is de afspraak", falta: "De datum ligt nog niet vast. Controleer de gegevens en betaal hieronder om hem vast te leggen.", fecha: "Datum", lugar: "Plaats", hora: "Tijd", incluye: "Inclusief",
       total: "Totaal", hoy: "Je betaalt nu", hoyParte: "Je betaalt nu {parte}%", saldo: "Restbedrag", saldoFecha: "Restbedrag, uiterlijk {fecha}",
       pagado: "Aanbetaling voldaan", correo: "Je e-mailadres", correoAyuda: "Hier ontvang je het betaalbewijs en de factuur voor het restbedrag.", correoAyudaTotal: "Hier ontvang je het betaalbewijs.",
       datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, beheert je gegevens. Ze worden gebruikt voor je boeking en je betaling. Wil je het gebruik beperken? Schrijf via {whatsapp}.",
@@ -80,17 +80,17 @@
       pasadaT: "Deze datum is voorbij", pasadaP: "Schrijf ons als je een andere wilt.",
       noT: "We kunnen deze offerte niet vinden", noP: "Controleer of de link compleet is. Werkt het nog niet, schrijf ons dan en we sturen hem opnieuw.",
       errorT: "De offerte kon niet worden geopend", errorP: "Misschien ligt het aan je verbinding. Er is niets verloren gegaan.", reintentar: "Opnieuw proberen",
-      whatsapp: "Schrijf via WhatsApp", mensaje: "Hallo, ik schrijf over de offerte van Vicente Diablo voor {fecha}, op naam van {nombre}.", mensajeCorto: "Hallo, ik kan mijn offerte van Vicente Diablo niet openen.",
+      whatsapp: "Schrijf via WhatsApp", mensaje: "Hoi Vicente. Ik schrijf over de boeking voor {fecha}, op naam van {nombre}.", mensajeCorto: "Hoi Vicente. Ik kan mijn offerte niet openen.",
       eCorreo: "Vul een geldig e-mailadres in, zoals naam@email.com.", eAcepto: "Vink het vakje aan om te kunnen betalen.",
       ePago: "De betaalpagina kon niet worden geopend. Er is niets afgeschreven. Probeer het opnieuw of schrijf ons via WhatsApp.", eRitmo: "Er waren meerdere pogingen achter elkaar. Wacht een paar minuten en probeer het opnieuw.", eDatos: "Controleer je e-mailadres en probeer het opnieuw.",
     },
     fr: {
-      saltar: "Aller au contenu", foto: "Vicente Diablo rit en jouant de la guitare", pestana: "Devis pour {nombre} · Vicente Diablo",
-      titulo: "Devis pour {nombre}", falta: "La date n’est pas encore réservée. Vérifie les informations et paie ci-dessous pour la réserver.", fecha: "Date", lugar: "Lieu", hora: "Heure", incluye: "Compris",
+      saltar: "Aller au contenu", foto: "Vicente Diablo rit en jouant de la guitare",
+      titulo: "Devis pour {nombre}", pacto: "{nombre}, voici le pacte", falta: "La date n’est pas encore réservée. Vérifie les informations et paie ci-dessous pour la réserver.", fecha: "Date", lugar: "Lieu", hora: "Heure", incluye: "Compris",
       total: "Total", hoy: "Tu paies aujourd’hui", hoyParte: "Tu paies aujourd’hui, {parte} %", saldo: "Solde", saldoFecha: "Solde, au plus tard le {fecha}",
       pagado: "Acompte payé", correo: "Ton e-mail", correoAyuda: "Tu y recevras le reçu et la facture du solde.", correoAyudaTotal: "Tu y recevras le reçu.",
       datos: "Tes données sont confiées à Vicente García Torres, à Puerto Escondido, Oaxaca, et servent à ta réservation et à ton paiement. Pour en limiter l’usage, écris sur {whatsapp}.",
-      acepto: "J’accepte les {terminos} et j’ai lu l’{privacidad} (en espagnol).", terminos: "conditions de réservation", privacidad: "avis de confidentialité",
+      acepto: "J’accepte les {terminos} et j’ai lu la {privacidad} (en espagnol).", terminos: "conditions de réservation", privacidad: "politique de confidentialité",
       pagar: "Payer l’acompte de {monto}", pagarTotal: "Payer {monto}", abriendo: "Ouverture de la page de paiement…",
       cobra: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Tu paies sur Stripe.",
       apartadaT: "La date est réservée", apartadaP: "Nous avons reçu ton acompte de {monto}.", pagarSaldo: "Payer le solde de {monto}",
@@ -105,7 +105,7 @@
       pasadaT: "Cette date est passée", pasadaP: "Écris-nous si tu en veux une autre.",
       noT: "Nous ne trouvons pas ce devis", noP: "Vérifie que le lien est complet. S’il ne s’ouvre toujours pas, écris-nous et nous te le renverrons.",
       errorT: "Le devis n’a pas pu s’ouvrir", errorP: "C’est peut-être la connexion. Rien n’est perdu.", reintentar: "Réessayer",
-      whatsapp: "Écrire sur WhatsApp", mensaje: "Bonjour, j’écris au sujet du devis de Vicente Diablo pour le {fecha}, au nom de {nombre}.", mensajeCorto: "Bonjour, je n’arrive pas à ouvrir mon devis de Vicente Diablo.",
+      whatsapp: "Écrire sur WhatsApp", mensaje: "Salut Vicente. Je t’écris au sujet de la réservation pour le {fecha}, au nom de {nombre}.", mensajeCorto: "Salut Vicente. Je n’arrive pas à ouvrir mon devis.",
       eCorreo: "Écris un e-mail valide, comme nom@email.com.", eAcepto: "Coche la case pour pouvoir payer.",
       ePago: "La page de paiement n’a pas pu s’ouvrir. Rien ne t’a été débité. Réessaie ou écris-nous sur WhatsApp.", eRitmo: "Il y a eu plusieurs essais de suite. Attends quelques minutes et réessaie.", eDatos: "Vérifie ton e-mail et réessaie.",
     },
@@ -119,7 +119,10 @@
   let intento = null; // al volver a mostrar el formulario: { correo, falla }
   let yaPago = false; // el servidor dijo que el anticipo ya está pagado, aunque la fecha siga sin confirmarse
 
-  const t = (clave, valores = {}) => TEXTOS[idioma][clave].replace(/\{(\w+)\}/g, (_, k) => valores[k] ?? "");
+  const t = (clave, valores = {}) => {
+    const s = TEXTOS[idioma][clave].replace(/\{(\w+)\}/g, (_, k) => valores[k] ?? "");
+    return idioma === "fr" ? s.replace(/ (?=[?!:;»%])/g, "\u00a0") : s;
+  };
 
   function h(tag, atributos = {}, ...hijos) {
     const n = document.createElement(tag);
@@ -134,9 +137,11 @@
 
   function dinero(centavos, moneda) {
     const n = new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
-    if (moneda === "usd") return `US$${n}`;
-    if (moneda === "eur") return idioma === "fr" ? `${n} €` : `€${idioma === "nl" ? "\u00a0" : ""}${n}`;
-    return `$${n}\u00a0MXN`;
+    // El mismo símbolo y en el mismo lugar que en la portada.
+    const s = moneda === "eur" ? "€" : moneda === "usd" ? (idioma === "fr" ? "$US" : "US$") : idioma === "es" ? "$" : idioma === "fr" ? "$MX" : "MX$";
+    if (idioma === "fr") return `${n}\u00a0${s}`;
+    if (idioma === "nl") return `${s}\u00a0${n}`;
+    return `${s}${n}${moneda === "mxn" && idioma === "es" ? "\u00a0MXN" : ""}`;
   }
   const esFecha = (f) => /^\d{4}-\d\d-\d\d$/.test(f || "");
   const fechaLarga = (f, semana) => (esFecha(f) ? new Intl.DateTimeFormat(LOCAL[idioma], { ...(semana && { weekday: "long" }), day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${f}T12:00:00Z`)) : f || "");
@@ -237,8 +242,10 @@
     const estado = forzado || (c.estado === "pendiente" ? (yaPago ? "confirmando" : pasada ? "pasada" : c.ocupada ? "ocupada" : c.abierto ? "pagar" : c.caducada ? "caducada" : "cerrado") : c.estado);
     const factura = /^\/api\/saldo\?/.test(c.factura_url || "") ? c.factura_url : ""; // lleva a la factura vigente en Stripe
     const cobra = h("p", { class: "nota pie" }, t("cobra"));
-    const partes = [h("h1", {}, t("titulo", { nombre: c.nombre }))];
-    document.title = t("pestana", { nombre: c.nombre });
+    // Quien ya eligió o pagó ve un trato; «cotización» solo mientras no se puede pagar.
+    const titulo = t(/^(pagar|apartada|liquidada)$/.test(estado) ? "pacto" : "titulo", { nombre: c.nombre });
+    const partes = [h("h1", {}, titulo)];
+    document.title = `${titulo} · Vicente Diablo`;
 
     // Quien reservó en el sitio y volvió de Stripe sin pagar llega aquí: lo primero que lee es que le falta el pago.
     if (estado === "pagar") partes.push(h("p", { class: "bajada" }, t("falta")), detalle(), cuenta(), formulario(), cobra);

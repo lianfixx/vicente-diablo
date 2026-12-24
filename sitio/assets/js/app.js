@@ -21,13 +21,19 @@
   /* ---------- Idioma y moneda ---------- */
   const pedido = [consulta.get("idioma"), leer("vd-idioma")].find((l) => LOCAL[l]);
   let idioma = pedido || (navigator.languages || [navigator.language || "es"]).map((l) => l.slice(0, 2)).find((l) => LOCAL[l]) || "en";
+  // Un enlace en otro idioma trae su moneda: la elegida a mano era para el idioma anterior.
+  if (LOCAL[consulta.get("idioma")] && idioma !== leer("vd-idioma")) guardar("vd-moneda", "");
   let moneda = [consulta.get("moneda"), leer("vd-moneda")].find((m) => ["mxn", "usd", "eur"].includes(m)) || MONEDA[idioma];
+
+  /** Lo que traía la dirección ya se leyó: si se queda, al recargar o volver con «Atrás» pisa lo que la persona eligió después. */
+  const limpiarDireccion = () => { if (document.getElementById("propina") && location.search) history.replaceState(history.state, "", location.pathname + location.hash); };
+  limpiarDireccion();
 
   /** Texto en el idioma actual; "" si la clave no existe. */
   function t(clave, valores) {
     let s = T[idioma][clave] ?? T.es[clave] ?? "";
     for (const k in valores) s = s.replaceAll(`{${k}}`, valores[k]);
-    return s;
+    return idioma === "fr" ? s.replace(/ (?=[?!:;»%])/g, "\u00a0") : s;
   }
   const numero = (centavos) => new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
   /** Símbolo como se escribe en cada idioma. El corto va junto al selector de moneda, que ya dice cuál es. */
@@ -38,12 +44,16 @@
   }
   function dinero(centavos, m, corto) {
     const n = numero(centavos), s = simbolo(m, corto);
-    if (idioma === "fr") return `${n} ${s}`;
-    if (idioma === "nl") return `${s} ${n}`;
+    if (idioma === "fr") return `${n}\u00a0${s}`;
+    if (idioma === "nl") return `${s}\u00a0${n}`;
     return `${s}${n}${m === "mxn" && idioma === "es" && !corto ? " MXN" : ""}`;
   }
   const wa = (mensaje) => `https://wa.me/${D.whatsapp}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
-  const enPalabras = (fecha, opciones) => new Intl.DateTimeFormat(LOCAL[idioma], { timeZone: "UTC", ...opciones }).format(new Date(`${fecha}T12:00:00Z`));
+  /** Fecha en palabras. En francés el día primero se escribe «1er». */
+  const enPalabras = (fecha, opciones) => {
+    const s = new Intl.DateTimeFormat(LOCAL[idioma], { timeZone: "UTC", ...opciones }).format(new Date(`${fecha}T12:00:00Z`));
+    return idioma === "fr" ? s.replace(/\b1 (?=\p{L})/u, "1er ") : s;
+  };
 
   const caja = $(".idiomas"), gota = document.createElement("i");
   gota.className = "gota"; caja?.append(gota);
@@ -91,17 +101,19 @@
   const estado = {
     abierto: null, // sin respuesta todavía: se intenta el pago; solo «false» manda a WhatsApp
     propina: { mxn: { sugeridos: [10000, 20000, 50000, 100000], minimo: 6000, maximo: 1000000 }, usd: SUGERIDOS, eur: SUGERIDOS },
-    conciertos: [], ocupadas: [], correo: "", reserva: null,
+    conciertos: [], ocupadas: [], correo: "", reserva: null, leido: false,
   };
   /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
   const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
-  async function consultar() {
+  async function consultar(intento = 0) {
     try {
       const r = await fetch("/api/estado", { signal: limite(6000) });
-      if (r.ok) { const d = await r.json(); Object.assign(estado, d, { propina: { ...estado.propina, ...d.propina } }); }
+      if (r.ok) { const d = await r.json(); Object.assign(estado, d, { propina: { ...estado.propina, ...d.propina }, leido: true }); }
     } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
     const correo = $("#pie-correo");
     if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
+    // Sin precios no hay reserva en línea: un tropiezo de la red se vuelve a intentar.
+    if (!estado.leido) { if (intento < 2) setTimeout(() => consultar(intento + 1), 3000); else estado.leido = true; }
     pintar();
   }
   const enviar = async (ruta, datos) => {
@@ -122,6 +134,9 @@
     telon.append(Object.assign(document.createElement("span"), { textContent: t("donar.abriendo") }));
     document.body.append(telon);
     void telon.offsetWidth;
+    // Si la persona detiene la carga o la red se cae, la página no se queda tapada.
+    const este = telon;
+    setTimeout(() => { if (telon === este) dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })); }, 25000);
     telon.style.setProperty("--r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40}px`);
   }
   function descubrir() {
@@ -160,7 +175,7 @@
       cajaMonto.classList.toggle("con-cuernos", /0$/.test(campo.value.trim()));
       cajaMonto.classList.toggle("al-final", idioma === "fr");
       signo.textContent = simbolo(moneda, true);
-      puas.forEach((p, i) => { p.dataset.importe = sugeridos[i]; p.textContent = dinero(sugeridos[i], moneda, true); p.setAttribute("aria-pressed", String(sugeridos[i] === c)); });
+      puas.forEach((p, i) => { p.dataset.importe = sugeridos[i]; p.textContent = dinero(sugeridos[i], moneda, true).replace(/MX|US/, ""); p.setAttribute("aria-pressed", String(sugeridos[i] === c)); });
       const monto = c ? dinero(c, moneda, true) : "", cerrado = estado.abierto === false;
       dar.textContent = enviando ? t("donar.abriendo") : c ? t(cerrado ? "donar.whatsapp" : "donar.boton", { monto }) : t("donar.boton.vacio");
       dockDar.textContent = c ? t("donar.boton.corto", { monto }) : t("nav.donar");
@@ -184,7 +199,7 @@
         a.href = porWhatsApp(); a.target = "_blank"; a.rel = "noopener"; a.textContent = t("pie.escribir");
         falla.append(" ", a);
       }
-      falla.hidden = !clave;
+      falla.hidden = !clave; falla.dataset.clave = clave;
       campo.setAttribute("aria-invalid", String(clave === "donar.limite"));
     }
 
@@ -193,10 +208,16 @@
       sentir(0.7 + i * 0.25);
       if (e.detail) puntear(i); // con el teclado, en silencio
     }));
-    campo.addEventListener("focus", () => { cajaMonto.classList.remove("nuevo"); campo.select(); });
+    campo.addEventListener("focus", () => {
+      cajaMonto.classList.remove("nuevo");
+      // Sin separador de miles mientras se corrige: «1,000» con un cero más o menos dejaba de ser un número.
+      const c = importe(); if (c) { campo.value = String(c / 100); pintarMonto(); }
+      campo.select();
+    });
     campo.addEventListener("input", () => { avisar(""); sentir(0.6); });
     campo.addEventListener("blur", () => {
-      if (!campo.value.trim()) { poner(reglas().sugeridos[1]); sentir(0.4); } else if (!valido(importe())) avisar("donar.limite");
+      if (!campo.value.trim()) return; // vacío se queda vacío: rellenarlo aquí cobraba $200 a quien tocaba «Escribe cuánto»
+      if (!valido(importe())) avisar("donar.limite");
       else { poner(importe()); pintarMonto(); }
     });
     cajaMonto.addEventListener("click", (e) => { if (!e.target.closest("select, label")) campo.focus(); });
@@ -217,6 +238,7 @@
       enviando = true; pintarMonto(); cubrir(boton);
       try {
         const { url } = await enviar("/api/propina", { importe: c, moneda, idioma });
+        history.replaceState(null, "", `/?importe=${c}&moneda=${moneda}`); // para que «Atrás» conserve lo elegido aunque la página se vuelva a cargar
         location.assign(url);
       } catch (error) {
         enviando = false; descubrir();
@@ -228,7 +250,7 @@
       }
     });
     // Volver con «Atrás» desde Stripe devuelve la página tal como se quedó: se reactiva el botón.
-    addEventListener("pageshow", (e) => { if (e.persisted) { enviando = false; descubrir(); pintarMonto(); } });
+    addEventListener("pageshow", (e) => { if (e.persisted) { limpiarDireccion(); enviando = false; descubrir(); pintarMonto(); } });
 
     // Al volver de Stripe sin pagar, se conserva lo elegido.
     const previo = Number(consulta.get("importe"));
@@ -240,6 +262,7 @@
       // Si el panel cambió las sugerencias y nadie ha tocado nada, manda la segunda.
       if (!tocado && document.activeElement !== campo) poner(reglas().sugeridos[1]);
       pintarMonto();
+      if (!falla.hidden) avisar(falla.dataset.clave);
     });
 
     // La barra aparece cuando el botón principal queda atrás y se quita en Contratar y en el pie.
@@ -253,7 +276,6 @@
       new IntersectionObserver(ver("boton")).observe(dar);
       new IntersectionObserver(ver("contratar"), { rootMargin: "0px 0px -35%" }).observe($("#contratar"));
       new IntersectionObserver(ver("pie")).observe($(".pie"));
-      new IntersectionObserver(([x]) => document.body.classList.toggle("abajo", !x.isIntersecting), { rootMargin: "-90px 0px 0px" }).observe($(".arriba"));
       const enlaces = $$(".menu a"), seccion = new IntersectionObserver((es) => es.forEach((x) => {
         const a = enlaces.find((l) => l.hash === `#${x.target.id}`);
         if (x.isIntersecting) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
@@ -361,7 +383,10 @@
         await enviar("/api/mensaje", { sesion, nombre: $("#m-nombre").value.trim(), mensaje });
         g.mandado = true; pintarGracias();
         nota.textContent = t("gracias.mensaje.listo"); nota.hidden = false; nota.focus();
-      } catch { avisar("gracias.mensaje.error"); }
+      } catch (error) {
+        // Se guardó a la primera, aunque la respuesta no llegó: ya está dicho.
+        if (error.codigo === "ya_enviado") { g.mandado = true; pintarGracias(); nota.textContent = t("gracias.mensaje.listo"); nota.hidden = false; nota.focus(); } else avisar("gracias.mensaje.error");
+      }
       boton.disabled = false; boton.setAttribute("aria-busy", "false");
     });
   }
@@ -378,6 +403,19 @@
       caja2.animate([{ transform: "translate(0, 0) rotate(0)" }, { transform: `translate(${(Math.random() - .5) * 30}vw, ${innerHeight + 90}px) rotate(${(Math.random() - .5) * 900}deg)` }],
         { duration: 2600 + Math.random() * 2600, delay: Math.random() * 900, easing: "cubic-bezier(.3,.1,.6,1)", fill: "backwards" }).onfinish = () => caja2.remove();
     }
+  }
+
+  /* ---------- Cabecera ---------- */
+  // Al bajar se va el logo y, en celular, el idioma se encoge a su botón; al subir o tocarlo se abre otra vez.
+  if (document.body.matches(".portada, .roja")) {
+    let antes = scrollY;
+    const deslizar = () => {
+      const y = Math.max(0, scrollY), paso = y - antes;
+      document.body.classList.toggle("abajo", y > 24);
+      if (Math.abs(paso) > 8 || y < 120) { document.body.classList.toggle("bajando", paso > 0 && y >= 120); antes = y; }
+    };
+    addEventListener("scroll", deslizar, { passive: true }); deslizar();
+    caja?.addEventListener("click", () => { document.body.classList.remove("bajando"); antes = scrollY; });
   }
 
   // Refracción del vidrio: solo Chromium dibuja un filtro SVG detrás de un elemento; los demás ven el desenfoque.

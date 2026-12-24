@@ -795,7 +795,7 @@
       mandar($("button[type=submit]", f), { formatos, precios, cambio }, yaGuardado);
     });
     return [h("p", { id: "precios-como" }, comoVanPrecios()),
-      h("p", { class: "nota" }, `Cada precio es el total que paga el cliente. Deja vacío lo que no ofreces.${ejemplo ? " Lo que dice «Ej.» es solo un ejemplo: no se guarda." : ""}`), f];
+      h("p", { class: "nota" }, `Cada precio es el total que paga el cliente, con impuestos, traslado, hospedaje y comidas: así lo promete el sitio. En el cuestionario Vicente da su precio sin el viaje; súmaselo aquí. Deja vacío lo que no ofreces.${ejemplo ? " Lo que dice «Ej.» es solo un ejemplo: no se guarda." : ""}`), f];
   };
 
   armar.correo = () => h("form", { novalidate: true, class: "formulario", onsubmit(e) {

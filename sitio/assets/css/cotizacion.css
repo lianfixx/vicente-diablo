@@ -21,7 +21,7 @@ main > .bajada { margin-top: .75rem; }
 /* Total, hoy y saldo */
 .cuenta { margin: 1rem 0 0; padding: .7rem 1.2rem; border-radius: 1.2rem; background: var(--sal); }
 .cuenta > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding: .5rem 0; }
-.cuenta dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cuenta dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cuenta .hoy { margin-block: .2rem; padding-block: .7rem; border-block: 2px dotted var(--borde); font-weight: 700; }
 .cuenta .hoy:last-child { border-bottom: 0; }
 .cuenta .hoy dd { font-family: var(--titular); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--rojo); }

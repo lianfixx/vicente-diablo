@@ -152,7 +152,7 @@ LEGAL = {
                 "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar. Si tu tarjeta es de un banco mexicano, elige pesos.",
             ]),
             ("Cinco días para arrepentirte", [
-                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son los eventos que ocurren dentro de los diez días hábiles siguientes a la contratación.",
+                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son las cotizaciones para eventos que ocurren dentro de los diez días hábiles siguientes a la contratación. Lo que reservas en la portada siempre tiene estos cinco días.",
             ]),
             ("Si cambias de fecha o cancelas", [
                 "Mover la fecha no cuesta si avisas con más de 30 días naturales de anticipación y Vicente está disponible. Si pasados los cinco días decides cancelar, cuenta cuánto falta para el evento:",

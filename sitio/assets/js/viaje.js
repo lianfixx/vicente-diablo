@@ -28,6 +28,7 @@
   }
   function mover() {
     pendiente = false;
+    if (!tope.length) return; // todavía no se traza: al recargar a media página, el desplazamiento llega antes
     const r = ruta.getBoundingClientRect(), meta = Math.min(total, innerHeight * 0.6 - r.top);
     let i = tope.findIndex((y) => y >= meta); if (i < 0) i = 120;
     const previo = tope[i - 1] ?? tope[0], fraccion = i ? Math.min(1, Math.max(0, (meta - previo) / (tope[i] - previo || 1))) : 0;

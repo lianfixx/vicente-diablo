@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 2026-12-24 · Correcciones de la revisión independiente del sitio nuevo
+- Agente: Claude Code
+- Solicitud: Emi, 23 y 24/12/2026: «que esté lista para funcionar y ejecutarse»; «continúa y publícalo cuando esté listo».
+- Cambios (cuatro revisores aparte: diseño, accesibilidad, textos y funcionamiento):
+  - Dinero: vaciar el monto y pulsar el botón ya no abre un pago de $200; cambiar de idioma no mueve la zona ni el precio de una reserva empezada; quien ya pagó y vuelve lee que su pago se recibió. Volver de Stripe conserva monto, día y lugar.
+  - Cifras: se corrigen bien cantidades con coma de miles; mismo formato de moneda y fecha en portada y contratación.
+  - Red: si `/api/estado` falla se vuelve a pedir; si Stripe no carga, la pantalla se descubre sola; un disco que falló se puede volver a tocar.
+  - Diseño: cabecera compacta desde el primer deslizamiento; en celular el idioma se encoge a su botón al bajar y se abre al subir o tocarlo; la frase del monto ya no toca la ola; Vicente acompaña todo el formulario; fotos de formato, Ámsterdam y Egipto con mejor encuadre; hongos visibles en celular; papel picado con cordón.
+  - Textos: frases naturales en 4 idiomas; condiciones y portada dicen lo mismo sobre los cinco días; nota breve de datos junto al formulario; el panel recuerda que el precio incluye traslado, hospedaje y comidas.
+- Archivos: `sitio/`, `functions/_pago.js`, `functions/_stripe.js`, `functions/_util.js`, `functions/api/reserva.js`, `herramientas/generar.py`, `pruebas/servidor.mjs`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (462 comprobaciones); capturas a 390, 844, 1100, 1180 y 1440 px revisadas.
+- Pendiente: repetir `pruebas/navegador.js` contra la vista previa y publicar.
+
 ## 2026-12-24 · El Diablo en todo el sitio, monto libre y reserva en línea con el 50 %
 - Agente: Claude Code
 - Solicitud: Emi, 23/12/2026: «parece mucho plantilla de IA aún»; que la persona ponga el monto y abajo vayan las sugerencias; jugar más con «El Diablo»; pagar en la moneda del idioma; idioma más visible; más imágenes y mejor puestas; en «Llévalo a tu evento», pagar el 50 % ahí mismo; toque hippie, paradisiaco, chilango y viajero, con hongos; animaciones y vidrio líquido; que funcione en todas las pantallas.

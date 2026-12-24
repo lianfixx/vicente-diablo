@@ -71,7 +71,7 @@
   }
   cuerpo.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || b.getAttribute("aria-disabled")) return;
-    fecha = foco = b.dataset.fecha; decir(""); pintar();
+    fecha = foco = b.dataset.fecha; zonaTocada = true; decir(""); pintar();
     $(`[data-fecha="${fecha}"]`, cuerpo)?.focus({ preventScroll: true });
   });
   cuerpo.addEventListener("keydown", (e) => {
@@ -94,7 +94,7 @@
       $(`[data-detalle=${f}]`).textContent = d ? t(d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas, musicos: d.musicos }) : "";
       $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : r && region !== "otro" ? t("formato.no") : "";
     });
-    $("#contratar-bajada").textContent = t(r || estado.abierto === null ? "contratar.bajada" : "contratar.bajada.wa");
+    $("#contratar-bajada").textContent = t(r || !estado.leido ? "contratar.bajada" : "contratar.bajada.wa");
     cuentas.hidden = !linea;
     aviso.textContent = linea ? "" : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
     aviso.hidden = !aviso.textContent;
@@ -121,8 +121,9 @@
     correo: () => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(campo("correo").value.trim()), acepto: () => !campo("acepto").checked,
   };
   CAMPOS.forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
+  // Con algo ya elegido o escrito, cambiar de idioma no mueve la zona ni, con ella, el precio.
+  forma.addEventListener("input", () => { zonaTocada = true; });
   forma.addEventListener("change", (e) => {
-    if (e.target.name === "region") zonaTocada = true;
     if (["region", "formato"].includes(e.target.name)) { decir(""); pintar(); }
   });
 
@@ -158,7 +159,7 @@
         lugar: campo("lugar").value.trim(), nombre: campo("nombre").value.trim(), correo: campo("correo").value.trim(), telefono: campo("telefono").value.trim(),
         idioma: VD.idioma, acepto: true, sitio: $("#r-sitio").value, clave,
       });
-      location.assign(url);
+      guardar(); location.assign(url);
     } catch (error) {
       enviando = false; VD.descubrir();
       const { codigo, cuerpo: c = {} } = error;
@@ -166,9 +167,11 @@
         // Vicente cambió el precio o lo que incluye mientras la página estaba abierta: se muestra lo nuevo y se vuelve a pedir el pago.
         if (Number.isInteger(c.total)) { estado.reserva.precios[elegido("region")][formato][VD.moneda] = c.total; Object.assign(estado.reserva.formatos[formato], { horas: c.horas, musicos: c.musicos }); }
         decir("contratar.error.precio");
-      } else if (codigo === "ritmo" || codigo === "pagada") { decir(`contratar.error.${codigo}`); if (codigo === "pagada") clave = ""; }
-      else if (codigo === "fecha_ocupada" || codigo === "fecha_fuera") { estado.ocupadas = [...estado.ocupadas, fecha]; fecha = ""; decir("contratar.error.ocupada"); }
+      } else if (codigo === "ritmo" || codigo === "pagada") decir(`contratar.error.${codigo}`);
+      else if (codigo === "fecha_fuera") estado.reserva.hoy = sumar(fecha, 1 - estado.reserva.minimoDias); // la página quedó abierta de un día para otro: ese día ya va por WhatsApp
+      else if (codigo === "fecha_ocupada") { estado.ocupadas = [...estado.ocupadas, fecha]; fecha = ""; decir("contratar.error.ocupada"); }
       else if (codigo === "cerrado") { estado.reserva = null; pintar(); location.assign(porWhatsApp()); return; }
+      else if (codigo === "datos" && c.campos?.includes("formato")) { estado.reserva.precios[elegido("region")][formato] = null; decir("contratar.error.precio"); } // Vicente dejó de ofrecerlo
       else if (codigo === "datos" && c.campos?.some((n) => CAMPOS.includes(n))) { c.campos.filter((n) => CAMPOS.includes(n)).forEach((n) => marcar(n, true)); }
       else decir("contratar.error");
       pintar();
@@ -176,6 +179,19 @@
     }
   });
   addEventListener("pageshow", (e) => { if (e.persisted) { enviando = false; pintar(); } });
+
+  /* Al volver de Stripe el navegador puede cargar la página de nuevo: se conserva lo elegido y la clave, para no abrir otra reserva. */
+  const LLAVE = "vd-reserva";
+  function guardar() {
+    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, region: elegido("region"), formato: elegido("formato"), lugar: campo("lugar").value })); } catch { /* sin almacenamiento */ }
+  }
+  try {
+    const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
+    if (g && /^\d{4}-\d\d-\d\d$/.test(g.fecha)) {
+      ({ clave, fecha } = g); zonaTocada = true; campo("lugar").value = g.lugar;
+      ["region", "formato"].forEach((n) => { const x = $$(`input[name=${n}]`, forma).find((r) => r.value === g[n]); if (x) x.checked = true; });
+    }
+  } catch { /* nada guardado */ }
 
   let idiomaPintado = "";
   pintores.push(() => {

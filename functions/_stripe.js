@@ -89,22 +89,22 @@ export const AVISO = {
   es: {
     cargo: "En tu estado de cuenta aparece Sistemas Digitales, a veces abreviado.",
     fuera: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos: no se le puede cobrar en otra moneda.",
-    otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos: pide tu cotización en esa moneda.",
+    otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos. Reserva de nuevo en pesos o pídelo por WhatsApp.",
   },
   en: {
     cargo: "Your statement will show Sistemas Digitales, sometimes shortened.",
     fuera: "If your card was issued by a Mexican bank, go back and choose pesos: it can’t be charged in another currency.",
-    otra: "If your card was issued by a Mexican bank, you have to pay in pesos: ask for your quote in that currency.",
+    otra: "If your card was issued by a Mexican bank, you have to pay in pesos. Book again in pesos or ask on WhatsApp.",
   },
   nl: {
     cargo: "Op je afschrift staat Sistemas Digitales, soms afgekort.",
     fuera: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s: in een andere munt afschrijven kan niet.",
-    otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen: vraag je offerte in die munt aan.",
+    otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen. Boek opnieuw in peso’s of vraag het via WhatsApp.",
   },
   fr: {
     cargo: "Ton relevé indique Sistemas Digitales, parfois en abrégé.",
     fuera: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos : elle ne peut pas être débitée dans une autre monnaie.",
-    otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos : demande ton devis dans cette monnaie.",
+    otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos. Refais ta réservation en pesos ou demande sur WhatsApp.",
   },
 };
 

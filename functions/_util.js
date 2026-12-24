@@ -112,7 +112,8 @@ export function sumarDias(fecha, dias) {
 /** «5 de marzo de 2027», en el idioma de la persona. */
 export function fechaLarga(fecha, idioma) {
   const local = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" }[idioma] || "es-MX";
-  return new Intl.DateTimeFormat(local, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
+  const s = new Intl.DateTimeFormat(local, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
+  return idioma === "fr" ? s.replace(/^1 /, "1er ") : s;
 }
 
 /** Momento UTC en que empieza un día en la Ciudad de México (UTC−6 todo el año desde 2022). */

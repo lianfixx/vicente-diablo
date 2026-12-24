@@ -70,6 +70,8 @@ async function reservar(contexto, datos, clave) {
     const pagina = previa?.sesion ? await buscar(env, `/v1/checkout/sessions/${previa.sesion}`) : null;
     // Primero lo ya pagado; cambiar la fila con un pago hecho apartaría otro día.
     if (pagina?.status === "complete") await cerrarAnterior(contexto, previa);
+    // Volvió con «Atrás» después de pagar: el día está ocupado por su propia reserva.
+    if (!previa && clave && (await env.DB.prepare("SELECT 1 AS si FROM cotizaciones WHERE clave = ? AND fecha = ? AND pago IS NOT NULL").bind(clave, datos.fecha).first())) throw new Falla("pagada", 409);
     if (await fechaOcupada(env, datos.fecha, true)) throw new Falla("fecha_ocupada", 409);
 
     let fila;

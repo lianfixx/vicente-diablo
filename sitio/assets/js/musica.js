@@ -41,8 +41,8 @@
   }
   function tocar(i) {
     conFalla = false;
-    if (i !== actual) { discos[actual]?.cara.style.setProperty("--avance", 0); actual = i; audio.src = D.canciones[i].muestra; }
-    audio.play().catch((e) => { if (e.name !== "AbortError") { conFalla = true; pintarDiscos(); } });
+    if (i !== actual || audio.error) { discos[actual]?.cara.style.setProperty("--avance", 0); actual = i; audio.src = D.canciones[i].muestra; }
+    audio.play().catch((e) => { if (e.name !== "AbortError") { audio.pause(); conFalla = true; pintarDiscos(); } });
     pintarDiscos();
     // Que el vinilo tenga a dónde salir: el disco que suena pasa al principio si no cabe entero.
     const r = discos[i].ficha.getBoundingClientRect(), borde = parseFloat(getComputedStyle(lista).paddingLeft);

@@ -51,7 +51,7 @@ h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.05; }
 .arriba { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 17rem; padding-top: 4.9rem; overflow: clip; background: repeating-radial-gradient(circle at 50% 62%, var(--anillo-a) 0 3.2rem, var(--anillo-b) 3.2rem 6.4rem); transition: background-color 1s; }
 .cielo { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Vicente y su sol van en la misma caja: los cuernos siempre asoman detrás de su cabeza. */
-.quien { position: absolute; left: 50%; bottom: -.4rem; height: min(calc(90% + 1.1rem), 74vw); aspect-ratio: 974 / 630; translate: -46% 0; }
+.quien { position: absolute; left: 50%; bottom: -.4rem; height: min(84%, 68vw); aspect-ratio: 974 / 630; translate: -46% 0; }
 .sol { position: absolute; left: 9%; bottom: 13%; width: 53.5%; height: auto; aspect-ratio: 107 / 126.5; color: var(--sol); transition: color 1s; translate: var(--mx, 0) var(--my, 0); }
 .donar h1 { position: relative; z-index: 3; padding-inline: var(--margen); color: var(--letra); font-size: clamp(2.5rem, 13.2vw, 5.5rem); line-height: .88; transition: color .8s; }
 .escena { position: relative; z-index: 2; flex: 1 1 auto; min-height: 9rem; }
@@ -59,7 +59,7 @@ h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.05; }
 .planta { position: absolute; bottom: -.5rem; height: auto; transform-origin: 40% 100%; transition: scale .9s var(--rebote), rotate .9s var(--rebote); }
 .palma-1 { left: -15%; bottom: 1rem; width: 46%; rotate: -4deg; --hoja: var(--ola-1); }
 .palma-2 { right: -13%; bottom: 2.4rem; width: 40%; scale: -1 1; rotate: 4deg; --hoja: var(--ola-1); }
-[class*="hongo-"] { bottom: 1.4rem; scale: 0; rotate: -30deg; }
+[class*="hongo-"] { bottom: 3.1rem; scale: 0; rotate: -30deg; }
 .hongo-1 { left: 4%; width: 3.6rem; }
 .hongo-2 { left: 17%; width: 2.3rem; transition-delay: .12s; }
 .hongo-3 { right: 5%; width: 3rem; transition-delay: .2s; }
@@ -214,12 +214,14 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .parada p { margin-top: .7rem; max-width: 36ch; }
 .parada > div { grid-column: 2; }
 .parada > img { grid-column: 2; margin-top: 1.1rem; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 25%; border-radius: 1.6rem; }
+/* Las verticales se ven enteras: ahí están la guitarra y el museo. */
+.parada:nth-child(5) > img, .parada:nth-child(6) > img { aspect-ratio: 4 / 5; }
 .parada > .senal { grid-row: 1; grid-column: 1; align-self: start; }
 .ultima p a { display: inline-block; padding-block: .5rem; color: var(--rojo); font-weight: 700; font-size: 1.2rem; }
 
 /* ---------- Contratar ---------- */
 .contratar { position: relative; display: grid; gap: 2rem; overflow: clip; padding: 9.5rem var(--margen) 27rem; background: var(--rojo); color: #fff; }
-.picado { position: absolute; z-index: 1; top: -.6rem; left: -1rem; right: -1rem; display: flex; justify-content: center; border-top: 3px solid var(--tinta); }
+.picado { position: absolute; z-index: 1; top: 0; left: -1rem; right: -1rem; display: flex; justify-content: center; border-top: 3px solid var(--tinta); }
 .picado svg { flex: none; width: clamp(6.4rem, 12vw, 9.6rem); height: auto; aspect-ratio: 200 / 234; margin-inline: .22rem; transform-origin: 50% 0; rotate: calc(var(--viento, 0deg) * var(--k, 1)); }
 .pacto h2 { color: var(--amarillo); }
 .pacto p { margin-top: 1rem; max-width: 32ch; font-size: clamp(1.125rem, 1.6vw, 1.35rem); line-height: 1.45; }
@@ -272,7 +274,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 #trato-resumen { margin-top: .4rem; }
 .trato dl { margin: .8rem 0 1rem; }
 .trato dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding-block: .4rem; }
-.trato dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trato dd { margin: 0 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .trato .hoy { margin-block: .15rem; padding-block: .7rem; border-block: 2px dotted var(--borde); }
 .trato .hoy dt { font-weight: 700; }
 .trato .hoy dd { font-family: var(--titular); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--rojo); }
@@ -283,7 +285,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .casilla { display: grid; grid-template-columns: 1.6rem 1fr; gap: .8rem; align-items: start; padding-block: .3rem; cursor: pointer; }
 .casilla input { width: 1.6rem; height: 1.6rem; margin: 0; }
 .trampa { position: absolute; left: -200vw; }
-#r-pagar { width: 100%; min-height: 3.8rem; border-radius: 1rem; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.45rem; }
+#r-pagar { width: 100%; text-wrap: balance; min-height: 3.8rem; border-radius: 1rem; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.45rem; }
 #r-pagar.quieto { background: var(--sal); color: var(--tinta); }
 #r-nota, #r-falla { margin-top: -1.2rem; text-align: center; max-width: none; }
 
@@ -324,7 +326,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .roja .entrada { max-width: 34ch; }
 .roja .boton { background: var(--amarillo); color: var(--tinta); }
 .roja .boton:hover { background: var(--palma-viva); }
-.roja .boton-claro { border-color: #fff; color: #fff; background: none; }
+.roja .boton-claro { box-shadow: inset 0 0 0 1.5px #fff; color: #fff; background: none; }
 .roja .boton-claro:hover { background: rgb(255 255 255 / .16); }
 .roja main :focus-visible, .roja .cabecera :focus-visible { outline-color: #fff; }
 .gracias { position: relative; z-index: 1; max-width: 36rem; }
@@ -361,9 +363,16 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .formato-pie > :nth-child(n + 3) { text-align: left; }
   .datos { grid-template-columns: 1fr 1fr; }
   .campo-ancho { grid-column: 1 / -1; }
-  .paso-doble { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .paso-doble:has(.trato > :not([hidden])) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   #videos { grid-template-columns: 1.65fr 1fr; grid-template-rows: 1fr 1fr; }
   #videos li:first-child { grid-row: 1 / 3; }
+}
+@media (min-width: 40rem) and (max-width: 59.99rem) { .redes ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; } }
+@media (min-width: 60rem) and (max-width: 74.99rem) { .paso-doble:has(.trato > :not([hidden])) { grid-template-columns: 1fr; } }
+/* En celular, mientras se lee hacia abajo, el idioma se encoge a su botón para no tapar los títulos. */
+@media (max-width: 47.99rem) {
+  .idiomas button { transition: color .25s, min-width .35s var(--curva), padding .35s var(--curva), opacity .2s, visibility .35s; }
+  .bajando .idiomas:not(:has(:focus-visible)) button:not([aria-pressed="true"]) { min-width: 0; width: 0; padding: 0; opacity: 0; visibility: hidden; }
 }
 @media (min-width: 48rem) { .cabecera nav { display: block; } }
 @media (min-width: 75rem) {
@@ -409,7 +418,8 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .hongo-2 { left: auto; right: 14%; width: 7%; }
   .hongo-3 { right: -1%; width: 5.5%; }
   #propina { position: absolute; left: var(--margen); bottom: clamp(1.2rem, 4svh, 3rem); justify-items: start; width: min(30rem, 38vw); padding: 0; }
-  .remate { font-size: clamp(1.6rem, 4.2svh, 2.3rem); text-align: left; }
+  /* El ancho manda: más grande, la frase se mete en la ola oscura. */
+  .remate { font-size: clamp(1.25rem, min(3.1svh, 1.85vw), 2.1rem); text-align: left; }
   .monto { justify-content: flex-start; margin-top: .4rem; font-size: calc(clamp(5rem, min(17svh, 10.5vw), 9.5rem) * var(--k, 1)); }
   .cola { width: 24rem; max-width: 100%; height: 2.2rem; margin-top: 0; }
   .puas, #dar { max-width: 27rem; }
@@ -418,7 +428,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   #propina .nota { max-width: 27rem; text-align: left; font-size: 1rem; }
   #propina .falla { text-align: left; }
 
-  .roja .interior { min-height: calc(100svh - 7rem); padding-bottom: 14rem; }
+  .roja .interior { min-height: calc(100svh - 7rem); padding-bottom: 17rem; }
   .figura { left: auto; right: calc(var(--margen) + 13vw); translate: none; height: min(42rem, 76svh); }
   .figura.cara { right: calc(var(--margen) + 6vw); bottom: 16svh; width: min(28vw, 50svh); }
   .discos .flechas { display: flex; justify-content: flex-end; gap: .5rem; margin: 0 var(--margen); }
@@ -433,6 +443,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .parada > .senal { grid-column: 2; align-self: center; justify-self: center; width: 6.5rem; height: 6.5rem; }
   .parada > div { grid-column: 3; grid-row: 1; }
   .parada > img { grid-column: 1; grid-row: 1; margin: 0; max-height: 27rem; }
+  .parada:nth-child(5) > img, .parada:nth-child(6) > img { max-height: 40rem; }
   .parada:nth-child(even) > div { grid-column: 1; justify-self: end; text-align: right; }
   .parada:nth-child(even) > div p { margin-left: auto; }
   .parada:nth-child(even) > img { grid-column: 3; }
@@ -443,18 +454,19 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .parada.ultima > .senal, .parada.ultima > div { grid-column: 1; grid-row: auto; translate: none; justify-self: center; text-align: center; }
   .parada.ultima p { margin-inline: auto; }
 
-  .contratar { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: clamp(2.5rem, 5vw, 5rem); padding-block: 14rem clamp(9rem, 15vw, 14rem); align-items: start; }
-  .pacto { position: sticky; top: 6.5rem; margin-bottom: max(0px, min(38rem, 62svh) - 10rem); }
+  .contratar { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: clamp(2.5rem, 5vw, 5rem); padding-block: 14rem clamp(9rem, 15vw, 14rem); align-items: start; grid-template-rows: auto 1fr; }
+  .hoja { grid-column: 2; grid-row: 1 / 3; }
   .pacto h2 { font-size: clamp(3.2rem, 5.4vw, 5.2rem); }
-  .contratar .fiesta { left: calc(var(--margen) + 9vw); translate: none; height: min(38rem, 62svh); }
-  .pie { grid-template-columns: minmax(16rem, 26rem) 1fr; align-items: end; padding-bottom: 4rem; }
+  /* Vicente acompaña todo el formulario y termina de pie en el jardín. */
+  .baile { grid-column: 1; grid-row: 2; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; margin-bottom: calc(-1 * clamp(9rem, 15vw, 14rem) - .5rem); }
+  .contratar .fiesta { position: sticky; left: auto; bottom: -.5rem; translate: none; align-self: center; height: min(38rem, 62svh); }
+  .pie { grid-template-columns: minmax(16rem, 26rem) 1fr; grid-template-rows: 1fr auto auto; align-items: end; padding-bottom: 4rem; }
   .pie .pie-logo { grid-row: 1 / 4; margin-bottom: 0; }
 }
 
 /* Ventana ancha y baja (portátiles chicos): se aprieta la propina para que no toque la ola. */
 @media (min-width: 60rem) and (max-height: 50rem) {
   .monto { font-size: calc(clamp(4.6rem, 15svh, 6.4rem) * var(--k, 1)); margin-top: .1rem; }
-  .remate { font-size: 1.6rem; }
   .cola { height: 1.4rem; }
   .pua { aspect-ratio: 10 / 7.2; }
   #dar { min-height: 3.4rem; }
