@@ -65,10 +65,12 @@
     raiz.lang = LOCAL[idioma];
     const poner = (atributo, hacer) => $$(`[${atributo}]`).forEach((e) => { const s = t(e.getAttribute(atributo)); if (s && !s.includes("{")) hacer(e, s); });
     poner("data-t", (e, s) => { e.textContent = s; });
+    $("[data-t='legal.idioma']")?.setAttribute("lang", LOCAL[idioma]); // el resto de la página legal está en español
     poner("data-t-aria", (e, s) => e.setAttribute("aria-label", s));
     poner("data-t-alt", (e, s) => e.setAttribute("alt", s));
     // Las legales se quedan en español: solo existen en ese idioma.
     const titulo = $("#propina") ? t("titulo.portada") : $("[data-gracias]") ? `${t("gracias.titulo")} · Vicente Diablo`
+      : $("[data-prensa]") ? `${t("pie.prensa")} · Vicente Diablo`
       : $("[data-t='nf.t']") ? `${t("nf.t").replace(/\.$/, "")} · Vicente Diablo` : "";
     if (titulo) document.title = titulo;
     $$("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
@@ -145,7 +147,7 @@
     v.style.setProperty("--r", "0px"); setTimeout(() => v.remove(), quieto.matches ? 0 : 650);
   }
 
-  const VD = window.VD = {
+  const VD = window.VD = { consulta,
     $, $$, t, dinero, simbolo, wa, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [],
     get idioma() { return idioma; }, get local() { return LOCAL[idioma]; }, get moneda() { return moneda; },
   };
@@ -181,7 +183,8 @@
       dockDar.textContent = c ? t("donar.boton.corto", { monto }) : t("nav.donar");
       [dar, dockDar].forEach((b) => b.setAttribute("aria-busy", String(enviando)));
       $("#donar-nota").textContent = t(cerrado ? "donar.nota.whatsapp" : "donar.nota");
-      remate.textContent = t(tocado ? `donar.nivel.${nivel}` : "donar.remate");
+      const frase = t(tocado ? `donar.nivel.${nivel}` : "donar.remate");
+      if (remate.textContent !== frase) remate.textContent = frase;
     }
     /** El cielo, la playa y la frase cambian con lo que se da. */
     function sentir(fuerza) {

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vicente Diablo · Música en vivo desde la costa de Oaxaca</title>
-<meta name="description" content="El Diablo no quiere tu alma: con una propina le basta. Escucha a Vicente Diablo y aparta su música para tu fiesta en México o Europa, pagando la mitad en línea.">
+<meta name="description" content="El Diablo no quiere tu alma: con una propina le basta. Escucha a Vicente Diablo y contrátalo para tu fiesta, tu marca o tu festival en México o Europa.">
 <meta name="theme-color" content="#F9D45F">
 <meta property="og:title" content="El Diablo no quiere tu alma. Con una propina le basta.">
-<meta property="og:description" content="Vicente Diablo: cumbia, salsa, reggae y canción mexicana en vivo.">
+<meta property="og:description" content="Vicente Diablo: cumbia, salsa, reggae y canción mexicana en vivo, para fiestas, marcas y festivales.">
 <meta property="og:url" content="https://vicente-diablo.pages.dev/">
 <meta property="og:site_name" content="Vicente Diablo">
 <meta property="og:type" content="website">
@@ -36,6 +36,7 @@
 <script src="/assets/js/app.js" defer></script>
 <script src="/assets/js/cielo.js" defer></script>
 <script src="/assets/js/musica.js" defer></script>
+<script src="/assets/js/fechas.js" defer></script>
 <script src="/assets/js/viaje.js" defer></script>
 <script src="/assets/js/contratar.js" defer></script>
 </head>
@@ -90,7 +91,7 @@
     </div>
 
     <form id="propina" novalidate>
-      <p class="remate" id="remate" aria-live="polite" data-t="donar.remate">Con una propina le basta.</p>
+      <p class="remate" id="remate" data-t="donar.remate">Con una propina le basta.</p>
       <div class="monto" id="monto-caja">
         <span class="signo" id="signo" aria-hidden="true">$</span>
         <span class="cifras">
@@ -112,6 +113,7 @@
       <p class="falla" id="donar-falla" role="alert" hidden></p>
       <button class="boton-dar" id="dar" type="submit">Darle $200 al Diablo</button>
       <p class="nota"><span id="donar-nota" data-t="donar.nota">Un solo pago con tarjeta, Apple Pay o Google Pay. Seguro con Stripe.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Condiciones</a></p>
+      <p class="atajo"><a href="#contratar" data-t="donar.atajo">¿Fiesta, marca o festival? Contrátalo</a></p>
     </form>
   </section>
 
@@ -165,7 +167,7 @@
         <li class="parada"><span class="senal senal-4"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-marruecos"/></svg></span><div><h3 data-t="el.marruecos.t">Marruecos</h3><p data-t="el.marruecos.p">Camellos en la playa y una canción con dbasser, Las Palabras de Argán, que lleva el nombre del árbol de allá.</p></div><img src="/images/parada-marruecos.webp" width="900" height="792" alt="Vicente y dos amigos posan con un camello en la playa" data-t-alt="foto.marruecos" loading="lazy"></li>
         <li class="parada"><span class="senal senal-5"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-egipto"/></svg></span><div><h3 data-t="el.egipto.t">Dahab, Egipto</h3><p data-t="el.egipto.p">Junto al mar Rojo grabó un video con su canción La Evolución de mi Ciudad.</p></div><img src="/images/parada-egipto.webp" width="820" height="1064" alt="Vicente sonríe con un turbante en una calle de Dahab" data-t-alt="foto.egipto" loading="lazy"></li>
         <li class="parada"><span class="senal senal-6"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-amsterdam"/></svg></span><div><h3 data-t="el.amsterdam.t">Ámsterdam</h3><p data-t="el.amsterdam.p">Con la guitarra frente al Rijksmuseum. En octubre de 2026 tocó en la ciudad durante el Amsterdam Dance Event.</p></div><img src="/images/parada-amsterdam.webp" width="720" height="1152" alt="Vicente canta con su guitarra frente al Rijksmuseum" data-t-alt="foto.amsterdam" loading="lazy"></li>
-        <li class="parada ultima"><span class="senal senal-7"><svg viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg></span><div><h3 data-t="el.fiesta.t">Próxima parada: tu fiesta</h3><p><a href="#contratar" data-t="el.fiesta.p">Haz el pacto</a></p></div></li>
+        <li class="parada ultima"><span class="senal senal-7"><svg viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg></span><div><h3 data-t="el.fiesta.t">Próxima parada: tu fiesta</h3><p data-t="el.fiesta.p2">El evento de tu marca o tu festival también cuentan.</p><p><a href="#contratar" data-t="el.fiesta.p">Haz el pacto</a></p></div></li>
       </ol>
     </div>
   </section>
@@ -174,9 +176,17 @@
     <div class="picado" id="picado" aria-hidden="true"></div>
     <div class="pacto">
       <h2 id="contratar-titulo" data-t="contratar.titulo">Haz un pacto con el Diablo.</h2>
-      <p id="contratar-bajada" data-t="contratar.bajada">Di dónde, cuándo y con cuántos músicos. Pagas la mitad hoy y la fecha es tuya.</p>
+      <p id="contratar-bajada" data-t="contratar.bajada">Fiestas, marcas y festivales. Di dónde, cuándo y con cuántos músicos; pagas la mitad hoy y la fecha es tuya.</p>
     </div>
     <form id="reserva" class="hoja" novalidate>
+      <fieldset class="paso">
+        <legend data-t="contratar.quien">¿Quién invita?</legend>
+        <div class="zonas">
+          <label><input type="radio" name="quien" value="fiesta" checked><span data-t="quien.fiesta">Una fiesta</span></label>
+          <label><input type="radio" name="quien" value="marca"><span data-t="quien.marca">Una marca o empresa</span></label>
+          <label><input type="radio" name="quien" value="festival"><span data-t="quien.festival">Un festival o foro</span></label>
+        </div>
+      </fieldset>
       <fieldset class="paso">
         <legend data-t="contratar.donde">¿Dónde es?</legend>
         <div class="zonas">
@@ -189,9 +199,9 @@
       <fieldset class="paso">
         <legend data-t="contratar.formato">¿Cuánto Diablo quieres?</legend>
         <div class="formatos">
-          <label class="formato"><input type="radio" name="formato" value="solo"><img src="/images/formato-solo.webp" width="720" height="721" alt="Vicente ríe y toca su guitarra de doce cuerdas en el escenario" data-t-alt="foto.solo" loading="lazy"><span class="formato-pie"><b data-t="formato.solo">Vicente solo</b><span data-t="formato.solo.p">Su voz y su guitarra</span><span data-detalle="solo"></span><strong data-precio="solo"></strong></span></label>
-          <label class="formato"><input type="radio" name="formato" value="duo" checked><img src="/images/formato-duo.webp" width="800" height="500" alt="Vicente canta junto a un guitarrista entre palmeras" data-t-alt="foto.duo" loading="lazy"><span class="formato-pie"><b data-t="formato.duo">A dúo</b><span data-t="formato.duo.p">Con otro músico</span><span data-detalle="duo"></span><strong data-precio="duo"></strong></span></label>
-          <label class="formato"><input type="radio" name="formato" value="banda"><img src="/images/formato-banda.webp" width="800" height="524" alt="Vicente canta con toda la banda en la playa" data-t-alt="foto.banda" loading="lazy"><span class="formato-pie"><b data-t="formato.banda">Con banda</b><span data-t="formato.banda.p">Para que nadie se quede sentado</span><span data-detalle="banda"></span><strong data-precio="banda"></strong></span></label>
+          <label class="formato"><input type="radio" name="formato" value="solo"><img src="/images/formato-solo.webp" width="720" height="721" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.solo">Vicente solo</b><span data-t="formato.solo.p">Su voz y su guitarra</span><span data-detalle="solo"></span><strong data-precio="solo"></strong></span></label>
+          <label class="formato"><input type="radio" name="formato" value="duo" checked><img src="/images/formato-duo.webp" width="800" height="500" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.duo">A dúo</b><span data-t="formato.duo.p">Con otro músico</span><span data-detalle="duo"></span><strong data-precio="duo"></strong></span></label>
+          <label class="formato"><input type="radio" name="formato" value="banda"><img src="/images/formato-banda.webp" width="800" height="524" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.banda">Con banda</b><span data-t="formato.banda.p">Para que nadie se quede sentado</span><span data-detalle="banda"></span><strong data-precio="banda"></strong></span></label>
         </div>
       </fieldset>
       <div class="paso paso-doble">
@@ -202,12 +212,13 @@
         </div>
         <div class="trato" id="trato">
           <p class="trato-aviso" id="trato-aviso" role="status" hidden></p>
+          <p class="trato-prensa" id="trato-prensa" hidden><a href="/prensa/" data-t="contratar.prensa">Ver biografía, videos y logotipo</a></p>
           <div id="trato-cuentas" hidden>
             <h3 data-t="contratar.trato">El trato</h3>
             <p id="trato-resumen"></p>
             <dl>
               <div><dt data-t="contratar.total">Precio total</dt><dd id="trato-total"></dd></div>
-              <div class="hoy"><dt data-t="contratar.hoy">Hoy, la mitad</dt><dd id="trato-hoy"></dd></div>
+              <div class="hoy" aria-live="polite" aria-atomic="true"><dt data-t="contratar.hoy">Hoy, la mitad</dt><dd id="trato-hoy"></dd></div>
               <div><dt data-t="contratar.resto">El resto, 7 días antes</dt><dd id="trato-resto"></dd></div>
             </dl>
             <label class="moneda"><span class="oculto" data-t="donar.moneda">Moneda</span><select data-moneda data-largo><option value="mxn">Pesos (MXN)</option><option value="usd">Dólares (USD)</option><option value="eur">Euros (EUR)</option></select></label>
@@ -228,6 +239,7 @@
       <p class="falla" id="r-falla" role="alert" hidden></p>
       <button class="boton-dar" id="r-pagar" type="submit" data-t="contratar.boton.fecha">Elige el día</button>
       <p class="nota" id="r-nota" data-t="contratar.nota">Si te arrepientes en los primeros cinco días hábiles, se te devuelve todo.</p>
+      <p class="cotizar" id="r-cotizar" hidden><a href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="contratar.cotizar">¿Tu empresa pide cotización? Que te la mande por WhatsApp</a></p>
     </form>
     <div class="baile"><img class="fiesta" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="Vicente canta con camisa de piñas y levanta la mano" data-t-alt="foto.fiesta" loading="lazy"></div>
   </section>
@@ -237,7 +249,7 @@
   <div class="jardin" aria-hidden="true"><svg viewBox="0 0 288 314" style="left:-2em;width:15em"><use href="/assets/img/papel.svg#palma"/></svg><svg viewBox="0 0 188 146" style="left:11em;width:9em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h" viewBox="0 0 202 222" style="left:18.5em;width:4.2em;rotate:-6deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h2" viewBox="0 0 202 222" style="left:22em;width:2.6em;rotate:8deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:20em;width:6.5em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h2" viewBox="0 0 202 222" style="right:16.5em;width:3.4em;rotate:-7deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h" viewBox="0 0 202 222" style="right:10.5em;width:6em;rotate:5deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:-2em;width:12em"><use href="/assets/img/papel.svg#maguey"/></svg></div>
   <a class="pie-logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
   <p class="pie-contacto"><a data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir">Escríbele por WhatsApp</a> <a id="pie-correo" href="mailto:" hidden></a></p>
-  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a></p>
+  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a> <a href="/prensa/" data-t="pie.prensa">Prensa</a></p>
   <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>
 </footer>
 

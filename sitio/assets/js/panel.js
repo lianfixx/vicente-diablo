@@ -54,7 +54,7 @@
   const fechaLarga = (f, idioma) => conFormato(f, { day: "numeric", month: "long", year: "numeric" }, idioma);
   const fechaCorta = (f) => conFormato(f, { weekday: "long", day: "numeric", month: "long", ...(D && f.slice(0, 4) !== D.hoy.slice(0, 4) && { year: "numeric" }) }).replace(",", "");
   const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const diaMexico = (momento) => { const d = new Date(momento); return isNaN(d) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); };
+  const diaMexico = (momento) => { const d = new Date(momento); return isNaN(d) ? "" : new Date(d - 216e5).toISOString().slice(0, 10); };
   function cuando(momento) {
     const f = diaMexico(momento);
     if (!f) return "";

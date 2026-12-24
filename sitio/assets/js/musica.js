@@ -1,5 +1,5 @@
 /*
- * Vicente Diablo · discos con avance de 30 segundos, videos en vivo y próximas fechas.
+ * Vicente Diablo · discos con avance de 30 segundos y videos en vivo.
  * El sonido viene de Apple y el video de YouTube, y solo se piden cuando la persona los pulsa.
  */
 (function () {
@@ -81,18 +81,4 @@
   $("#video-cerrar").addEventListener("click", () => ventana.close());
   ventana.addEventListener("click", (e) => { if (e.target === ventana) ventana.close(); });
   pintores.push(() => videos.forEach(({ v, boton }) => boton.setAttribute("aria-label", t("musica.ver", { titulo: v.titulo }))));
-
-  /* ---------- Próximas fechas ---------- */
-  pintores.push(() => {
-    const { conciertos } = VD.estado;
-    $("#fechas").hidden = !conciertos.length;
-    $("#fechas-lista").replaceChildren(...conciertos.map((c) => {
-      const f = crear("time"), datos = crear("div", "boleto-datos");
-      f.dateTime = c.fecha;
-      f.append(Object.assign(crear("b"), { textContent: Number(c.fecha.slice(8)) }), Object.assign(crear("span"), { textContent: VD.enPalabras(c.fecha, { month: "short" }).replace(".", "") }));
-      datos.append(Object.assign(crear("strong"), { textContent: `${c.lugar}, ${c.ciudad}` }), Object.assign(crear("span"), { textContent: VD.enPalabras(c.fecha, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + (c.hora ? `, ${c.hora}` : "") }));
-      if (/^https:\/\//.test(c.enlace || "")) datos.append(enlace(t("fechas.enlace"), c.enlace));
-      return crear("li", "boleto", f, datos);
-    }));
-  });
 })();

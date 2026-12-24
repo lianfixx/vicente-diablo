@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 2026-12-24 · Marcas, empresas y festivales, y arreglos de accesibilidad
+- Agente: Claude Code
+- Solicitud: Emi, 24/12/2026: «Busca que te contraten no solo personas, y velo más como marcas, empresas, festivales, etc»; «continúa y publícalo cuando esté listo».
+- Cambios:
+  - Contratar empieza con «¿Quién invita?»: fiesta, marca o empresa, festival o foro. Una marca ve el precio, paga la mitad ahí mismo y, si lo necesita, pide cotización por WhatsApp. Con festivales y foros el trato se habla: sin precio en pantalla y con mensaje listo. `/?quien=festival#contratar` llega con la respuesta elegida.
+  - Página `/prensa/` en 4 idiomas: biografía corta y larga para copiar, próximas fechas, videos en vivo, escenario, logotipo para descargar y fotos por WhatsApp. `/epk` lleva ahí. Las fotos en alta no se ofrecen para descarga hasta tener el permiso y el crédito de quien las tomó.
+  - Atajo a contratar en la primera pantalla del celular; marcas y festivales en la descripción del sitio y en la última parada del viaje.
+  - Accesibilidad y compatibilidad (16 hallazgos de un revisor aparte, en Chromium, Firefox y WebKit): el video cabe y se puede cerrar con el celular acostado; el teclado de Android no desacomoda la propina; calendario en navegadores de 2023; sin desplazamiento lateral en iOS 15; título separado de los cuernos; muesca del iPhone; foco visible; alto contraste; lectores de pantalla sin repeticiones y con el importe anunciado.
+  - `pruebas/navegador.js` corre sus grupos a la vez, espera a que las cosas ocurran en lugar de un tiempo fijo y cubre lo anterior.
+- Fuentes de los datos de `/prensa/` y «Sobre él»: biografía de Vicente en Spotify (25 años, transporte público, Conservatorio, países), sus canales de YouTube y perfiles públicos (Maíz d’Elvis, Diablo con Manteca), programa del Amsterdam Dance Event 2026 y musicon.nl.
+- Archivos: `sitio/`, `functions/_util.js`, `herramientas/generar.py`, `pruebas/navegador.js`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (462 comprobaciones); capturas a 320, 360, 390 y 1440 px revisadas.
+- Pendiente: `pruebas/navegador.js` contra la vista previa, investigación de marca y contratantes, y publicar.
+
 ## 2026-12-24 · Correcciones de la revisión independiente del sitio nuevo
 - Agente: Claude Code
 - Solicitud: Emi, 23 y 24/12/2026: «que esté lista para funcionar y ejecutarse»; «continúa y publícalo cuando esté listo».

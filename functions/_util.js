@@ -100,7 +100,7 @@ export function fechaReal(f) {
 }
 
 export function hoyMexico(ahora = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(ahora);
+  return new Date(ahora - 216e5).toISOString().slice(0, 10);
 }
 
 export function sumarDias(fecha, dias) {

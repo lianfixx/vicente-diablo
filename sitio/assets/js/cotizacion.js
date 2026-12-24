@@ -148,7 +148,7 @@
   const conDia = (f) => { const s = fechaLarga(f, true); return idioma === "es" ? s.replace(",", "") : s; };
   const mayuscula = (s) => s.charAt(0).toLocaleUpperCase(LOCAL[idioma]) + s.slice(1);
   const horaTexto = (x) => (/^\d\d:\d\d$/.test(x || "") ? new Intl.DateTimeFormat(idioma === "en" ? "en-US" : LOCAL[idioma], { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(`2000-01-01T${x}:00Z`)) : x || "");
-  const hoyMexico = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const hoyMexico = () => new Date(Date.now() - 216e5).toISOString().slice(0, 10);
 
   const botonWhatsapp = (clase = "boton") => h("a", {
     class: clase, target: "_blank", rel: "noopener noreferrer",

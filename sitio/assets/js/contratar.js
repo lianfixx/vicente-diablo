@@ -2,6 +2,7 @@
  * Vicente Diablo · el pacto: zona, formato, día y pago de la mitad en la misma sección.
  * Los precios y los días ocupados vienen de /api/estado; el servidor vuelve a calcular el precio antes de cobrar.
  * Si no hay precios publicados, los cobros están apagados, falta poco o es otro país, la reserva sigue por WhatsApp.
+ * Una marca paga igual que una fiesta y además puede pedir cotización; con un festival el trato se habla, sin precio en pantalla.
  */
 (function () {
   "use strict";
@@ -16,7 +17,10 @@
   let fecha = "", mes = "", enviando = false, zonaTocada = false, clave = "", foco = "";
 
   /* ---------- Fechas: todo en AAAA-MM-DD, sin horas ni zonas que muevan el día ---------- */
-  const hoy = () => estado.reserva?.hoy || new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+  // La Ciudad de México está en UTC-6 todo el año. (Intl con «en-CA» da otro orden en algunos navegadores de 2023.)
+  const hoy = () => estado.reserva?.hoy || new Date(Date.now() - 216e5).toISOString().slice(0, 10);
+  /** Escribe solo si cambió: los lectores de pantalla repiten lo que se vuelve a escribir. */
+  const poner = (e, texto) => { if (e.textContent !== texto) e.textContent = texto; };
   const sumar = (f, dias) => { const d = new Date(`${f}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); };
   const mesMas = (m, n) => { const d = new Date(`${m}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
   const limiteDias = () => sumar(hoy(), estado.reserva?.maximoDias || 540);
@@ -26,15 +30,16 @@
   const elegido = (n) => $(`input[name=${n}]:checked`, forma).value;
   const precio = (formato) => estado.reserva?.precios?.[elegido("region")]?.[formato]?.[VD.moneda] ?? null;
   const pronto = () => fecha && fecha < sumar(hoy(), estado.reserva?.minimoDias || 15);
+  const festival = () => elegido("quien") === "festival";
   /** Se puede pagar aquí si hay precio para esa zona y ese formato, y el día no está encima. */
-  const enLinea = () => Boolean(precio(elegido("formato"))) && !pronto();
+  const enLinea = () => !festival() && Boolean(precio(elegido("formato"))) && !pronto();
 
   /* ---------- Calendario ---------- */
   function pintarCalendario() {
     const min = hoy().slice(0, 7), max = limiteDias().slice(0, 7);
     mes = mes && mes >= min && mes <= max ? mes : fecha.slice(0, 7) || sumar(hoy(), estado.reserva?.minimoDias || 15).slice(0, 7);
     $("#mes-antes").disabled = mes <= min; $("#mes-despues").disabled = mes >= max;
-    $("#mes-nombre").textContent = enPalabras(`${mes}-15`, { month: "long", year: "numeric" });
+    poner($("#mes-nombre"), enPalabras(`${mes}-15`, { month: "long", year: "numeric" }));
     // El 4 de enero de 2027 fue lunes: de ahí salen los nombres de los días en cada idioma.
     semana.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
       const th = document.createElement("th"), f = sumar("2027-01-04", i);
@@ -90,21 +95,24 @@
     pintarCalendario();
     const r = estado.reserva, region = elegido("region"), formato = elegido("formato"), total = precio(formato), linea = enLinea();
     ["solo", "duo", "banda"].forEach((f) => {
-      const d = r?.formatos?.[f], c = precio(f);
+      const d = festival() ? null : r?.formatos?.[f], c = festival() ? null : precio(f);
       $(`[data-detalle=${f}]`).textContent = d ? t(d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas, musicos: d.musicos }) : "";
-      $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : r && region !== "otro" ? t("formato.no") : "";
+      $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : r && region !== "otro" && !festival() ? t("formato.no") : "";
     });
     $("#contratar-bajada").textContent = t(r || !estado.leido ? "contratar.bajada" : "contratar.bajada.wa");
     cuentas.hidden = !linea;
-    aviso.textContent = linea ? "" : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
+    aviso.textContent = linea ? "" : festival() ? t("contratar.festival") : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
     aviso.hidden = !aviso.textContent;
+    $("#trato-prensa").hidden = !festival();
+    $("label[for=r-nombre]", forma).textContent = t(elegido("quien") === "marca" ? "contratar.nombre.marca" : "contratar.nombre");
+    $("#r-cotizar").hidden = !linea || elegido("quien") !== "marca";
     if (linea) {
       const mitad = Math.round(total * r.anticipo / 100);
       $("#trato-resumen").textContent = [t(`formato.${formato}`), t(`zona.${region}`), fecha && enPalabras(fecha, { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(", ");
-      $("#trato-total").textContent = dinero(total, VD.moneda); $("#trato-hoy").textContent = dinero(mitad, VD.moneda); $("#trato-resto").textContent = dinero(total - mitad, VD.moneda);
+      $("#trato-total").textContent = dinero(total, VD.moneda); poner($("#trato-hoy"), dinero(mitad, VD.moneda)); $("#trato-resto").textContent = dinero(total - mitad, VD.moneda);
       $("#trato-prueba").hidden = !r.prueba;
       boton.textContent = enviando ? t("donar.abriendo") : fecha ? t("contratar.boton", { monto: dinero(mitad, VD.moneda) }) : t("contratar.boton.fecha");
-    } else boton.textContent = t("contratar.boton.wa");
+    } else boton.textContent = t(festival() ? "contratar.boton.festival" : "contratar.boton.wa");
     $$("[data-pago]", forma).forEach((e) => { e.hidden = !linea; });
     boton.classList.toggle("quieto", linea && !fecha);
     boton.setAttribute("aria-busy", String(enviando));
@@ -124,21 +132,24 @@
   // Con algo ya elegido o escrito, cambiar de idioma no mueve la zona ni, con ella, el precio.
   forma.addEventListener("input", () => { zonaTocada = true; });
   forma.addEventListener("change", (e) => {
-    if (["region", "formato"].includes(e.target.name)) { decir(""); pintar(); }
+    if (["quien", "region", "formato"].includes(e.target.name)) { decir(""); pintar(); }
   });
 
   /** Una clave por intento: si se pulsa dos veces o se vuelve de Stripe, el servidor reconoce que es la misma reserva. */
   const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  const porWhatsApp = () => VD.wa(t("contratar.mensaje", {
+  const porWhatsApp = () => VD.wa(t({ marca: "contratar.mensaje.marca", festival: "contratar.mensaje.festival" }[elegido("quien")] || "contratar.mensaje", {
     zona: t(`zona.${elegido("region")}`), lugar: campo("lugar").value.trim() ? `, ${campo("lugar").value.trim()}` : "",
-    fecha: enPalabras(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" }), formato: t(`formato.${elegido("formato")}`),
+    fecha: fecha ? enPalabras(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : t("contratar.definir"), formato: t(`formato.${elegido("formato")}`),
   }));
+
+  // El mensaje se arma al tocar el enlace, con lo que lleve escrito.
+  $("#r-cotizar a").addEventListener("click", (e) => { e.currentTarget.href = porWhatsApp(); });
 
   forma.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (enviando) return;
     decir("");
-    if (!fecha) {
+    if (!fecha && !festival()) { // un festival puede escribir sin día cerrado
       decir("contratar.falta.fecha");
       $(".cuando").scrollIntoView({ block: "center" });
       $("[tabindex='0']", cuerpo)?.focus({ preventScroll: true });
@@ -183,15 +194,18 @@
   /* Al volver de Stripe el navegador puede cargar la página de nuevo: se conserva lo elegido y la clave, para no abrir otra reserva. */
   const LLAVE = "vd-reserva";
   function guardar() {
-    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, region: elegido("region"), formato: elegido("formato"), lugar: campo("lugar").value })); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, quien: elegido("quien"), region: elegido("region"), formato: elegido("formato"), lugar: campo("lugar").value })); } catch { /* sin almacenamiento */ }
   }
   try {
     const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
     if (g && /^\d{4}-\d\d-\d\d$/.test(g.fecha)) {
       ({ clave, fecha } = g); zonaTocada = true; campo("lugar").value = g.lugar;
-      ["region", "formato"].forEach((n) => { const x = $$(`input[name=${n}]`, forma).find((r) => r.value === g[n]); if (x) x.checked = true; });
+      ["quien", "region", "formato"].forEach((n) => { const x = $$(`input[name=${n}]`, forma).find((r) => r.value === g[n]); if (x) x.checked = true; });
     }
   } catch { /* nada guardado */ }
+  // Un enlace puede traer ya la respuesta: /?quien=festival#contratar
+  const deEnlace = $$("input[name=quien]", forma).find((r) => r.value === VD.consulta.get("quien"));
+  if (deEnlace) deEnlace.checked = true;
 
   let idiomaPintado = "";
   pintores.push(() => {

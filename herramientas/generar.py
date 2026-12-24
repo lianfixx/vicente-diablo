@@ -236,6 +236,33 @@ def gracias():
     destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
 
 
+def prensa():
+    """Lo mínimo que pide quien programa un festival. Cada dato sale de sus perfiles públicos (fuentes en CHANGELOG.md)."""
+    videos = "".join(
+        f'<li><a class="video-boton" href="https://www.youtube.com/watch?v={y}" target="_blank" rel="noopener"><img src="/images/{i}.webp" alt="" loading="lazy" width="640" height="360"><span>{n}</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i></a></li>'
+        for n, y, i in (("Medley, Diablo con Manteca", "jdfA8uPL8L0", "video-manteca"), ("México Canta", "G_RwJUJnFCU", "video-mexico-canta"), ("Acompañándome", "h0qap2QFMLE", "video-acompanandome"))
+    )
+    copiar = lambda c: f'<p class="copiable" id="b-{c}" data-t="prensa.{c}"></p><button class="boton-claro" type="button" data-copiar="b-{c}" data-t="prensa.copiar"></button>'
+    cuerpo = f"""<div class="prensa" data-prensa>
+<div class="prensa-alto">
+<div><h1 data-t="prensa.titulo"></h1>
+<p class="entrada" data-t="prensa.bajada"></p>
+<p class="acciones"><a class="boton-dar" href="/?quien=festival#contratar" data-t="prensa.boton"></a><a class="boton-claro" data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir"></a></p></div>
+<img src="/images/formato-solo.webp" width="720" height="721" alt="" data-t-alt="foto.solo">
+</div>
+<section><h2 data-t="prensa.bio"></h2><div class="prensa-dos"><div>{copiar("corta")}</div><div>{copiar("larga")}</div></div></section>
+<section id="fechas" hidden><h2 data-t="fechas.titulo"></h2><ul id="fechas-lista"></ul></section>
+<section class="vivo"><h2 data-t="prensa.vivo"></h2><ul id="videos">{videos}</ul><p class="nota" data-t="prensa.youtube"></p></section>
+<section class="prensa-dos"><div><h2 data-t="prensa.tecnica"></h2><p data-t="prensa.tecnica.p"></p></div>
+<div><h2 data-t="prensa.imagen"></h2><p data-t="prensa.imagen.p"></p><p class="acciones"><a class="boton-claro" href="/assets/img/vicente-diablo-logotipo.svg" download data-t="prensa.logo"></a><a class="boton-claro" id="prensa-fotos" href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="prensa.fotos"></a></p></div></section>
+</div>"""
+    destino = SITIO / "prensa" / "index.html"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    doc = pagina("/prensa/", "Prensa y contratación · Vicente Diablo", "Vicente Diablo para festivales, foros y marcas: biografía, videos en vivo, logotipo, próximas fechas y contacto directo.", cuerpo)
+    doc = doc.replace('<script src="/assets/js/app.js" defer></script>', '<script src="/assets/js/app.js" defer></script>\n<script src="/assets/js/fechas.js" defer></script>\n<script src="/assets/js/prensa.js" defer></script>')
+    destino.write_text(rellenar(doc), encoding="utf-8")
+
+
 def no_encontrada():
     cuerpo = """<section class="gracias">
 <h1 data-t="nf.t">Esta página se fue al diablo.</h1>
@@ -251,5 +278,6 @@ if __name__ == "__main__":
     for c in LEGAL:
         legal(c)
     gracias()
+    prensa()
     no_encontrada()
-    print("Páginas generadas:", ", ".join(["index"] + [f"legal/{c}" for c in LEGAL] + ["gracias", "404"]))
+    print("Páginas generadas:", ", ".join(["index"] + [f"legal/{c}" for c in LEGAL] + ["gracias", "prensa", "404"]))
