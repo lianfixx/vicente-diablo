@@ -523,3 +523,4 @@ html { scroll-padding-bottom: 6rem; }
 .cita { margin: clamp(3rem, 7vw, 5.5rem) 0 0; }
 .cita blockquote { margin: 0; max-width: 24ch; font-family: var(--titular); font-size: clamp(1.7rem, 3.4vw, 2.7rem); line-height: 1.08; color: var(--rojo); text-wrap: balance; }
 .cita figcaption { margin-top: .8rem; }
+@media (max-width: 59.99rem) { .monto { flex-wrap: wrap; } } /* con la letra del teléfono muy grande, la moneda baja de renglón y el monto se ve entero */

@@ -9,6 +9,7 @@
   - Música al carrer es «el ciclo de verano» de Pollença: lo presentaron el Ayuntamiento y la asociación de músicos, no solo el Ayuntamiento.
   - Los datos para buscadores ya no lo dan por originario de Puerto Escondido.
 - Se suma en `/prensa/` una cita de la guía Fodor's sobre la banda del Foro Atemoztli. La leyeron textual dos revisores por separado («the talented house band fronted by Vicente "El Diablo"»); el elogio es a la banda y así se dice. Cambia lo anotado en la entrada anterior.
+- Con la letra del teléfono al 150 o 200 %, el monto se ve entero y la moneda baja de renglón. Terminó la revisión independiente (diseño, accesibilidad, textos y funcionamiento, cada una con verificador aparte): no queda ningún hallazgo confirmado sin atender.
 - El cartel para imprimir lleva ahora el logotipo: decía la frase y el código, pero no su nombre.
 - Cuestionario: pregunta por Los Tucanes de Tijuana en Ámsterdam (visto solo en una publicación propia; no se publica hasta confirmarlo).
 - Archivos: `sitio/`, `herramientas/generar.py`, `CHANGELOG.md`.

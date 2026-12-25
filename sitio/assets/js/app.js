@@ -173,7 +173,7 @@
     function pintarMonto() {
       const c = importe(), { sugeridos } = reglas();
       eco.textContent = campo.value || "0";
-      cajaMonto.style.setProperty("--k", Math.min(1, 4.4 / Math.max(1, eco.textContent.length + (simbolo(moneda, true).length - 1) * .7)).toFixed(3));
+      cajaMonto.style.setProperty("--k", Math.min(1, 4.3 / Math.max(1, eco.textContent.length + (simbolo(moneda, true).length - 1) * .7)).toFixed(3));
       cajaMonto.classList.toggle("con-cuernos", /0$/.test(campo.value.trim()));
       cajaMonto.classList.toggle("al-final", idioma === "fr");
       signo.textContent = simbolo(moneda, true);
