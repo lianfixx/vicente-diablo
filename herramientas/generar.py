@@ -247,10 +247,11 @@ def prensa():
 <div class="prensa-alto">
 <div><h1 data-t="prensa.titulo"></h1>
 <p class="entrada" data-t="prensa.bajada"></p>
-<p class="cartel"><span data-t="contratar.cartel"></span> <a href="https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/" target="_blank" rel="noopener">Amsterdam Dance Event 2026</a>, <a href="https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/" target="_blank" rel="noopener">Música al carrer 2024</a>, <a href="https://musicon.nl/event/latin-night-live-vicente-diablo/" target="_blank" rel="noopener">Musicon 2027</a></p>
+<p class="cartel"><span data-t="contratar.cartel"></span> <a href="https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/" target="_blank" rel="noopener">Amsterdam Dance Event 2026</a>, <a href="https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/" target="_blank" rel="noopener">Música al carrer, Pollença 2024</a>, <a href="https://musicon.nl/event/latin-night-live-vicente-diablo/" target="_blank" rel="noopener">Musicon 2027</a></p>
 <p class="acciones"><a class="boton-dar" href="/?quien=festival#contratar" data-t="prensa.boton"></a><a class="boton-claro" data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir"></a></p></div>
 <img src="/images/formato-solo.webp" width="720" height="721" alt="" data-t-alt="foto.solo">
 </div>
+<figure class="cita"><blockquote data-t="prensa.cita"></blockquote><figcaption><a href="https://www.fodors.com/world/mexico-and-central-america/mexico/oaxaca/places/puerto-escondido/things-to-do/nightlife" target="_blank" rel="noopener">Fodor’s Travel</a>, <span data-t="prensa.cita.de"></span></figcaption></figure>
 <section><h2 data-t="prensa.bio"></h2><div class="prensa-dos"><div>{copiar("corta")}</div><div>{copiar("larga")}</div></div></section>
 <section id="fechas" hidden><h2 data-t="fechas.titulo"></h2><ul id="fechas-lista"></ul></section>
 <section class="vivo"><h2 data-t="prensa.vivo"></h2><ul id="videos">{videos}</ul><p class="nota" data-t="prensa.youtube"></p></section>

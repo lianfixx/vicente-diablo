@@ -14,6 +14,7 @@
 .quien img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sol { position: absolute; left: 9%; bottom: 13%; width: 53.5%; height: auto; aspect-ratio: 107 / 126.5; color: var(--rojo); }
 .palma { position: absolute; right: -7cqw; bottom: 6cqw; width: 40cqw; height: auto; transform: scaleX(-1); }
+.marca { position: absolute; top: 33cqw; right: 5cqw; width: 31cqw; height: auto; color: var(--rojo); }
 .olas { position: absolute; left: 0; bottom: -1px; width: 100%; height: 13cqw; }
 .pie-cartel { display: flex; align-items: center; gap: 5cqw; padding: 1cqw 6cqw 5.5cqw; }
 .qr { flex: none; width: 38cqw; height: 38cqw; margin: -2cqw; background: #fff; }
@@ -25,6 +26,8 @@
 /* Carta es más baja que A4: se aprieta lo de abajo para que el dibujo conserve su lugar. */
 @container (min-aspect-ratio: 3 / 4) {
   .arte h1 { top: 4cqw; }
+  .marca { top: 30cqw; width: 26cqw; }
+  .palma { width: 31cqw; bottom: 5cqw; }
   .qr { width: 34cqw; height: 34cqw; }
   .pie-cartel { padding-bottom: 4cqw; }
 }

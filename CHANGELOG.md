@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 2026-12-24 · Publicación del sitio nuevo y correcciones de hechos
+- Agente: Claude Code
+- Solicitud: Emi, 24/12/2026: «continúa y publícalo cuando esté listo».
+- Publicación: PR 7 fusionado en `main` (930be4a). En este orden: respaldo de la base de producción, migración `0002_reservas.sql`, despliegue a https://vicente-diablo.pages.dev y concierto del 18/02/2027 en Musicon. Los cobros reales siguen apagados: propina y contratación llevan a WhatsApp.
+- Correcciones que pidió la comprobación independiente de los hechos:
+  - «En cartel» pasa a «En el programa de», con ciudad y año: las fuentes prueban que estuvo anunciado, y dos de las tres fechas ya pasaron.
+  - Música al carrer es «el ciclo de verano» de Pollença: lo presentaron el Ayuntamiento y la asociación de músicos, no solo el Ayuntamiento.
+  - Los datos para buscadores ya no lo dan por originario de Puerto Escondido.
+- Se suma en `/prensa/` una cita de la guía Fodor's sobre la banda del Foro Atemoztli. La leyeron textual dos revisores por separado («the talented house band fronted by Vicente "El Diablo"»); el elogio es a la banda y así se dice. Cambia lo anotado en la entrada anterior.
+- Con la letra del teléfono al 150 o 200 %, el monto se ve entero y la moneda baja de renglón. Terminó la revisión independiente (diseño, accesibilidad, textos y funcionamiento, cada una con verificador aparte): no queda ningún hallazgo confirmado sin atender.
+- El cartel para imprimir lleva ahora el logotipo: decía la frase y el código, pero no su nombre.
+- Cuestionario: pregunta por Los Tucanes de Tijuana en Ámsterdam (visto solo en una publicación propia; no se publica hasta confirmarlo).
+- Archivos: `sitio/`, `herramientas/generar.py`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (462); `VD_RESERVA=1 node pruebas/navegador.js` contra la vista previa → aprobado (182) antes de publicar; producción revisada a 390 y 1440 px, sin errores, y 16 direcciones con la respuesta esperada; cartel revisado en A4 y carta.
+- Pendiente: lo que solo pueden dar Emi y Vicente (cuenta de cobro, precios, facturación, rider, fotos con crédito, agencia en Países Bajos).
+
 ## 2026-12-24 · Marcas, empresas y festivales, y arreglos de accesibilidad
 - Agente: Claude Code
 - Solicitud: Emi, 24/12/2026: «Busca que te contraten no solo personas, y velo más como marcas, empresas, festivales, etc»; «continúa y publícalo cuando esté listo».
