@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 2026-12-25 · Publicación de la auditoría
+- Agente: Claude Code
+- Solicitud: Emi, 25/12/2026: publicarlo cuando esté listo y encargarse de lo de Cloudflare. El repositorio sigue público por ahora, por decisión de Emi.
+- Publicación: PR 11 (cef8476) en la vista previa y en https://vicente-diablo.pages.dev, desde `publicar-cloudflare.yml`. Los 77 archivos publicados son iguales a los de `main`. No hubo migraciones nuevas. Los cobros reales siguen apagados.
+- Llave de publicación: el secreto `CLOUDFLARE_API_TOKEN` solo podía leer y Cloudflare rechazaba la subida. Con autorización de Emi quedó con dos permisos, Pages: Edit y D1: Edit, solo en su cuenta. Desde ahora cada cambio en `main` se publica solo.
+- En la base de producción: la ciudad del concierto del 18/02/2027 pasa de «La Haya» a «Den Haag», y el enlace del cuestionario que ya existía vence el 23/02/2027.
+- Archivos: `CHANGELOG.md`.
+- Verificación: `node pruebas/navegador.js` contra la vista previa → aprobado (252), más la reserva real de prueba (1). Con la tarjeta de prueba de Stripe se pagó un anticipo de $4,750 MXN, que apartó la fecha, y una propina de €10. Producción revisada a 390, 1280 y 1440 px en tres idiomas, sin errores; 18 direcciones con la respuesta esperada.
+- Pendiente: que Vicente conteste el cuestionario, y los pasos de README, «Qué falta para cobrar».
+
 ## 2026-12-25 · Auditoría de fondo y arreglos
 - Agente: Claude Code
 - Solicitud: Emi, 25/12/2026: «audítame de fondo la página»; publicarlo cuando esté listo.
@@ -34,7 +44,7 @@
   - El trato que Vicente confirma en el cuestionario menciona, como las condiciones, los gastos ya hechos con terceros.
 - Archivos: `sitio/`, `functions/`, `herramientas/generar.py`, `pruebas/`, `.github/workflows/publicar-cloudflare.yml`, `README.md`, `documentos/REVISION-JURIDICA.md`, `CHANGELOG.md`.
 - Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (610), y detecta 61 de 61 fallas puestas a propósito; `node pruebas/navegador.js` contra el sitio completo en este equipo, con base propia y Stripe simulado → aprobado (249); panel y páginas públicas revisados con capturas a 390 y 1280 px.
-- Pendiente: publicar. Falta el secreto `CLOUDFLARE_API_TOKEN` en GitHub, que solo puede poner Emi (README, «Publicar»). Al publicar, cambiar en el panel «La Haya» por «Den Haag». Antes de encender los cobros, decir en el sitio quién pone el sonido, con lo que Vicente conteste (README, «Qué falta para cobrar»).
+- Pendiente: antes de encender los cobros, decir en el sitio quién pone el sonido, con lo que Vicente conteste (README, «Qué falta para cobrar»).
 
 ## 2026-12-25 · Cuestionario corto
 - Agente: Claude Code
