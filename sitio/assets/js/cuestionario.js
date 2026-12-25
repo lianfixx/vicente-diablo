@@ -188,7 +188,7 @@
     if (paso === "inicio") {
       const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
       return pantalla({}, h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
-        hechas ? h("p", {}, `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : h("p", {}, `Son ${todas.length} preguntas para dejar lista tu página. Varias se contestan con un toque.`),
+        hechas ? h("p", {}, `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : h("p", {}, `Son ${todas.length} preguntas para completar tu página. Varias se contestan con un toque.`),
         h("p", {}, "Se guarda solo: puedes dejarlo a medias y volver con este mismo enlace. Lo que no sepas, sáltalo."),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
           hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));

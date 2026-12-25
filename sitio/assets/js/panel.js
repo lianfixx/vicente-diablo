@@ -826,7 +826,7 @@
         await trabajando(b, async () => {
           try {
             const url = completo((await api("POST", "cuestionario", {})).url);
-            resultado("cuestionario", "Enlace listo. Mándaselo a Vicente.", { extra: entregar(url, `Hola, Vicente. Te paso las preguntas para terminar tu página. Son ${VD_PREGUNTAS.length}, se contestan rápido y se guardan solas: ${url}`) });
+            resultado("cuestionario", "Enlace listo. Mándaselo a Vicente.", { extra: entregar(url, `Hola, Vicente. Te paso las preguntas para completar tu página. Son ${VD_PREGUNTAS.length}, se guardan solas y puedes hacerlas en partes. El enlace es solo para ti: ${url}`) });
           } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("cuestionario", explicar(x)); }
         });
       } }, q ? "Crear otro enlace" : "Crear enlace para Vicente")),
