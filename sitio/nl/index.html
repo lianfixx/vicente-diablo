@@ -30,7 +30,7 @@
 <link rel="preload" as="image" imagesrcset="/images/vicente-guitarra-640.webp 640w, /images/vicente-guitarra.webp 974w" imagesizes="(min-width: 60rem) 54vw, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/sitio.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"MusicGroup","name":"Vicente Diablo","url":"https://vicente-diablo.pages.dev/","image":"https://vicente-diablo.pages.dev/og.jpg","logo":"https://vicente-diablo.pages.dev/assets/img/logo.svg","genre":["Cumbia","Salsa","Reggae","Canción mexicana"],"alternateName":"Vicente García Torres","description":"Músico mexicano de cumbia, salsa, reggae y canción mexicana","sameAs":["https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/","https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM","https://music.apple.com/mx/artist/vicente-diablo/1616558530","https://www.youtube.com/@elshowdeldiablo4447","https://www.instagram.com/vicentediablo/","https://www.tiktok.com/@vicentediablooficial","https://www.facebook.com/VicenteGarciaElDiablo/"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MusicGroup","name":"Vicente Diablo","url":"https://vicente-diablo.pages.dev/","image":"https://vicente-diablo.pages.dev/og.jpg","logo":"https://vicente-diablo.pages.dev/assets/img/logo.svg","genre":["Cumbia","Salsa","Reggae","Canción mexicana"],"alternateName":"Vicente García Torres","description":"Mexicaanse muzikant met cumbia, salsa, reggae en Mexicaanse liedjes","sameAs":["https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/","https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM","https://music.apple.com/mx/artist/vicente-diablo/1616558530","https://www.youtube.com/@elshowdeldiablo4447","https://www.instagram.com/vicentediablo/","https://www.tiktok.com/@vicentediablooficial","https://www.facebook.com/VicenteGarciaElDiablo/"]}</script>
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
@@ -93,25 +93,25 @@
     <form id="propina" method="dialog" novalidate>
       <p class="remate" id="remate" data-t="donar.remate">Een fooi is genoeg.</p>
       <div class="monto" id="monto-caja">
-        <span class="signo" id="signo" aria-hidden="true">$</span>
+        <span class="signo" id="signo" aria-hidden="true">€</span>
         <span class="cifras">
-          <span class="eco" id="eco" aria-hidden="true">200</span>
-          <input id="monto" type="text" inputmode="decimal" value="200" autocomplete="off" maxlength="9" enterkeyhint="go" aria-label="Hoeveel je wilt geven" data-t-aria="donar.monto" aria-describedby="donar-falla">
+          <span class="eco" id="eco" aria-hidden="true">10</span>
+          <input id="monto" type="text" inputmode="decimal" value="10" autocomplete="off" maxlength="9" enterkeyhint="go" aria-label="Hoeveel je wilt geven" data-t-aria="donar.monto" aria-describedby="donar-falla">
           <svg class="cuernos" viewBox="0 0 107 34" aria-hidden="true"><use href="/assets/img/papel.svg#cabeza" width="107" height="126.5"/></svg>
         </span>
         <label class="moneda"><span class="oculto" data-t="donar.moneda">Valuta</span>
-          <select data-moneda><option value="mxn">MXN</option><option value="usd">USD</option><option value="eur">EUR</option></select>
+          <select data-moneda><option value="mxn">MXN</option><option value="usd">USD</option><option value="eur" selected>EUR</option></select>
         </label>
       </div>
       <svg class="cola" id="cola" aria-hidden="true"><path/></svg>
       <div class="puas" id="puas" role="group" aria-label="Suggesties" data-t-aria="donar.sugerencias">
-        <button type="button" class="pua" data-importe="10000" aria-pressed="false">$100</button>
-        <button type="button" class="pua" data-importe="20000" aria-pressed="true">$200</button>
-        <button type="button" class="pua" data-importe="50000" aria-pressed="false">$500</button>
-        <button type="button" class="pua" data-importe="100000" aria-pressed="false">$1,000</button>
+        <button type="button" class="pua" data-importe="10000" aria-pressed="false">€ 5</button>
+        <button type="button" class="pua" data-importe="20000" aria-pressed="true">€ 10</button>
+        <button type="button" class="pua" data-importe="50000" aria-pressed="false">€ 20</button>
+        <button type="button" class="pua" data-importe="100000" aria-pressed="false">€ 50</button>
       </div>
       <p class="falla" id="donar-falla" role="alert" hidden></p>
-      <button class="boton-dar" id="dar" type="submit">Darle $200 al Diablo</button>
+      <button class="boton-dar" id="dar" type="submit">Geef de duivel € 10</button>
       <p class="nota"><span id="donar-nota" data-t="donar.nota">Eén betaling met kaart, Apple Pay of Google Pay. Veilig via Stripe.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Voorwaarden</a></p>
       <p class="atajo"><a href="#contratar" data-t="donar.atajo">Cumbia, salsa en reggae op je evenement</a></p>
     </form>
@@ -163,7 +163,7 @@
       <ol>
         <li class="parada"><span class="senal senal-1"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mexico"/></svg></span><div><h3 data-t="el.mexico.t">Mexico-Stad</h3><p data-t="el.mexico.p">Op zijn vijftiende zong hij in het openbaar vervoer. Later studeerde hij aan het Nationaal Conservatorium.</p></div><img src="/images/parada-mexico.webp" width="900" height="900" alt="Vicente zingt in pak met zijn gitaar en maakt met zijn hand de duivelshoorns" data-t-alt="foto.mexico" loading="lazy"></li>
         <li class="parada"><span class="senal senal-2"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-puerto"/></svg></span><div><h3 data-t="el.puerto.t">Puerto Escondido</h3><p data-t="el.puerto.p">Aan deze kust van Oaxaca ontstond zijn band Maíz d’Elvis. Twee van zijn liedjes zijn genoemd naar plekken hier: El Son de Puerto en, met LaChilanBalam, Chacahua.</p></div><img src="/images/parada-puerto.webp" width="900" height="855" alt="Vicente staat met zijn rug naar ons toe op het strand en kijkt naar de zonsondergang" data-t-alt="foto.puerto" loading="lazy"></li>
-        <li class="parada"><span class="senal senal-3"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mallorca"/></svg></span><div><h3 data-t="el.mallorca.t">Mallorca</h3><p data-t="el.mallorca.p">Salsa met Diablo con Manteca, uit het stadje Pollença, waar hij in 2024 op het programma stond van Música al carrer, de zomerconcerten van het stadje. Op het eiland nam hij een groot deel van zijn videoserie op.</p></div><img src="/images/parada-mallorca.webp" width="960" height="675" alt="Vicente zingt met zijn band, allemaal in het wit" data-t-alt="foto.mallorca" loading="lazy"></li>
+        <li class="parada"><span class="senal senal-3"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mallorca"/></svg></span><div><h3 data-t="el.mallorca.t">Mallorca</h3><p data-t="el.mallorca.p">Salsa met Diablo con Manteca, uit het stadje Pollença, waar hij in 2024 op het programma stond van Música al carrer, de zomerconcerten van het stadje. Op het eiland nam hij een deel van zijn videoserie op.</p></div><img src="/images/parada-mallorca.webp" width="960" height="675" alt="Vicente zingt met zijn band, allemaal in het wit" data-t-alt="foto.mallorca" loading="lazy"></li>
         <li class="parada"><span class="senal senal-4"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-marruecos"/></svg></span><div><h3 data-t="el.marruecos.t">Marokko</h3><p data-t="el.marruecos.p">Kamelen op het strand en een nummer met dbasser, Las Palabras de Argán, genoemd naar de boom die daar groeit.</p></div><img src="/images/parada-marruecos.webp" width="900" height="792" alt="Vicente en twee vrienden poseren met een kameel op het strand" data-t-alt="foto.marruecos" loading="lazy"></li>
         <li class="parada"><span class="senal senal-5"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-egipto"/></svg></span><div><h3 data-t="el.egipto.t">Dahab, Egypte</h3><p data-t="el.egipto.p">Aan de Rode Zee nam hij een video op bij zijn liedje La Evolución de mi Ciudad.</p></div><img src="/images/parada-egipto.webp" width="820" height="1064" alt="Vicente lacht met een sjaal om zijn hoofd in een straat in Dahab" data-t-alt="foto.egipto" loading="lazy"></li>
         <li class="parada"><span class="senal senal-6"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-amsterdam"/></svg></span><div><h3 data-t="el.amsterdam.t">Amsterdam</h3><p data-t="el.amsterdam.p">Met zijn gitaar voor het Rijksmuseum. In oktober 2026 stond hij op het officiële programma van Amsterdam Dance Event.</p></div><img src="/images/parada-amsterdam.webp" width="720" height="1152" alt="Vicente zingt met zijn gitaar voor het Rijksmuseum" data-t-alt="foto.amsterdam" loading="lazy"></li>
@@ -222,7 +222,7 @@
               <div class="hoy" aria-live="polite" aria-atomic="true"><dt data-t="contratar.hoy">Vandaag de helft</dt><dd id="trato-hoy"></dd></div>
               <div><dt data-t="contratar.resto">De rest, 7 dagen ervoor</dt><dd id="trato-resto"></dd></div>
             </dl>
-            <label class="moneda"><span class="oculto" data-t="donar.moneda">Valuta</span><select data-moneda data-largo><option value="mxn">Pesos (MXN)</option><option value="usd">Dólares (USD)</option><option value="eur">Euros (EUR)</option></select></label>
+            <label class="moneda"><span class="oculto" data-t="donar.moneda">Valuta</span><select data-moneda data-largo><option value="mxn">Peso’s (MXN)</option><option value="usd">Dollars (USD)</option><option value="eur" selected>Euro’s (EUR)</option></select></label>
             <p class="nota" data-t="contratar.resto.p">De duivel zit hier niet in de details: de prijs is inclusief belastingen, reis, verblijf en maaltijden. De locatie, stroom en vergunningen regel jij. De link om de rest te betalen krijg je per e-mail.</p>
             <p class="nota prueba" id="trato-prueba" data-t="contratar.prueba" hidden>Testmodus: er wordt geen echt geld afgeschreven.</p>
           </div>
@@ -239,7 +239,7 @@
       </div>
       <p class="falla" id="r-falla" role="alert" hidden></p>
       <button class="boton-dar" id="r-pagar" type="submit" data-t="contratar.boton.fecha">Kies een dag</button>
-      <p class="nota" id="r-nota" data-t="contratar.nota">Bedenk je je binnen de eerste vijf werkdagen, dan krijg je alles terug. Daarna: meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.</p>
+      <p class="nota" id="r-nota" data-t="contratar.nota">Bedenk je je binnen de eerste vijf werkdagen, dan krijg je alles terug. Daarna: meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug, min kosten die al aan derden zijn betaald; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.</p>
       <div class="cotizar" id="r-cotizar" hidden><p><a href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="contratar.cotizar">Offerte of btw-factuur nodig? Vraag het voordat je betaalt</a></p><p class="nota" data-t="contratar.marca">Filmen of zijn beeld gebruiken in een campagne? Dat spreek je apart en schriftelijk af.</p></div>
     </form>
     <div class="baile"><img class="fiesta" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="Vicente zingt in een ananashemd met één hand in de lucht" data-t-alt="foto.fiesta" loading="lazy"></div>
@@ -254,7 +254,7 @@
   <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>
 </footer>
 
-<div class="dock vidrio" id="dock" hidden><button class="boton-dar" type="submit" form="propina" id="dock-dar">Dar $200</button><a class="dock-contratar" href="#contratar" data-t="nav.contratar">Boeken</a></div>
+<div class="dock vidrio" id="dock" hidden><button class="boton-dar" type="submit" form="propina" id="dock-dar">Geef € 10</button><a class="dock-contratar" href="#contratar" data-t="nav.contratar">Boeken</a></div>
 <dialog class="video" id="video"><button type="button" class="redondo" id="video-cerrar" aria-label="Sluiten" data-t-aria="cerrar"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="video-marco"></div></dialog>
 </body>
 </html>

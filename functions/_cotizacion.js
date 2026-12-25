@@ -55,11 +55,26 @@ const haceDias = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
 /**
  * Borra las reservas del sitio que nadie pagó: las de una fecha que ya pasó y, como dice el aviso de privacidad, las de hace
  * más de 30 días, también canceladas. Si intentaron pagar hace poco se espera: el aviso de Stripe puede tardar 3 días.
+ * Antes de borrar pregunta a Stripe: si alguien pagó y el aviso no llegó, la registra. Va de diez en diez y nunca falla:
+ * la que no se pueda revisar se queda para la próxima.
  */
-export const limpiarReservas = (env) => env.DB.prepare(
-  `DELETE FROM cotizaciones WHERE origen = 'sitio' AND pago IS NULL AND ((estado = 'pendiente' AND fecha < ?1)
-     OR (estado IN ('pendiente','cancelada') AND creado < ?2 AND COALESCE(aceptado, '') < ?3))`,
-).bind(hoyMexico(), haceDias(30), haceDias(4));
+export async function limpiarReservas(env, origen) {
+  const hoy = hoyMexico(), anotar = (e) => console.error(e?.message);
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT * FROM cotizaciones WHERE origen = 'sitio' AND pago IS NULL AND ((estado = 'pendiente' AND fecha < ?1)
+         OR (estado IN ('pendiente','cancelada') AND creado < ?2 AND COALESCE(aceptado, '') < ?3)) ORDER BY creado LIMIT 10`,
+    ).bind(hoy, haceDias(30), haceDias(4)).all();
+    await Promise.all(results.map(async (c) => {
+      const s = c.sesion && (await buscar(env, `/v1/checkout/sessions/${c.sesion}`));
+      if (s?.payment_status !== "paid") return env.DB.prepare("DELETE FROM cotizaciones WHERE id = ? AND pago IS NULL AND sesion IS ?").bind(c.id, c.sesion).run();
+      if (c.fecha < hoy) return enConflicto(env, c.id, s.id, idDe(s.payment_intent), idDe(s.customer));
+      return confirmarAnticipo(env, s, origen);
+    }).map((p) => p.catch(anotar)));
+  } catch (e) {
+    anotar(e);
+  }
+}
 
 /* ---------- anticipo pagado ---------- */
 
@@ -109,17 +124,23 @@ async function apartar(env, c, sesion, pago, cliente) {
   }
 }
 
+/** Condición SQL de `mover`: al contrato le toca otra factura del saldo. El día del evento ya no: vencería después. */
+const OTRA_FACTURA = "saldo_pagado IS NULL AND total > anticipo AND (estado = 'conflicto' OR (estado = 'apartada' AND ?1 > ?10))";
 /**
  * Cambia el día, la hora o el lugar de un contrato pagado, en una sola instrucción. Null si el día se ocupó o el contrato
- * cambió mientras tanto. `factura_url` se vacía para que `facturarSaldo` haga la factura nueva, ahora o al reintentar.
+ * cambió mientras tanto. Uno que pagó y se quedó sin fecha («conflicto») queda apartado o liquidado en la que se le ponga.
+ * `factura_url` se vacía para que `facturarSaldo` haga la factura nueva, ahora o al reintentar.
  */
-export async function mover(env, c, { fecha, hora, lugar }) {
+export async function mover(env, c, { fecha, hora, lugar, region = c.region, detalle = c.detalle }) {
   try {
     return await env.DB.prepare(
-      `UPDATE cotizaciones SET fecha = ?1, hora = ?2, lugar = ?3, factura_url = CASE estado WHEN 'apartada' THEN NULL ELSE factura_url END,
-         factura_vence = CASE estado WHEN 'apartada' THEN ?4 ELSE factura_vence END
-       WHERE id = ?5 AND estado = ?6 AND fecha = ?7 AND hora = ?8 AND lugar = ?9 AND (fecha = ?1 OR NOT ${OCUPADA}) RETURNING *`,
-    ).bind(fecha, hora, lugar, vencimiento(fecha), c.id, c.estado, c.fecha, c.hora, c.lugar).first();
+      `UPDATE cotizaciones SET fecha = ?1, hora = ?2, lugar = ?3, region = ?11, detalle = ?12,
+         estado = CASE WHEN estado <> 'conflicto' THEN estado WHEN saldo_pagado IS NULL AND total > anticipo THEN 'apartada' ELSE 'liquidada' END,
+         factura_url = CASE WHEN ${OTRA_FACTURA} THEN NULL ELSE factura_url END,
+         factura_vence = CASE WHEN ${OTRA_FACTURA} THEN ?4 ELSE factura_vence END
+       WHERE id = ?5 AND estado = ?6 AND fecha = ?7 AND hora = ?8 AND lugar = ?9
+         AND ((fecha = ?1 AND estado <> 'conflicto') OR NOT ${OCUPADA}) RETURNING *`,
+    ).bind(fecha, hora, lugar, vencimiento(fecha), c.id, c.estado, c.fecha, c.hora, c.lugar, hoyMexico(), region, detalle).first();
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) return null;
     throw e;
@@ -179,6 +200,10 @@ async function sigueIgual(env, c) {
   return a.estado === "apartada" && ["fecha", "hora", "lugar"].every((k) => a[k] === c[k]);
 }
 
+/** Lo de una factura se guarda solo si el contrato sigue en el mismo día, hora y lugar: si lo movieron, quien lo movió hace la suya. */
+const MISMO = "id = ? AND fecha = ? AND hora = ? AND lugar = ?";
+const mismo = (c) => [c.id, c.fecha, c.hora, c.lugar];
+
 /** Crea, cierra y envía la factura del saldo. `factura_url` se guarda al final: es la señal de que ya se envió. */
 export async function facturarSaldo(env, c, origen) {
   if (c.factura && c.factura_url) return;
@@ -219,7 +244,7 @@ export async function facturarSaldo(env, c, origen) {
     }
     await stripe(env, "POST", `/v1/invoices/${f.id}/send`, {}, { idempotencia: `${SITIO}-enviar-${f.id}-${hoyMexico()}` });
   }
-  await env.DB.prepare("UPDATE cotizaciones SET factura_url = ? WHERE id = ?").bind(f.hosted_invoice_url || "", c.id).run();
+  await env.DB.prepare(`UPDATE cotizaciones SET factura_url = ? WHERE ${MISMO}`).bind(f.hosted_invoice_url || "", ...mismo(c)).run();
   if (f.status === "paid") await saldoPagado(env, conMarca(f, c));
 }
 
@@ -246,9 +271,9 @@ async function crearFactura(env, c, origen) {
       footer: (T[c.idioma] || T.es).pie(origen),
       metadata: { sitio: SITIO, tipo: "saldo", cotizacion: c.id, fecha: c.fecha },
     }, { idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || "primera"}-${(await huella(descripcion)).slice(0, 12)}` });
-    await env.DB.prepare("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?").bind(vence, c.id).run();
+    await env.DB.prepare(`UPDATE cotizaciones SET factura_vence = ? WHERE ${MISMO}`).bind(vence, ...mismo(c)).run();
   }
-  await env.DB.prepare("UPDATE cotizaciones SET factura = ? WHERE id = ?").bind(f.id, c.id).run();
+  await env.DB.prepare(`UPDATE cotizaciones SET factura = ? WHERE ${MISMO}`).bind(f.id, ...mismo(c)).run();
   return f;
 }
 

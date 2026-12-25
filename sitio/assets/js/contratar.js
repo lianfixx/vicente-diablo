@@ -123,7 +123,10 @@
   function decir(claveTexto) {
     falla.textContent = claveTexto ? t(claveTexto) : ""; falla.dataset.clave = claveTexto; falla.hidden = !claveTexto;
     if (!/^contratar\.error(\.ritmo|\.lleno|\.pagada)?$/.test(claveTexto)) return;
-    const a = Object.assign(document.createElement("a"), { textContent: t("pie.escribir"), href: porWhatsApp(), target: "_blank", rel: "noopener" });
+    const a = Object.assign(document.createElement("a"), { textContent: t("pie.escribir"), target: "_blank", rel: "noopener" });
+    // Lleva lo que diga el formulario al tocarlo. Quien ya pagó no pregunta el precio: abre el chat sin mensaje.
+    const armar = () => { a.href = claveTexto === "contratar.error.pagada" ? VD.wa("") : porWhatsApp(); };
+    armar(); a.addEventListener("click", armar);
     falla.append(" ", a);
   }
   function marcar(n, mal) {

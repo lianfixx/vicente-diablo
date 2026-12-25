@@ -12,7 +12,7 @@
     es: {
       saltar: "Saltar al contenido", foto: "Vicente Diablo ríe mientras toca la guitarra",
       titulo: "Cotización para {nombre}", pacto: "{nombre}, este es el trato", falta: "La fecha todavía no está apartada. Revisa los datos y paga aquí abajo para apartarla.",
-      cambiar: "Cambiar el día, el lugar o la moneda", vale: "Este precio vale hasta el {fecha}.", cancelar5: "Si cancelas en los primeros cinco días hábiles, se te devuelve todo.", cancelar: "Con más de 30 días de anticipación cambias la fecha o se te devuelve lo pagado; entre 30 y 8 días pierdes el anticipo; con 7 días o menos pagas todo.",
+      cambiar: "Cambiar el día, el lugar o la moneda", vale: "Este precio vale hasta el {fecha}.", cancelar5: "Si cancelas en los primeros cinco días hábiles, se te devuelve todo.", cancelar: "Con más de 30 días de anticipación cambias la fecha o se te devuelve lo pagado, menos gastos ya hechos con terceros; entre 30 y 8 días pierdes el anticipo; con 7 días o menos pagas todo.",
       fecha: "Fecha", lugar: "Lugar", hora: "Hora", incluye: "Incluye",
       total: "Total", hoy: "Pagas hoy", hoyParte: "Pagas hoy, {parte} %", saldo: "Saldo", saldoFecha: "Saldo, a más tardar el {fecha}",
       pagado: "Anticipo pagado", correo: "Tu correo", correoAyuda: "Aquí te llegan el recibo y el enlace para pagar el saldo. Si necesitas factura (CFDI), pídela antes de pagar.", correoAyudaTotal: "Aquí te llega el recibo. Si necesitas factura (CFDI), pídela antes de pagar.",
@@ -40,7 +40,7 @@
     en: {
       saltar: "Skip to content", foto: "Vicente Diablo laughing as he plays guitar",
       titulo: "Quote for {nombre}", pacto: "{nombre}, here’s the deal", falta: "The date isn’t held yet. Check the details and pay below to hold it.",
-      cambiar: "Change the day, the place or the currency", vale: "This price is good until {fecha}.", cancelar5: "Cancel within the first five business days and you get everything back.", cancelar: "With more than 30 days to go you can move the date or get back what you paid; from 30 to 8 days you lose the deposit; with 7 days or less you pay in full.",
+      cambiar: "Change the day, the place or the currency", vale: "This price is good until {fecha}.", cancelar5: "Cancel within the first five business days and you get everything back.", cancelar: "With more than 30 days to go you can move the date or get back what you paid, minus costs already paid to third parties; from 30 to 8 days you lose the deposit; with 7 days or less you pay in full.",
       fecha: "Date", lugar: "Place", hora: "Time", incluye: "Includes",
       total: "Total", hoy: "You pay today", hoyParte: "You pay today, {parte}%", saldo: "Balance", saldoFecha: "Balance, due by {fecha}",
       pagado: "Deposit paid", correo: "Your email", correoAyuda: "Your receipt and the invoice for the balance go here.", correoAyudaTotal: "Your receipt goes here.",
@@ -68,7 +68,7 @@
     nl: {
       saltar: "Naar de inhoud", foto: "Vicente Diablo lacht terwijl hij gitaar speelt",
       titulo: "Offerte voor {nombre}", pacto: "{nombre}, dit is de afspraak", falta: "De datum ligt nog niet vast. Controleer de gegevens en betaal hieronder om hem vast te leggen.",
-      cambiar: "De dag, de plaats of de munt wijzigen", vale: "Deze prijs geldt tot en met {fecha}.", cancelar5: "Annuleer je binnen de eerste vijf werkdagen, dan krijg je alles terug.", cancelar: "Meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.",
+      cambiar: "De dag, de plaats of de munt wijzigen", vale: "Deze prijs geldt tot en met {fecha}.", cancelar5: "Annuleer je binnen de eerste vijf werkdagen, dan krijg je alles terug.", cancelar: "Meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug, min kosten die al aan derden zijn betaald; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.",
       fecha: "Datum", lugar: "Plaats", hora: "Tijd", incluye: "Inclusief",
       total: "Totaal", hoy: "Je betaalt nu", hoyParte: "Je betaalt nu {parte}%", saldo: "Restbedrag", saldoFecha: "Restbedrag, uiterlijk {fecha}",
       pagado: "Aanbetaling voldaan", correo: "Je e-mailadres", correoAyuda: "Hier ontvang je het betaalbewijs en de factuur voor het restbedrag.", correoAyudaTotal: "Hier ontvang je het betaalbewijs.",
@@ -96,7 +96,7 @@
     fr: {
       saltar: "Aller au contenu", foto: "Vicente Diablo rit en jouant de la guitare",
       titulo: "Devis pour {nombre}", pacto: "{nombre}, voici le pacte", falta: "La date n’est pas encore réservée. Vérifie les informations et paie ci-dessous pour la réserver.",
-      cambiar: "Changer le jour, le lieu ou la devise", vale: "Ce prix est valable jusqu’au {fecha}.", cancelar5: "Si tu annules dans les cinq premiers jours ouvrés, on te rend tout.", cancelar: "À plus de 30 jours, tu changes la date ou on te rembourse ; entre 30 et 8 jours, tu perds l’acompte ; à 7 jours ou moins, tu paies tout.",
+      cambiar: "Changer le jour, le lieu ou la devise", vale: "Ce prix est valable jusqu’au {fecha}.", cancelar5: "Si tu annules dans les cinq premiers jours ouvrés, on te rend tout.", cancelar: "À plus de 30 jours, tu changes la date ou on te rembourse, moins les frais déjà payés à des tiers ; entre 30 et 8 jours, tu perds l’acompte ; à 7 jours ou moins, tu paies tout.",
       fecha: "Date", lugar: "Lieu", hora: "Heure", incluye: "Compris",
       total: "Total", hoy: "Tu paies aujourd’hui", hoyParte: "Tu paies aujourd’hui, {parte} %", saldo: "Solde", saldoFecha: "Solde, au plus tard le {fecha}",
       pagado: "Acompte payé", correo: "Ton e-mail", correoAyuda: "Tu y recevras le reçu et la facture du solde.", correoAyudaTotal: "Tu y recevras le reçu.",
@@ -127,7 +127,7 @@
   const id = new URLSearchParams(location.search).get("c") || "";
   // Mientras se lee la cotización (o si no se encuentra): el idioma elegido en el sitio, el del navegador o inglés.
   let elegido; try { elegido = localStorage.getItem("vd-idioma"); } catch { /* sin almacenamiento */ }
-  let idioma = [elegido, ...(navigator.languages || [navigator.language || ""]).map((l) => l.slice(0, 2))].find((l) => Object.hasOwn(TEXTOS, l)) || "en";
+  let idioma = [elegido, ...(navigator.languages || [navigator.language || ""]).map((l) => l.slice(0, 2))].find((l) => Object.keys(TEXTOS).includes(l)) || "en";
   let c = null; // la cotización
   let intento = null; // al volver a mostrar el formulario: { correo, falla }
   let yaPago = false; // el servidor dijo que el anticipo ya está pagado, aunque la fecha siga sin confirmarse
@@ -157,7 +157,11 @@
     return `${s}${n}${moneda === "mxn" && idioma === "es" ? "\u00a0MXN" : ""}`;
   }
   const esFecha = (f) => /^\d{4}-\d\d-\d\d$/.test(f || "");
-  const fechaLarga = (f, semana) => (esFecha(f) ? new Intl.DateTimeFormat(LOCAL[idioma], { ...(semana && { weekday: "long" }), day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${f}T12:00:00Z`)) : f || "");
+  const fechaLarga = (f, semana) => {
+    if (!esFecha(f)) return f || "";
+    const s = new Intl.DateTimeFormat(LOCAL[idioma], { ...(semana && { weekday: "long" }), day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${f}T12:00:00Z`));
+    return idioma === "fr" ? s.replace(/\b1 (?=\p{L})/u, "1er ") : s;
+  };
   const conDia = (f) => { const s = fechaLarga(f, true); return idioma === "es" ? s.replace(",", "") : s; };
   const mayuscula = (s) => s.charAt(0).toLocaleUpperCase(LOCAL[idioma]) + s.slice(1);
   const horaTexto = (x) => (/^\d\d:\d\d$/.test(x || "") ? new Intl.DateTimeFormat(idioma === "en" ? "en-US" : LOCAL[idioma], { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(`2000-01-01T${x}:00Z`)) : x || "");

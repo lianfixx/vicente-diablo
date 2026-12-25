@@ -146,9 +146,9 @@ const DETALLE = {
   },
 };
 
-/** «Vicente con banda (4 músicos), 3 horas, en la Costa de Oaxaca.» */
+/** «Vicente con banda (4 músicos), 3 horas, en la Costa de Oaxaca.» Sin zona si el contrato se cambió de lugar. */
 export function describir(idioma, { region, formato, horas, musicos }) {
   const t = DETALLE[idioma];
   const gente = musicos > 1 ? ` (${cuantos(musicos, ...t.musicos)})` : "";
-  return `${t.formato[formato]}${gente}, ${cuantos(horas, ...t.horas)}, ${t.region[region]}.`;
+  return `${[`${t.formato[formato]}${gente}`, cuantos(horas, ...t.horas), t.region[region]].filter(Boolean).join(", ")}.`;
 }

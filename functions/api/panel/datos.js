@@ -19,7 +19,7 @@ const cuentaPausada = async (env, ajustes) => modo(env) === "real" && ajustes.co
 async function revisarSaldos(env, hoy) {
   const { results } = await env.DB.prepare(
     "SELECT * FROM cotizaciones WHERE estado = 'apartada' AND factura IS NOT NULL AND factura_vence <= ? ORDER BY fecha < ?, factura_vence LIMIT 10",
-  ).bind(sumarDias(hoy, 7), hoy).all();
+  ).bind(sumarDias(hoy, 21), hoy).all(); // los mismos días que DIAS_AVISO en panel.js
   await Promise.all(results.map((c) => revisarSaldo(env, c)));
 }
 
@@ -30,11 +30,10 @@ export const onRequestGet = manejar(async (contexto) => {
   const db = env.DB;
   const ajustes = await leerAjustes(env);
   // Lo que solo sabe Stripe. Si tarda más de 6 segundos el panel abre con lo guardado, y se verá en la siguiente lectura.
-  const deStripe = Promise.all([cuentaPausada(env, ajustes), revisarSaldos(env, hoy)]);
+  const deStripe = Promise.all([cuentaPausada(env, ajustes), revisarSaldos(env, hoy), limpiarReservas(env, origen)]);
   enSegundoPlano(contexto)(deStripe);
   const [pausada] = await Promise.race([deStripe, new Promise((r) => { setTimeout(r, 6000, [false]); })]);
-  const [, sumas, propinas, cotizaciones, bloqueos, conciertos, dispositivos, cuestionario] = (await db.batch([
-    limpiarReservas(env),
+  const [sumas, propinas, cotizaciones, bloqueos, conciertos, dispositivos, cuestionario] = (await db.batch([
     db.prepare(
       `SELECT moneda, COUNT(*) AS n, SUM(importe) AS total, SUM(CASE WHEN creado >= ?1 THEN importe ELSE 0 END) AS mes,
          SUM(CASE WHEN creado >= ?2 THEN importe ELSE 0 END) AS hoy FROM propinas GROUP BY moneda`,
@@ -65,7 +64,7 @@ export const onRequestGet = manejar(async (contexto) => {
     cotizaciones: cotizaciones.map((q) => ({
       ...q,
       // Se guarda en el idioma del cliente; el panel se lee en español.
-      detalle: q.region ? describir("es", q) : q.detalle,
+      detalle: q.formato ? describir("es", q) : q.detalle,
       // Su enlace ya no sirve para pagar aunque el día siga libre.
       caducada: q.estado === "pendiente" && Boolean(impedimento(env, ajustes, q, hoy)),
       vale: valeHasta(q),

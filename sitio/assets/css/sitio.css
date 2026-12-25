@@ -505,6 +505,7 @@ html { scroll-padding-bottom: 6rem; }
 
 /* En neerlandés, la jota de «wil je» se mete bajo la ele y se lee una sola palabra. */
 :lang(nl) .donar h1, :lang(nl) legend[data-t="contratar.formato"] { word-spacing: .07em; }
+:lang(nl) :is(#el-titulo, [data-t="el.fiesta.t"], [data-t="prensa.titulo"], #g-titulo, #mensaje h2), :lang(fr) #r-pagar.quieto { word-spacing: .12em; }
 /* Las listas las llena el código: mientras, guardan su alto para que el navegador no crea cerca las fotos de abajo y las baje. */
 @media (scripting: enabled) {
   #discos:empty { min-height: 20rem; } #videos:empty { min-height: 39rem; }

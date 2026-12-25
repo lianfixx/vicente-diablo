@@ -1,9 +1,11 @@
 /*
- * POST /api/panel/mover {id, fecha, hora, lugar} · cambia el día, la hora o el lugar de un contrato pagado que no ha pasado.
- * Lo pagado se conserva. Si falta el saldo, la factura se anula y sale otra; si Stripe falla, la fecha ya quedó cambiada y
+ * POST /api/panel/mover {id, fecha, hora, lugar, antes} · cambia el día, la hora o el lugar de un contrato pagado que no ha
+ * pasado, o le pone fecha a quien pagó y se quedó sin ella. `antes` es lo que se veía en el panel: si otro dispositivo ya lo
+ * cambió, responde 409. Lo pagado se conserva. Si falta el saldo, la factura se anula y sale otra; si Stripe falla, la fecha ya quedó cambiada y
  * la factura se manda con /api/panel/factura.
  */
 import { leerCotizacion, fechaOcupada, mover, facturarSaldo, cerrarPaginas } from "../../_cotizacion.js";
+import { describir } from "../../_tarifas.js";
 import { json, manejar, leerJSON, texto, horaValida, fechaReal, hoyMexico, enSegundoPlano, Falla } from "../../_util.js";
 
 export const onRequestPost = manejar(async (contexto) => {
@@ -14,20 +16,26 @@ export const onRequestPost = manejar(async (contexto) => {
   const hoy = hoyMexico();
   const nuevo = { fecha: d.fecha, hora: texto(d.hora, 5), lugar: texto(d.lugar, 160) };
   const campos = [
-    !(fechaReal(d.fecha) && d.fecha >= hoy) && "fecha",
+    !(fechaReal(d.fecha) && (d.fecha > hoy || d.fecha === c.fecha)) && "fecha", // para hoy ya no hay cuándo pagar el saldo
     nuevo.hora && !horaValida(nuevo.hora) && "hora",
     nuevo.lugar.length < 2 && "lugar",
   ].filter(Boolean);
   if (campos.length) throw new Falla("datos", 422, { campos });
-  if (!["apartada", "liquidada"].includes(c.estado) || c.fecha < hoy) throw new Falla("estado", 409);
+  // Un pago de más («doble-») se devuelve; no tiene fecha que ponerle.
+  const sinFecha = c.estado === "conflicto" && !c.id.startsWith("doble-");
+  if (sinFecha ? d.fecha < hoy : !["apartada", "liquidada"].includes(c.estado) || c.fecha < hoy) throw new Falla("estado", 409);
   // Sin cambios no se le manda otra factura.
-  if (Object.keys(nuevo).every((k) => nuevo[k] === c[k])) return json({ ok: true });
+  if (!sinFecha && Object.keys(nuevo).every((k) => nuevo[k] === c[k])) return json({ ok: true });
+  if (d.antes && Object.keys(nuevo).some((k) => (d.antes[k] || "") !== c[k])) throw new Falla("estado", 409);
 
-  const movida = await mover(env, c, nuevo);
-  if (!movida) throw new Falla(d.fecha !== c.fecha && (await fechaOcupada(env, d.fecha)) ? "fecha_ocupada" : "estado", 409);
+  // Lo que incluye una reserva del sitio nombra la zona: en otro lugar ya no sería cierta.
+  const zona = c.region && nuevo.lugar !== c.lugar ? { region: "", detalle: describir(c.idioma, { ...c, region: "" }) } : {};
+  const movida = await mover(env, c, { ...nuevo, ...zona });
+  const otroDia = sinFecha || d.fecha !== c.fecha;
+  if (!movida) throw new Falla(otroDia && (await fechaOcupada(env, d.fecha)) ? "fecha_ocupada" : "estado", 409);
   // Quien estuviera por pagar ese día ya no puede.
-  if (d.fecha !== c.fecha) enSegundoPlano(contexto)(cerrarPaginas(env, d.fecha));
-  if (movida.estado === "apartada") {
+  if (otroDia) enSegundoPlano(contexto)(cerrarPaginas(env, d.fecha));
+  if (movida.estado === "apartada" && movida.fecha > hoy) {
     try { await facturarSaldo(env, movida, new URL(request.url).origin); } catch (e) { console.error(e?.message); }
   }
   return json({ ok: true });

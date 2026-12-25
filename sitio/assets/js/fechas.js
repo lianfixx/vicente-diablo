@@ -6,7 +6,8 @@
   const { $, t, pintores, enPalabras } = VD;
   const crear = (etiqueta, texto, clase) => { const e = document.createElement(etiqueta); if (texto) e.textContent = texto; if (clase) e.className = clase; return e; };
   // Las fechas llegan después de que el navegador saltó a #el o #contratar y los empujan: si nadie ha tocado nada, se vuelve a saltar.
-  let tocada = false;
+  // Al recargar o regresar no: el navegador ya dejó a la persona donde iba.
+  let tocada = /^(reload|back_forward)$/.test(performance.getEntriesByType("navigation")[0]?.type);
   ["wheel", "touchstart", "pointerdown", "keydown"].forEach((e) => addEventListener(e, () => { tocada = true; }, { once: true, passive: true }));
   pintores.push(() => {
     const { conciertos } = VD.estado, aparece = seccion.hidden && conciertos.length;

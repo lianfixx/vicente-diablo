@@ -36,6 +36,7 @@ html:has(body.panel) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bo
 .resultado > p:first-child { font-weight: 600; }
 .resultado.mal > p:first-child { color: var(--error); }
 .resultado details { width: 100%; }
+:is(.atender, .resultado, #confirmar) p { overflow-wrap: anywhere; } /* un enlace de mapa como lugar no cabe en un renglón */
 .direccion { width: 100%; overflow-wrap: anywhere; font-size: .95rem; color: var(--gris); user-select: all; }
 
 .filas > li { padding: .9rem 0; border-top: 1px solid var(--linea); }
@@ -213,4 +214,5 @@ dialog p { margin: .75rem 0 1.5rem; }
 .revision .con-quitar p:first-child { font-weight: 600; }
 .revision .con-quitar p + p { white-space: pre-line; margin-top: .1rem; }
 .revision .sin { color: var(--gris); }
+.enlace[aria-busy="true"] { opacity: .55; cursor: progress; }
 @media (max-width: 22rem) { .recibido td .monto { white-space: normal; overflow-wrap: anywhere; } }

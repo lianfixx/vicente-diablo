@@ -282,9 +282,25 @@ def prensa():
 </div>"""
     destino = SITIO / "prensa" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    doc = pagina("/prensa/", "Prensa y contratación · Vicente Diablo", "Vicente Diablo para festivales, foros y marcas: biografía, videos, logotipo, próximas fechas y contacto directo.", cuerpo)
+    doc = pagina("/prensa/", f"{ES['pie.prensa']} · Vicente Diablo", "Vicente Diablo para festivales, foros y marcas: biografía, videos, logotipo, próximas fechas y contacto directo.", cuerpo)
     doc = doc.replace('<script src="/assets/js/app.js" defer></script>', '<script src="/assets/js/app.js" defer></script>\n<script src="/assets/js/fechas.js" defer></script>\n<script src="/assets/js/prensa.js" defer></script>')
     destino.write_text(rellenar(doc), encoding="utf-8")
+
+
+# Cómo se describe a Vicente en la ficha que leen los buscadores.
+FICHA = {
+    "es": "Músico mexicano de cumbia, salsa, reggae y canción mexicana",
+    "en": "Mexican musician who plays cumbia, salsa, reggae and Mexican songs",
+    "nl": "Mexicaanse muzikant met cumbia, salsa, reggae en Mexicaanse liedjes",
+    "fr": "Musicien mexicain de cumbia, salsa, reggae et chanson mexicaine",
+}
+# Lo que se ve al abrir cada portada antes de que cargue el código, o sin él: moneda, signo y cantidades sugeridas.
+PRIMERO = {
+    "es": ("mxn", "$", ["$100", "$200", "$500", "$1,000"]),
+    "en": ("usd", "$", ["$5", "$10", "$20", "$50"]),
+    "nl": ("eur", "€", ["€\u00a05", "€\u00a010", "€\u00a020", "€\u00a050"]),
+    "fr": ("eur", "€", ["5\u00a0€", "10\u00a0€", "20\u00a0€", "50\u00a0€"]),
+}
 
 
 def portada(lengua):
@@ -307,6 +323,22 @@ def portada(lengua):
         doc, n = re.subn(patron, lambda m: m.group(1) + html.escape(valor) if grupo else valor, doc)
         assert n == 1, (lengua, patron, n)
     doc = re.sub(r'(data-idioma="(\w\w)"[^>]*aria-pressed=")\w+', lambda m: m.group(1) + str(m.group(2) == lengua).lower(), doc)
+    moneda, signo, montos = PRIMERO[lengua]
+    cifra = re.sub(r"\D", "", montos[1])
+    for a, b in (
+        (">Darle $200 al Diablo<", f">{v['donar.boton'].replace('{monto}', montos[1])}<"),
+        (">Dar $200<", f">{v['donar.boton.corto'].replace('{monto}', montos[1])}<"),
+        ('id="signo" aria-hidden="true">$<', f'id="signo" aria-hidden="true">{signo}<'),
+        ('id="eco" aria-hidden="true">200<', f'id="eco" aria-hidden="true">{cifra}<'),
+        ('value="200"', f'value="{cifra}"'),
+        (f'"description":"{FICHA["es"]}"', f'"description":"{FICHA[lengua]}"'),
+        ('class="monto" id="monto-caja"', f'class="monto{" al-final" if lengua == "fr" else ""}" id="monto-caja"'),
+        (">Pesos (MXN)<", f">{v['moneda.mxn']}<"), (">Dólares (USD)<", f">{v['moneda.usd']}<"), (">Euros (EUR)<", f">{v['moneda.eur']}<"),
+        *((f">{x}</button>", f">{y}</button>") for x, y in zip(PRIMERO["es"][2], montos)),
+    ):
+        assert doc.count(a) == 1, (lengua, a)
+        doc = doc.replace(a, b)
+    doc = doc.replace(f'<option value="{moneda}">', f'<option value="{moneda}" selected>')
     destino = SITIO / lengua / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(rellenar(doc, v), encoding="utf-8")

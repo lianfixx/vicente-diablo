@@ -60,10 +60,12 @@
   };
 
   const caja = $(".idiomas"), gota = document.createElement("i");
-  gota.className = "gota"; caja?.append(gota);
+  gota.className = "gota";
   function moverGota() {
     const b = caja && $("[aria-pressed='true']", caja);
-    if (b) { gota.style.width = `${b.offsetWidth}px`; gota.style.transform = `translateX(${b.offsetLeft}px)`; }
+    if (!b) return;
+    gota.style.width = `${b.offsetWidth}px`; gota.style.transform = `translateX(${b.offsetLeft}px)`;
+    if (!gota.isConnected) caja.append(gota); // al cargar aparece en su lugar; solo se desliza al cambiar de idioma
   }
   function traducir() {
     raiz.lang = LOCAL[idioma];

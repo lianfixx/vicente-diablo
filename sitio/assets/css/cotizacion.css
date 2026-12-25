@@ -50,3 +50,5 @@ form .boton-dar { width: 100%; }
   .lado { display: grid; grid-template-rows: auto 1fr; padding: 1.5rem clamp(2.5rem, 6vw, 6rem) 2.5rem; }
   main { width: 100%; align-self: center; }
 }
+/* Teléfono con la letra del navegador al doble: el importe se ve completo. */
+@media (max-width: 17rem) { main { overflow-wrap: anywhere; } form, .estado { grid-template-columns: minmax(0, 1fr); } .cuenta dd { white-space: normal; } .cuenta .hoy dd { font-size: 1.4rem; } }
