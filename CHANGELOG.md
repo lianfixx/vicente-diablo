@@ -7,10 +7,11 @@
   - De 31 preguntas a 12: su historia, formatos, sonido, precio en la costa, en el resto de México y en Europa, días ocupados, el trato con quien lo contrata, factura, correo y domicilio, dónde ha tocado y crédito de las fotos. Se revisó desde tres ángulos por separado: contestarlo en el teléfono, qué dato necesita de verdad el sitio y que nada diga algo inexacto.
   - Los precios se piden como los publica el sitio: el total que paga quien contrata, con viaje incluido. Solo se pregunta por los formatos que marcó. La nota del panel, que pedía sumar el viaje, ya no lo duplica.
   - El trato se resume igual que las condiciones publicadas, con los cinco días para arrepentirse y lo que toca si cancela Vicente, y enlaza el texto completo. Se guarda lo que se le mostró junto con su respuesta, y el panel avisa si no lo aceptó.
+  - «¿Das factura?» distingue si está dado de alta, porque de eso depende qué falta. `documentos/REVISION-JURIDICA.md` explica quién emite el CFDI, con fuentes oficiales y dos puntos por consultar al SAT.
   - «Saltar» ya no llama más que contestar.
   - Página de gracias por la propina, en 4 idiomas: dice que se recibió la propina para Vicente; antes decía que ya iba con él.
-- Archivos: `sitio/assets/js/preguntas.js`, `sitio/assets/js/cuestionario.js`, `sitio/assets/js/panel.js`, `sitio/assets/css/panel.css`, `sitio/assets/js/textos.js`, `pruebas/navegador.js`, `pruebas/servidor.mjs`, `CHANGELOG.md`.
-- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (465); prueba nueva en navegador que contesta el cuestionario completo a 390 px → aprobada.
+- Archivos: `sitio/assets/js/preguntas.js`, `sitio/assets/js/cuestionario.js`, `sitio/assets/js/panel.js`, `sitio/assets/css/panel.css`, `sitio/assets/js/textos.js`, `documentos/REVISION-JURIDICA.md`, `pruebas/navegador.js`, `pruebas/servidor.mjs`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (465); `VD_RESERVA=1 node pruebas/navegador.js` contra la vista previa → aprobado (192), con una prueba nueva que contesta el cuestionario completo a 390 px; se repitió después de la redacción final.
 - Pendiente: que Emi lo apruebe y lo mande, y que Vicente lo conteste.
 
 ## 2026-12-24 · Publicación del sitio nuevo y correcciones de hechos
