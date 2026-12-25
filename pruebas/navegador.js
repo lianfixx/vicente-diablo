@@ -52,6 +52,47 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(await p.locator("h1:visible").count() === 1, `${ruta} tiene un solo h1 a la vista`);
     await cerrar(p);
   });
+  /* Contesta el cuestionario entero con un servidor simulado: no toca las respuestas reales de Vicente. */
+  grupo("Cuestionario", async (ok) => {
+    const p = await nueva({ viewport: { width: 390, height: 844 } }), guardado = {};
+    let enviado = false;
+    await p.route("**/api/cuestionario", async (r) => {
+      if (r.request().method() === "PUT") { const { cambios, terminado } = r.request().postDataJSON(); Object.assign(guardado, cambios); enviado ||= !!terminado; }
+      await r.fulfill({ json: r.request().method() === "PUT" ? { ok: true } : { respuestas: {}, terminado: false } });
+    });
+    await p.ir("/cuestionario/#prueba");
+    const capturas = process.env.VD_CAPTURAS, titulo = () => p.textContent("h1"), vistas = [], anchas = [];
+    const ver = async () => {
+      const t = await titulo(); vistas.push(t);
+      if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) anchas.push(t);
+      if (capturas) await p.screenshot({ path: `${capturas}/c-${String(vistas.length).padStart(2, "0")}.png`, fullPage: true });
+    };
+    const sigue = async () => { await ver(); await p.click("#sigue"); };
+    await ver(); await p.click("text=Empezar");
+    await ver(); await p.click("text=Sí, está bien");
+    await p.getByLabel("Solo", { exact: true }).check(); ok(!await p.isVisible("#mas"), "sin banda no pregunta cuántos son");
+    await p.getByLabel("Banda", { exact: true }).check(); await p.fill("#mas", "5"); await sigue();
+    await p.getByLabel("Solo en eventos chicos", { exact: true }).check(); await sigue();
+    ok(await p.locator("input:visible").count() === 3 && !await p.isVisible("text=Dúo"), "solo pide precio de los formatos que marcó");
+    await p.fill("#r-Solo", "6000"); await p.fill("#r-Banda", "18,000"); await p.fill("#mas", "2"); await sigue();
+    ok(await p.textContent("#sigue") === "Saltar", "lo que no sabe se puede saltar"); await sigue(); await sigue();
+    await p.fill("#r", "Del 10 al 25 de marzo, en Europa"); await sigue();
+    ok(await p.getAttribute("main a", "href") === "/legal/terminos/", "el trato enlaza las condiciones completas");
+    await ver(); await p.click("text=Sí, de acuerdo");
+    await p.getByLabel("No sé", { exact: true }).check(); await sigue();
+    await p.fill("#r-correo", "vicente@"); await p.click("#sigue"); ok(await p.isVisible("text=Ese correo no está completo."), "avisa si el correo está incompleto");
+    await p.fill("#r-correo", "vicente@ejemplo.mx"); await sigue();
+    await p.fill("#r", "Un hotel en Puerto"); await sigue();
+    ok(await p.waitForFunction(() => document.images.length === 4 && [...document.images].every((i) => i.naturalWidth), null, { timeout: 8000 }).then(() => true, () => false), "las fotos cargan"); await sigue();
+    await ver();
+    const revision = await p.textContent("main");
+    ok(/Dejaste 3 sin contestar/.test(revision) && /Solo: 6000 pesos/.test(revision) && /Banda: 18,000 pesos/.test(revision), "la revisión muestra lo que contestó y lo que falta");
+    await p.click("main .boton"); await p.waitForSelector("text=Ya lo recibimos"); await ver();
+    ok(enviado && guardado.trato?.ok === true && guardado.trato.dato.length === 5 && guardado.formatos.mas === "5", "guarda sus respuestas y el texto del trato que aceptó");
+    ok(vistas.length === 15 && !anchas.length, `son 12 preguntas y nada se sale de la pantalla ${anchas.join(" | ")}`);
+    ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
+    await cerrar(p);
+  });
   grupo("Rutas", async (ok) => {
     const p = await nueva();
     const r = await p.ir("/no-existe");

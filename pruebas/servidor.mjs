@@ -1362,7 +1362,7 @@ class Nodo {
   emitir(type) { for (let x = this; x; x = x.padre) for (const f of x.oidos[type] || []) f({ type, target: this, currentTarget: x, preventDefault() {} }); }
   focus() {} scrollIntoView() {}
 }
-const PANEL_JS = readFileSync(join(RAIZ, "sitio/assets/js/panel.js"), "utf8");
+const PANEL_JS = ["const window = globalThis;", ...["preguntas", "panel"].map((f) => readFileSync(join(RAIZ, `sitio/assets/js/${f}.js`), "utf8"))].join("\n"); // el mismo orden que en la página
 /** Abre un apartado del panel con los datos de la API. */
 async function pantalla(env, panel, hash) {
   const documento = new Nodo("document");
@@ -1384,6 +1384,21 @@ async function pantalla(env, panel, hash) {
     async tocar(s, tipo = "click") { $(s).emitir(tipo); await calma(); },
   };
 }
+
+await grupo("pantalla del panel: cuestionario", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const token = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
+  const contesta = (cambios) => pedir(env, "PUT", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${token}` }, datos: { cambios, terminado: true } });
+  await contesta({ formatos: { ops: ["Solo"] }, precio_costa: { Solo: "6000", Banda: "9000", mas: "2" }, trato: { ok: false, dato: ["Lo que se le mostró."], texto: "La mitad me parece mucho" } });
+  const avisa = async () => (await pantalla(env, panel, "#hoy")).$("#contenido").textContent.includes("Vicente no ha dicho que sí al trato");
+  es("avisa que no aceptó el trato", await avisa(), true);
+  const leido = (await pantalla(env, panel, "#ajustes")).$("#contenido").textContent;
+  es("sus respuestas, con lo que se le mostró y sin precios de lo que no ofrece",
+    ["Solo: 6000 pesos", "¿Cuántas horas tocas por ese precio? 2", "Lo que se le mostró.", "La mitad me parece mucho", "9000"].map((t) => leido.includes(t)), [true, true, true, true, false]);
+  await contesta({ trato: { ok: true, dato: ["Lo que se le mostró."] } });
+  es("al aceptarlo deja de avisar", await avisa(), false);
+});
 
 await grupo("pantalla del panel: reservas del sitio", async () => {
   const env = entorno();
