@@ -103,11 +103,11 @@ npx wrangler pages deploy --branch main     # producción
 
 ## Qué falta para cobrar
 
-Con una llave de prueba todo está abierto. Con la llave real no se cobra nada hasta terminar estos pasos:
+Con una llave de prueba todo está abierto. Con la llave real no se cobra nada hasta terminar estos pasos. Al 25/12/2026 están hechos el 2 y el 3, y el 1 en parte:
 
-1. **Activar la cuenta de Stripe** «Sistemas Digitales» con los datos de su titular, y describir ahí que cobra propinas y presentaciones por encargo de un músico. El motivo está en `documentos/REVISION-JURIDICA.md`, sección 3.
-2. **Guardar la llave real** en Cloudflare Pages como secreto `STRIPE_SECRET_KEY` de producción: `npx wrangler pages secret put STRIPE_SECRET_KEY`. Nunca en el repositorio.
-3. **Revisar el webhook** en Stripe: debe apuntar a `https://vicente-diablo.pages.dev/api/webhook` con tres eventos, `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`. Su firma se guarda como secreto `STRIPE_WEBHOOK_SECRET`.
+1. **Activar la cuenta de Stripe** «Sistemas Digitales». Stripe avisó el 25/12/2026 que ya puede cobrar; los depósitos al banco empiezan cuando termine de revisar los datos. Falta confirmar que la cuenta diga que cobra propinas y presentaciones por encargo de un músico, y preguntar a Stripe por escrito si lo acepta. El motivo está en `documentos/REVISION-JURIDICA.md`, sección 3.
+2. **Guardar la llave real** (hecho el 22/12/2026) en Cloudflare Pages como secreto `STRIPE_SECRET_KEY` de producción: `npx wrangler pages secret put STRIPE_SECRET_KEY`. Nunca en el repositorio.
+3. **Revisar el webhook** (hecho el 22/12/2026) en Stripe: debe apuntar a `https://vicente-diablo.pages.dev/api/webhook` con tres eventos, `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`. Su firma se guarda como secreto `STRIPE_WEBHOOK_SECRET`.
 4. **Encender los recibos por correo** en Stripe (Configuración → Negocio → Correos a clientes → «Pagos realizados») y completar los datos públicos: nombre legal, domicilio, correo de atención y enlace al aviso de privacidad. Sin esto el sitio promete un recibo que no llega. En modo de prueba no se mandan recibos. Ahí mismo, español como idioma predeterminado. Para que a Emi le llegue un correo por cada pago: https://dashboard.stripe.com/settings/user.
 5. **Poner los precios** en el panel. Con la llave real nunca se cobran los de prueba: sin precios guardados, contratar sigue por WhatsApp. Antes, con lo que Vicente conteste sobre el sonido, decir quién lo pone en la portada (`contratar.resto.p`, en los 4 idiomas), en «Precio y pagos» de las condiciones y en `describir()` de `functions/_tarifas.js`. Sin ese dato no se encienden los cobros.
 6. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
