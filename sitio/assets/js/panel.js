@@ -352,7 +352,8 @@
       else pon(`${c.nombre} no ha pagado el anticipo.`, falta, h("a", { class: "enlace", ...escribirle(c, "recordar") }, "Recordar por WhatsApp"));
     }
     const q = D.cuestionario;
-    if (!q?.terminado) pon(q && Object.keys(q.respuestas || {}).some((k) => k[0] !== "_") ? "Vicente empezó el cuestionario y falta que lo envíe." : "Vicente no ha contestado el cuestionario.", "De ahí salen su biografía, sus precios y los datos de su contrato.", irA("Ir al cuestionario", "#ajustes/cuestionario"));
+    if (!q?.terminado) pon(q && Object.keys(q.respuestas || {}).some((k) => k[0] !== "_") ? "Vicente empezó el cuestionario y falta que lo envíe." : "Vicente no ha contestado el cuestionario.", "De ahí salen su historia, sus precios y sus días ocupados.", irA("Ir al cuestionario", "#ajustes/cuestionario"));
+    else if (q.respuestas.trato?.ok !== true) pon("Vicente no ha dicho que sí al trato con quien lo contrata.", q.respuestas.trato?.texto || "Dejó esa pregunta sin contestar. Háblalo con él antes de encender los cobros.", irA("Ver sus respuestas", "#ajustes/cuestionario"));
     return filas.length ? h("ul", { class: "filas atender" }, filas) : h("p", { class: "vacio" }, "Todo al corriente.");
   };
 
@@ -364,7 +365,7 @@
     return [h("table", { class: "recibido" }, h("thead", {}, h("tr", {}, h("td", {}), h("th", { scope: "col" }, "Hoy"), h("th", { scope: "col" }, "Este mes"))), h("tbody", {},
       h("tr", {}, h("th", { scope: "row" }, "Propinas"), celda(D.propinas.hoy), celda(D.propinas.mes)),
       h("tr", {}, h("th", { scope: "row" }, "Contratos"), celda(contratos.hoy), celda(contratos.mes)))),
-      h("p", { class: "nota" }, "Es lo cobrado, sin descontar devoluciones ni la comisión de Stripe. ", h("a", { href: enStripe("balance/overview"), ...afuera }, "Ver el saldo real en Stripe"))];
+      h("p", { class: "nota" }, "Es lo que se cobró, antes de devoluciones y descuentos. ", h("a", { href: enStripe("balance/overview"), ...afuera }, "Ver el saldo real en Stripe"))];
   };
 
   armar.propinas = () => {
@@ -795,7 +796,7 @@
       mandar($("button[type=submit]", f), { formatos, precios, cambio }, yaGuardado);
     });
     return [h("p", { id: "precios-como" }, comoVanPrecios()),
-      h("p", { class: "nota" }, `Cada precio es el total que paga el cliente, con impuestos, traslado, hospedaje y comidas: así lo promete el sitio. En el cuestionario Vicente da su precio sin el viaje; súmaselo aquí. Deja vacío lo que no ofreces.${ejemplo ? " Lo que dice «Ej.» es solo un ejemplo: no se guarda." : ""}`), f];
+      h("p", { class: "nota" }, `Cada precio es el total que paga el cliente, con impuestos, traslado, hospedaje y comidas: así lo promete el sitio. Así lo contesta Vicente en el cuestionario. Deja vacío lo que no ofrece.${ejemplo ? " Lo que dice «Ej.» es solo un ejemplo: no se guarda." : ""}`), f];
   };
 
   armar.correo = () => h("form", { novalidate: true, class: "formulario", onsubmit(e) {
@@ -811,13 +812,13 @@
   const entregar = (url, texto) => () => [h("p", { class: "direccion" }, url), h("div", { class: "acciones" }, h("a", { class: "boton", href: whatsapp(texto), ...afuera }, "Enviar por WhatsApp"), botonCopiar("Copiar enlace", url))];
 
   armar.cuestionario = () => {
-    const q = D.cuestionario, contestadas = q ? VD_PREGUNTAS.filter((p) => VD_ENPALABRAS(p, q.respuestas?.[p.id])) : [];
-    const temas = [...new Set(contestadas.map((p) => p.tema))];
-    const texto = () => temas.map((t) => `${t.toUpperCase()}\n\n${contestadas.filter((p) => p.tema === t).map((p) => `${p.pregunta}\n${p.dato ? `${p.dato.join("\n")}\n` : ""}${VD_ENPALABRAS(p, q.respuestas[p.id])}`).join("\n\n")}`).join("\n\n\n");
+    const q = D.cuestionario, contestadas = q ? VD_PREGUNTAS.filter((p) => VD_ENPALABRAS(p, q.respuestas?.[p.id], q.respuestas)) : [];
+    const respuesta = (p) => q.respuestas[p.id], visto = (p) => respuesta(p).dato || p.dato || []; // lo que se le mostró al contestar
+    const texto = () => contestadas.map((p) => [p.pregunta, ...visto(p), VD_ENPALABRAS(p, respuesta(p), q.respuestas)].join("\n")).join("\n\n");
     return [
-      h("p", {}, q?.terminado ? `Vicente lo envió (${cuando(q.terminado)}).` : contestadas.length ? `Va en ${contestadas.length} ${contestadas.length === 1 ? "respuesta" : "respuestas"}; la última la guardó ${/^(hoy|ayer)$/.test(cuando(q.actualizado)) ? cuando(q.actualizado) : `el ${cuando(q.actualizado)}`}. Falta que lo envíe.` : "Unas preguntas cortas para completar su página y sus contratos. Las contesta en su teléfono, en unos 10 minutos."),
+      h("p", {}, q?.terminado ? `Vicente lo envió (${cuando(q.terminado)}).` : contestadas.length ? `Va en ${contestadas.length} ${contestadas.length === 1 ? "respuesta" : "respuestas"}; la última la guardó ${/^(hoy|ayer)$/.test(cuando(q.actualizado)) ? cuando(q.actualizado) : `el ${cuando(q.actualizado)}`}. Falta que lo envíe.` : `Son ${VD_PREGUNTAS.length} preguntas cortas para completar su página. Las contesta en su teléfono.`),
       contestadas.length > 0 && h("details", { class: "mas" }, h("summary", { "data-foco": "respuestas" }, "Ver respuestas"),
-        temas.map((t) => [h("h3", {}, t), contestadas.find((p) => p.tema === t).privado && h("p", { class: "nota" }, "Es privado. No lo publiques ni lo compartas."), h("dl", { class: "respuestas" }, contestadas.filter((p) => p.tema === t).map((p) => h("div", {}, h("dt", {}, p.pregunta), p.dato && h("dd", { class: "nota" }, p.dato.join("\n")), h("dd", {}, VD_ENPALABRAS(p, q.respuestas[p.id])))))]),
+        h("dl", { class: "respuestas" }, contestadas.map((p) => h("div", {}, h("dt", {}, p.pregunta), visto(p).length > 0 && h("dd", { class: "nota" }, visto(p).join("\n")), h("dd", {}, VD_ENPALABRAS(p, respuesta(p), q.respuestas)), p.privado && h("dd", { class: "nota" }, "El domicilio es privado: no lo publiques.")))),
         h("div", { class: "acciones" }, botonCopiar("Copiar todas las respuestas", texto))),
       !resultados.cuestionario && h("p", { class: "nota" }, "Si ya le mandaste un enlace, al crear otro el anterior deja de servir. Sus respuestas siguen guardadas."),
       h("div", { class: "acciones" }, h("button", { type: "button", class: contestadas.length ? "boton-claro" : "boton", "data-foco": "q-crear", async onclick(e) {
@@ -825,7 +826,7 @@
         await trabajando(b, async () => {
           try {
             const url = completo((await api("POST", "cuestionario", {})).url);
-            resultado("cuestionario", "Enlace listo. Mándaselo a Vicente.", { extra: entregar(url, `Hola, Vicente. Estas son las preguntas para tu página. Son unos 10 minutos y se guardan solas, puedes hacerlo en partes: ${url}`) });
+            resultado("cuestionario", "Enlace listo. Mándaselo a Vicente.", { extra: entregar(url, `Hola, Vicente. Te paso las preguntas para completar tu página. Son ${VD_PREGUNTAS.length}, se guardan solas y puedes hacerlas en partes. El enlace es solo para ti: ${url}`) });
           } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("cuestionario", explicar(x)); }
         });
       } }, q ? "Crear otro enlace" : "Crear enlace para Vicente")),

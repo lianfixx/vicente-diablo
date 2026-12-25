@@ -124,10 +124,13 @@ negocios restringidos de Stripe (versión del 22/09/2026).
   acepta. Si dice que no, la salida es que Vicente tenga su propia cuenta, sola o conectada.
 - **Entre Emi y Vicente** falta un acuerdo por escrito: qué cobra Sistemas Digitales, qué descuenta,
   cuándo entrega el dinero y quién responde por devoluciones y contracargos.
-- **Fiscal.** Quien cobra por cuenta de otro puede emitir el CFDI a su nombre con el nodo
-  «ACuentaTerceros», si tienen un contrato de comisión o de cobranza (RMF 2026, regla 2.7.1.3). Sin ese
-  contrato y sin ese registro, el ingreso puede verse como propio de Sistemas Digitales. Hay que
-  revisarlo con un contador.
+- **Fiscal** (revisado el 25/12/2026 con las leyes vigentes y la RMF 2026, que rige hasta el 31/12/2026).
+  El CFDI lo emite quien presta el servicio: Vicente al cliente, por cada pago, dentro de las 24 horas. Le
+  basta estar dado de alta, tener e.firma y usar «Genera tu factura», gratis (regla 2.2.8). Quien cobra por
+  su encargo también puede emitirlo a nombre de él con «A cuenta de terceros», si hay contrato (regla
+  2.7.1.3). Lo que nadie factura va en un CFDI global (regla 2.7.1.21; LISR art. 113-G fr. V).
+- **Por consultar al SAT:** si un sitio de un solo artista cuenta como intermediación (LIVA arts. 1o.-A BIS,
+  18-B fr. II y 18-J; criterio 40/IVA/N del Anexo 7) y qué IVA llevan las propinas por internet.
 - **La factura de Stripe no es un CFDI.** Las condiciones, la cotización y el contrato lo dicen, y piden
   avisar antes de pagar si se necesita comprobante fiscal.
 
@@ -166,8 +169,8 @@ negocios restringidos de Stripe (versión del 22/09/2026).
    inventaron: los da Emi.
 3. **Stripe:** activar la cuenta y confirmar por escrito que acepta cobrar por encargo de Vicente
    (sección 3).
-4. **Acuerdo entre Emi y Vicente** sobre los cobros, y revisión con un contador de quién declara y quién
-   emite los CFDI.
+4. **Acuerdo entre Emi y Vicente** sobre los cobros, por escrito y con fecha cierta, y las dos consultas al
+   SAT de la sección 3. Releer las reglas cuando salga la RMF 2027.
 5. **Registro ante Profeco:** la NOM-174-SCFI-2007 exige registrar los contratos de adhesión de
    proveedores de «eventos sociales». No está confirmado que un músico contratado para una fiesta quede
    dentro, ni si es proveedor mercantil (LFPC art. 5; Código de Comercio art. 75 fr. XI). Emi indicó el

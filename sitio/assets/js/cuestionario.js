@@ -39,8 +39,7 @@
   /* Compara respuestas sin importar el orden de sus campos. */
   const enOrden = (v) => (Array.isArray(v) ? v.map(enOrden) : v && typeof v === "object" ? Object.keys(v).sort().map((k) => [k, enOrden(v[k])]) : v ?? null);
   const igual = (a, b) => JSON.stringify(enOrden(a)) === JSON.stringify(enOrden(b));
-  const aplican = () => VD_PREGUNTAS.filter((p) => !p.si || p.si(R));
-  const contestada = (p) => !!VD_ENPALABRAS(p, R[p.id]);
+  const contestada = (p) => !!VD_ENPALABRAS(p, R[p.id], R);
 
   /* ---------- Guardado ---------- */
   let enCurso = null, espera, reintento;
@@ -132,30 +131,20 @@
   }
   const parte = (p, clave, valor) => { const v = { ...(R[p.id] || {}) }; if (valor === "" || valor == null || (Array.isArray(valor) && !valor.length)) delete v[clave]; else v[clave] = valor; poner(p, Object.keys(v).length ? v : null); };
 
-  function escrito({ id, etiqueta, oculta, ayuda, largo, formato, maximo, autocompletar, opciones, valor, alCambiar, descrito }) {
-    const datos = { id, value: valor || "", "aria-describedby": [ayuda && `${id}-ayuda`, descrito].filter(Boolean).join(" ") || null, autocomplete: autocompletar || "off", maxlength: maximo || (largo ? LARGO : 200), oninput: (e) => alCambiar(e.currentTarget.value) };
-    let c;
-    if (opciones) c = h("select", { id, value: valor || "", onchange: (e) => alCambiar(e.currentTarget.value) }, h("option", { value: "" }, "Elige"), opciones.map((o) => h("option", {}, o)));
-    else if (largo) c = h("textarea", { rows: 4, ...datos });
-    else if (formato === "date" || formato === "time") c = h("input", { type: formato, ...datos, maxlength: null });
-    else c = h("input", { type: formato === "email" ? "email" : "text", inputmode: formato === "numero" ? "decimal" : formato === "email" ? "email" : null, autocapitalize: formato === "email" ? "off" : null, ...datos });
-    if (opciones) c.value = valor || "";
+  function escrito({ id, etiqueta, oculta, ayuda, largo, formato, autocompletar, valor, alCambiar, descrito }) {
+    const datos = { id, value: valor || "", "aria-describedby": [ayuda && `${id}-ayuda`, descrito].filter(Boolean).join(" ") || null, autocomplete: autocompletar || "off", maxlength: largo ? LARGO : 200, oninput: (e) => alCambiar(e.currentTarget.value) };
+    const c = largo ? h("textarea", { rows: 4, ...datos })
+      : h("input", { type: formato === "email" ? "email" : "text", inputmode: formato === "numero" ? "decimal" : formato === "email" ? "email" : null, autocapitalize: formato === "email" ? "off" : null, ...datos });
     return h("div", { class: "campo" }, h("label", { for: id, class: oculta ? "oculto" : null }, etiqueta), ayuda && h("p", { class: "ayuda", id: `${id}-ayuda` }, ayuda), c);
   }
   const mas = (p) => p.mas && escrito({ id: "mas", ...p.mas, valor: R[p.id]?.mas, alCambiar: (v) => parte(p, "mas", v) });
-  const lista = (dato) => h("ul", { class: "conocido", id: "conocido" }, dato.map((x) => h("li", {}, x)));
 
   const dibujar = {
-    corto: (p) => escrito({ id: "r", etiqueta: p.pregunta, oculta: true, formato: p.formato, descrito: p.ayuda && "ayuda", valor: R[p.id], alCambiar: (v) => poner(p, v) }),
-    texto: (p) => {
-      const cuenta = p.maximo && h("p", { class: "contador", id: "contador" });
-      const contar = () => { if (cuenta) cuenta.textContent = `Te quedan ${p.maximo - (R[p.id] || "").length} letras`; };
-      contar();
-      return [p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt]) => h("img", { src, alt, width: 300, height: 300 }))),
-        escrito({ id: "r", etiqueta: p.pregunta, oculta: true, largo: true, maximo: p.maximo, descrito: p.ayuda && "ayuda", valor: R[p.id], alCambiar: (v) => { poner(p, v); contar(); } }), cuenta];
-    },
+    texto: (p) => [p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt]) => h("img", { src, alt, width: 300, height: 300 }))),
+      escrito({ id: "r", etiqueta: p.pregunta, oculta: true, largo: true, descrito: p.ayuda && "ayuda", valor: R[p.id], alCambiar: (v) => poner(p, v) })],
     confirma: (p) => {
-      const hueco = h("div", {}), si = h("button", { type: "button", class: "boton-claro" }, "Sí, está bien"), no = h("button", { type: "button", class: "boton-claro" }, "Corregir");
+      const [bien, mal] = p.botones || ["Sí, está bien", "Corregir"];
+      const hueco = h("div", {}), si = h("button", { type: "button", class: "boton" }, bien), no = h("button", { type: "button", class: "boton-claro" }, mal);
       const pinta = (foco) => {
         const ok = R[p.id]?.ok;
         si.setAttribute("aria-pressed", String(ok === true)); no.setAttribute("aria-pressed", String(ok === false));
@@ -163,33 +152,26 @@
         hueco.replaceChildren(ok === false ? escrito({ id: "r", etiqueta: p.corregir, largo: true, valor: R[p.id]?.texto, alCambiar: (v) => parte(p, "texto", v) }) : "");
         if (foco && ok === false) $("textarea", hueco).focus();
       };
-      si.addEventListener("click", () => { parte(p, "texto", ""); parte(p, "ok", true); pinta(); if (!p.mas) avanzar(); });
-      no.addEventListener("click", () => { parte(p, "ok", false); pinta(true); });
+      si.addEventListener("click", () => { poner(p, { ok: true, dato: p.dato }); pinta(); avanzar(); });
+      no.addEventListener("click", () => { poner(p, { ...R[p.id], ok: false, dato: p.dato }); pinta(true); });
       pinta();
-      return [lista(p.dato), h("div", { class: "par-botones", role: "group", "aria-label": "Tu respuesta" }, si, no), hueco, mas(p)];
+      return [h("ul", { class: "conocido" }, p.dato.map((x) => h("li", {}, x))), p.enlace && h("p", {}, h("a", { href: p.enlace[0], target: "_blank", rel: "noopener" }, p.enlace[1])),
+        h("div", { class: "par-botones", role: "group", "aria-label": "Tu respuesta" }, si, no), hueco];
     },
-    una: (p) => [h("div", { class: "opciones", role: "radiogroup", "aria-labelledby": "titulo" }, p.opciones.map((o) => h("label", {}, h("input", { type: "radio", name: "r", value: o, checked: R[p.id]?.op === o, onchange: () => parte(p, "op", o) }), o))), mas(p)],
-    varias: (p) => [h("div", { class: "opciones", role: "group", "aria-labelledby": "titulo" }, p.opciones.map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => { const a = R[p.id]?.ops || []; parte(p, "ops", p.opciones.filter((x) => (x === o ? e.currentTarget.checked : a.includes(x)))); } }), o))), mas(p)],
-    grupo: (p) => p.campos.map((c) => escrito({ ...c, id: `r-${c.id}`, valor: R[p.id]?.[c.id], alCambiar: (v) => parte(p, c.id, v) })),
-    filas: (p) => {
-      const caja = h("div", { class: "pregunta" });
-      const filas = R[p.id]?.length ? R[p.id].map((f) => ({ ...f })) : [{}];
-      const guarda = () => poner(p, filas.filter((f) => Object.values(f).some(Boolean)));
-      const pinta = (foco) => {
-        caja.replaceChildren(...filas.map((f, i) => h("fieldset", { class: "fila" }, filas.length > 1 && h("legend", {}, `${p.fila} ${i + 1}`),
-          h("div", { class: "par" }, p.campos.map((c) => escrito({ ...c, id: `f${i}-${c.id}`, valor: f[c.id], alCambiar: (v) => { if (v) f[c.id] = v; else delete f[c.id]; guarda(); } }))),
-          filas.length > 1 && h("button", { type: "button", class: "enlace", onclick: () => { filas.splice(i, 1); guarda(); pinta(Math.max(0, i - 1)); } }, `Quitar ${p.fila.toLowerCase()} ${i + 1}`))),
-          h("div", {}, filas.length < 12 && h("button", { type: "button", class: "boton-claro", onclick: () => { const { formato, region, moneda } = filas[filas.length - 1]; filas.push(p.id === "precios" ? JSON.parse(JSON.stringify({ formato, region, moneda })) : {}); guarda(); pinta(filas.length - 1); } }, p.agregar)));
-        if (foco != null) $(`#f${foco}-${p.campos[0].id}`, caja)?.focus();
-      };
-      pinta();
-      return caja;
-    },
+    una: (p) => h("div", { class: "opciones", role: "radiogroup", "aria-labelledby": "titulo" }, p.opciones.map((o) => h("label", {}, h("input", { type: "radio", name: "r", value: o, checked: R[p.id]?.op === o, onchange: () => parte(p, "op", o) }), o))),
+    varias: (p) => h("div", { class: "opciones", role: "group", "aria-labelledby": "titulo" }, p.opciones.map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => { const a = R[p.id]?.ops || []; parte(p, "ops", p.opciones.filter((x) => (x === o ? e.currentTarget.checked : a.includes(x)))); } }), o))),
+    grupo: (p) => p.campos.filter((c) => !c.si || c.si(R)).map((c) => escrito({ ...c, id: `r-${c.id}`, valor: R[p.id]?.[c.id], alCambiar: (v) => parte(p, c.id, v) })),
   };
 
   /* ---------- Pantallas ---------- */
   const actual = () => VD_PREGUNTAS.find((p) => p.id === paso);
-  function rotular() { const p = actual(); if (p) sigue.textContent = desdeRevision ? "Volver a la revisión" : contestada(p) ? "Siguiente" : "Saltar"; }
+  function rotular() {
+    const p = actual();
+    if (!p) return;
+    sigue.textContent = desdeRevision ? "Volver a la revisión" : contestada(p) ? "Siguiente" : "Saltar";
+    sigue.className = desdeRevision || contestada(p) ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
+    if (p.mas?.si) $("#mas").closest(".campo").hidden = !p.mas.si(R[p.id]);
+  }
   function pantalla({ avance, pie }, ...hijos) {
     $("#avance").hidden = !avance; $("#pasos").hidden = !pie;
     contenido.replaceChildren(...hijos.flat(Infinity).filter(Boolean));
@@ -202,18 +184,20 @@
   let listo = false;
 
   function pintar() {
-    const todas = aplican(), p = actual();
+    const todas = VD_PREGUNTAS, p = actual();
     if (paso === "inicio") {
       const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
       return pantalla({}, h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
-        hechas ? h("p", {}, `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : h("p", {}, "Son unas preguntas para dejar lista tu página y tener a la mano lo que necesitas cuando te contratan. Te toma unos 10 minutos."),
-        h("p", {}, "Se guarda solo. Puedes dejarlo a medias y volver con este mismo enlace. Lo que no sepas, sáltalo."),
+        hechas ? h("p", {}, `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : h("p", {}, `Son ${todas.length} preguntas para completar tu página. Varias se contestan con un toque.`),
+        h("p", {}, "Se guarda solo: puedes dejarlo a medias y volver con este mismo enlace. Lo que no sepas, sáltalo."),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
           hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
     }
     if (paso === "fin") {
-      const mandar = [R.fotos_nuevas?.op === "Las mando después" && "las fotos", R.video_gracias?.op === "Lo mando después" && "el video"].filter(Boolean).join(" y ");
-      return pantalla({}, h("h1", {}, "Gracias, Vicente. Ya lo recibimos"), h("div", { class: "pregunta" }, h("p", {}, "Si te acuerdas de algo o quieres cambiar una respuesta, entra con este mismo enlace."), mandar && h("p", {}, `No olvides mandar ${mandar} por WhatsApp.`), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: () => ir("revision") }, "Ver mis respuestas"))));
+      return pantalla({}, h("h1", {}, "Gracias, Vicente. Ya lo recibimos"), h("div", { class: "pregunta" },
+        h("p", {}, "Si tienes fotos recientes o un video en vivo que te guste, mándaselos a Emi por WhatsApp."),
+        h("p", {}, "Y si cierras una fecha por tu lado o alguien te cancela, avísale el mismo día para que tu calendario esté al corriente."),
+        h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: () => ir("revision") }, "Ver o cambiar mis respuestas"))));
     }
     if (paso === "revision") {
       const falla = h("p", { class: "falla", role: "alert", hidden: true }), faltan = todas.filter((x) => !contestada(x)).length;
@@ -226,31 +210,30 @@
         if (bien) { terminado = true; return ir("fin"); }
         falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono; revisa la conexión e intenta de nuevo."; falla.hidden = false;
       } }, terminado ? "Enviar los cambios" : "Enviar");
-      const temas = [...new Set(todas.map((x) => x.tema))];
       return pantalla({ avance: true }, h("h1", {}, "Revisa y envía"), h("p", { class: "nota" }, faltan ? `Dejaste ${faltan} sin contestar. Puedes enviarlo así.` : "Contestaste todo."),
-        h("div", { class: "revision" }, temas.map((tema) => [h("h2", {}, tema), todas.filter((x) => x.tema === tema).map((x) => {
-          const r = VD_ENPALABRAS(x, R[x.id]);
+        h("div", { class: "revision" }, todas.map((x) => {
+          const r = VD_ENPALABRAS(x, R[x.id], R);
           return h("div", { class: "con-quitar" }, h("div", {}, h("p", {}, x.pregunta), h("p", { class: r ? null : "sin" }, r || "Sin contestar")), h("button", { type: "button", class: "enlace", "aria-label": `${r ? "Cambiar" : "Contestar"}: ${x.pregunta}`, onclick: () => ir(x.id, true) }, r ? "Cambiar" : "Contestar"));
-        })])),
+        })),
         h("div", { class: "pregunta" }, falla, boton));
     }
     const i = todas.indexOf(p);
     if (i < 0) return ir(todas[0].id);
-    $("#donde").textContent = `${p.tema}, ${i + 1} de ${todas.length}`; $("#barra").value = (i + 1) / (todas.length + 1);
+    $("#donde").textContent = `${i + 1} de ${todas.length}`; $("#barra").value = (i + 1) / (todas.length + 1);
     if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), p.ayuda && h("p", { class: "nota", id: "ayuda" }, p.ayuda),
-      h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit: (e) => { e.preventDefault(); if (correoBien(p)) avanzar(); } }, dibujar[p.tipo](p)));
+      h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit: (e) => { e.preventDefault(); if (correoBien()) avanzar(); } }, dibujar[p.tipo](p), mas(p)));
     rotular();
   }
   /* Un correo sin forma de correo se avisa una vez; si lo deja igual, avanza. */
   let correoAvisado = "";
-  function correoBien(p) {
-    const c = $("#r"), v = String(R[p.id] || "").trim();
-    if (p.formato !== "email" || !v || v === correoAvisado || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return true;
+  function correoBien() {
+    const c = $("input[type=email]", contenido), v = c?.value.trim();
+    if (!v || v === correoAvisado || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return true;
     correoAvisado = v;
-    $("#r-falla")?.remove();
-    c.setAttribute("aria-invalid", "true"); c.after(h("p", { class: "falla", id: "r-falla", role: "alert" }, "Ese correo no está completo."));
-    c.addEventListener("input", () => { c.removeAttribute("aria-invalid"); $("#r-falla")?.remove(); }, { once: true });
+    $("#correo-falla")?.remove();
+    c.setAttribute("aria-invalid", "true"); c.after(h("p", { class: "falla", id: "correo-falla", role: "alert" }, "Ese correo no está completo."));
+    c.addEventListener("input", () => { c.removeAttribute("aria-invalid"); $("#correo-falla")?.remove(); }, { once: true });
     c.focus();
     return false;
   }
@@ -261,13 +244,11 @@
   }
   function avanzar() {
     if (desdeRevision) return ir("revision");
-    const todas = aplican(), i = todas.findIndex((p) => p.id === paso);
-    ir(todas[i + 1]?.id || "revision");
+    ir(VD_PREGUNTAS[VD_PREGUNTAS.indexOf(actual()) + 1]?.id || "revision");
   }
   atras.addEventListener("click", () => {
     if (desdeRevision) return ir("revision");
-    const todas = aplican(), i = todas.findIndex((p) => p.id === paso);
-    ir(todas[i - 1]?.id || "inicio");
+    ir(VD_PREGUNTAS[VD_PREGUNTAS.indexOf(actual()) - 1]?.id || "inicio");
   });
   addEventListener("popstate", (e) => { if (!e.state) return; ({ paso, desdeRevision } = e.state); pintar(); });
   addEventListener("hashchange", () => location.reload()); // otro enlace: empieza de nuevo con él
