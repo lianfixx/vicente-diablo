@@ -520,3 +520,6 @@ html { scroll-padding-bottom: 6rem; }
 .pacto .cartel { max-width: 34ch; }
 .pacto .cartel a, .pacto .cartel a:hover { color: #fff; }
 .prensa .cartel { margin-top: .9rem; }
+.cita { margin: clamp(3rem, 7vw, 5.5rem) 0 0; }
+.cita blockquote { margin: 0; max-width: 24ch; font-family: var(--titular); font-size: clamp(1.7rem, 3.4vw, 2.7rem); line-height: 1.08; color: var(--rojo); text-wrap: balance; }
+.cita figcaption { margin-top: .8rem; }
