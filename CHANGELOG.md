@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 2026-12-25 · Cuenta de Stripe activa y permisos de Cloudflare
+- Agente: Claude Code
+- Solicitud: Emi, 25/12/2026: ya terminó lo de Stripe; resolver con su autorización qué hacer con la otra credencial de Cloudflare.
+- Stripe: avisó por correo que la cuenta ya puede cobrar y que los depósitos al banco empiezan cuando termine su revisión. La llave real y el webhook, con sus tres eventos, ya estaban puestos desde el 22/12/2026. Los cobros siguen apagados.
+- Cloudflare: la credencial del entorno de trabajo queda como respaldo y solo para publicar (Workers, Pages, D1, KV, R2, compilaciones y rutas). Pierde facturación, dominios, correo, accesos y la creación de llaves. No cambia su valor.
+- Archivos: `README.md` («Qué falta para cobrar»), `CHANGELOG.md`.
+- Verificación: 51 consultas a los proyectos de la cuenta respondieron bien después del cambio; se creó, programó y borró un programa temporal. En producción `/api/estado` responde `abierto: false`. No se comprobó la cuenta real desde el sitio: el panel lo hace al encender los cobros.
+- Pendiente: recibos por correo y datos públicos en Stripe, respuestas y precios de Vicente, y encender los cobros.
+
 ## 2026-12-25 · Publicación de la auditoría
 - Agente: Claude Code
 - Solicitud: Emi, 25/12/2026: publicarlo cuando esté listo y encargarse de lo de Cloudflare. El repositorio sigue público por ahora, por decisión de Emi.
