@@ -133,7 +133,7 @@
   const explicar = (e) => (e.datos?.campos?.includes?.("tarifas") ? "No se guardó: hay un precio, unas horas o un cambio que no se puede usar. Revísalos e intenta de nuevo." : FALLAS[e.codigo]) || "No se guardó. Espera un momento e intenta de nuevo.";
   const traerDatos = async () => { D = await api("GET", "datos"); leido = Date.now(); };
   /* Después de guardar: si lo que falla es la lectura, el cambio ya quedó y no hay que repetirlo. */
-  const releer = () => traerDatos().catch((e) => { throw e.codigo === "sesion" ? e : new Falla("releer"); });
+  const releer = () => traerDatos().catch((e) => { if (e.codigo === "sesion") throw e; leido = 0; throw new Falla("releer"); }); // leido = 0: al cambiar de apartado se vuelve a leer
 
   /* Botón ocupado mientras trabaja; un segundo toque no repite la acción. */
   async function trabajando(boton, tarea) {
@@ -387,7 +387,7 @@
     for (const c of porFecha.filter((x) => x.origen === "sitio" && /apartada|liquidada/.test(x.estado) && tocaEn(x.fecha))) pon(`El ${fechaCorta(c.fecha)} tienes dos compromisos.`,
       `${c.nombre} apartó ese día en el sitio y también anuncias ${tocaEn(c.fecha).lugar}. Revisa si alcanzas a hacer los dos.`, irA("Ver contrato", `#contratos/${c.id}`), irA("Ver presentaciones", "#fechas/conciertos"));
     // El día se bloqueó, se apartó o se anunció otra cosa: esa persona sigue esperando y su enlace ya no cobra.
-    for (const c of porFecha.filter((x) => vigente(x) && ocupadaPorOtro(x) && !suOtraReserva(x))) pon(`La fecha que ${delSitio(c) ? "pidió" : "cotizaste a"} ${c.nombre} ya no está libre.`,
+    for (const c of porFecha.filter((x) => x.fecha >= D.hoy && ocupadaPorOtro(x) && !suOtraReserva(x))) pon(`La fecha que ${delSitio(c) ? "pidió" : "cotizaste a"} ${c.nombre} ya no está libre.`,
       `Es el ${fechaCorta(c.fecha)}. Su enlace ya no sirve para pagar.${avisoClave(c)}`, h("a", { class: "enlace", ...escribirle(c, "otraFecha") }, "Ofrecerle otra fecha por WhatsApp"), irA("Ver contrato", `#contratos/${c.id}`));
     const enSuEnlace = nadiePaga() ? " Los cobros están apagados: en su enlace todavía no puede pagar." : "";
     for (const c of porFecha.filter(porPagar)) {
@@ -446,13 +446,13 @@
     if (c.estado === "conflicto") {
       if (!await confirmar(...(doble(c) ? [`¿Ya devolviste el pago de más de ${c.nombre}?`, "Se quita este aviso. Su contrato no cambia.", "Sí, quitar el aviso"]
         : [`¿Ya quedó resuelto lo de ${c.nombre}?`, "Se cierra este aviso y la fecha sigue como está. El dinero no se devuelve solo: si le toca devolución, la haces en Stripe.", "Sí, cerrar el aviso"]))) return;
-      return guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado }), doble(c) ? `Quitaste el aviso del pago de más de ${c.nombre}. Su contrato sigue igual.` : `Cerraste el aviso de ${c.nombre}.`);
+      return guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado, fecha: c.fecha }), doble(c) ? `Quitaste el aviso del pago de más de ${c.nombre}. Su contrato sigue igual.` : `Cerraste el aviso de ${c.nombre}.`);
     }
     const pagado = c.estado === "apartada" || c.estado === "liquidada", factura = saldoDe(c) > 0 && c.estado === "apartada" ? " y se anula la factura del saldo" : "";
     const texto = !pagado ? "Su enlace deja de servir para pagar. No se le avisa; escríbele tú."
       : `${motivoDe(c.fecha) ? "La fecha sigue bloqueada en Fechas" : tocaEn(c.fecha) ? "En el sitio la fecha sigue ocupada por la presentación que anuncias" : "La fecha queda libre en el sitio"}${factura}. Lo que ya pagó no se devuelve solo: si le toca devolución, la haces en Stripe. No se le avisa; escríbele tú.`;
     if (!await confirmar(`¿Cancelar la contratación de ${c.nombre}?`, texto, "Sí, cancelar")) return;
-    guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado }), (r) => ({
+    guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado, fecha: c.fecha }), (r) => ({
       texto: `Cancelaste la contratación de ${c.nombre}.${r.devolver ? ` Ya había pagado ${dinero(c.estado === "liquidada" ? c.total : c.anticipo, c.moneda)}. Si le toca devolución, hazla en Stripe.` : ""}`,
       extra: r.devolver ? () => h("p", {}, h("a", { class: "boton-claro", href: pagoEnStripe(c), ...afuera }, "Abrir el pago en Stripe")) : null,
     }));
@@ -491,7 +491,7 @@
       ])) return;
       const queda = `${fechaCorta(v.fecha)}${v.hora ? `, a las ${v.hora}` : ""}, en ${v.lugar}`, seLibera = otroDia && !sinFecha && !tocaEn(c.fecha) && !motivoDe(c.fecha);
       if (!await confirmar(`¿Cambiar la contratación de ${c.nombre}?`, `Queda para el ${queda}. Lo que ya pagó se conserva.${c.estado === "apartada" && v.fecha > D.hoy ? " La factura del saldo se anula y le llega otra por correo." : sinFecha && saldoDe(c) > 0 && !c.saldo_pagado ? " Le llega por correo la factura del saldo." : ""}${seLibera ? ` El ${fechaCorta(c.fecha)} vuelve a estar libre en el sitio.` : ""} No se le avisa del cambio; escríbele tú.`, "Sí, cambiar")) return;
-      guardar("lista", $("button[type=submit]", f), () => api("POST", "mover", { id: c.id, ...v, antes: { fecha: c.fecha, hora: c.hora, lugar: c.lugar } }), () => {
+      guardar("lista", $("button[type=submit]", f), () => api("POST", "mover", { id: c.id, ...v, antes: { estado: c.estado, fecha: c.fecha, hora: c.hora, lugar: c.lugar } }), () => {
         const n = D.cotizaciones.find((x) => x.id === c.id) || { ...c, ...v }, sinSalir = n.estado === "apartada" && !n.factura_url;
         return { texto: `La contratación de ${c.nombre} quedó para el ${queda}.${sinSalir ? " La factura nueva no salió: mándala desde aquí." : ""}`, mal: sinSalir,
           extra: () => h("div", { class: "acciones" }, sinSalir && botonFactura(n, "lista"), h("a", { class: "boton-claro", ...escribirle(n, "cambio") }, "Avisarle por WhatsApp")) };
@@ -1049,7 +1049,7 @@
         falla.hidden = true;
         try { await api("POST", "entrar", { token }); } catch (x) {
           if (x.codigo === "enlace") return entrada("Ese enlace ya se usó o ya venció.");
-          falla.textContent = { red: "No hay conexión. Intenta de nuevo.", ritmo: FALLAS.ritmo }[x.codigo] || "El servidor no respondió bien. Intenta de nuevo.";
+          falla.textContent = { red: "No hay conexión. Intenta de nuevo.", corte: "Se cortó la conexión. Intenta de nuevo.", ritmo: FALLAS.ritmo }[x.codigo] || "El servidor no respondió bien. Intenta de nuevo.";
           falla.hidden = false;
           return;
         }

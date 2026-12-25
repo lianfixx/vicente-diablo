@@ -26,7 +26,8 @@ export const onRequestPost = manejar(async (contexto) => {
   if (sinFecha ? d.fecha < hoy : !["apartada", "liquidada"].includes(c.estado) || c.fecha < hoy) throw new Falla("estado", 409);
   // Sin cambios no se le manda otra factura.
   if (!sinFecha && Object.keys(nuevo).every((k) => nuevo[k] === c[k])) return json({ ok: true });
-  if (d.antes && Object.keys(nuevo).some((k) => (d.antes[k] || "") !== c[k])) throw new Falla("estado", 409);
+  const recuperada = d.antes?.estado === "conflicto" && !sinFecha; // otro dispositivo ya le puso fecha
+  if (recuperada || (d.antes && Object.keys(nuevo).some((k) => (d.antes[k] || "") !== c[k]))) throw new Falla("estado", 409);
 
   // Lo que incluye una reserva del sitio nombra la zona: en otro lugar ya no sería cierta.
   const zona = c.region && nuevo.lugar !== c.lugar ? { region: "", detalle: describir(c.idioma, { ...c, region: "" }) } : {};

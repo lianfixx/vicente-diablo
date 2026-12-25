@@ -293,10 +293,35 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await opcion(p, "region", "costa");
     await p.focus(`[data-fecha="${dia(60)}"]`); await p.keyboard.press("ArrowRight"); await p.keyboard.press("Enter");
     ok((await p.getAttribute(`[data-fecha="${dia(61)}"]`, "aria-pressed")) === "true", "el calendario se usa con el teclado");
+    // Con la letra del navegador muy grande, el precio de cada formato baja de renglón en lugar de encimarse con su nombre.
+    const letra = await p.context().newCDPSession(p);
+    for (const [cuanto, ancho] of [[20, 320], [32, 390]]) {
+      await letra.send("Page.setFontSizes", { fontSizes: { standard: cuanto, fixed: 13 } }); await p.setViewportSize({ width: ancho, height: 844 });
+      ok(await p.evaluate(() => [...document.querySelectorAll(".formato-pie")].every((pie) => {
+        const orilla = pie.getBoundingClientRect(), cajas = [...pie.children].filter((x) => x.textContent).map((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect(); });
+        return cajas.every((a, i) => a.right <= orilla.right + 1 && cajas.every((b, k) => k <= i || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 4 || b.bottom <= a.top + 4));
+      })), `con la letra a ${cuanto} px en ${ancho} de ancho, nada se encima en los formatos`);
+    }
+    await letra.send("Page.setFontSizes", { fontSizes: { standard: 16, fixed: 13 } }); await p.setViewportSize({ width: 1440, height: 900 });
     await idioma(p, "nl");
     ok((await p.textContent("#trato-total")).includes("€") && await p.isChecked("[name=region][value=costa]"), "al cambiar de idioma cambia la moneda y se respeta la zona elegida");
     await p.ir("/?idioma=es"); await elegir(dia(45)); await idioma(p, "nl");
     ok(await p.isChecked("[name=region][value=costa]"), "con un día ya elegido, cambiar de idioma no mueve la zona ni el precio");
+    // Las fechas y los precios llegan tarde y empujan la página: al recargar o regresar, cada quien vuelve a donde estaba.
+    const r = await nueva({ viewport: { width: 390, height: 844 } });
+    await r.route("**/api/estado", async (x) => { await new Promise((s) => setTimeout(s, 400)); await x.fulfill({ json: { ...conPrecios, conciertos: [{ fecha: dia(50), hora: "20:00", lugar: "Bar Uno", ciudad: "Mazunte", enlace: "" }] } }).catch(() => {}); });
+    const lista = async () => { await r.waitForSelector("#fechas:not([hidden])", { state: "attached" }); await r.waitForTimeout(250); return r.evaluate(() => Math.round(scrollY)); };
+    await r.goto(`${BASE}/es/#contratar`); await lista();
+    ok(await r.evaluate(() => Math.abs(document.querySelector("#contratar").getBoundingClientRect().top) < 140), "al llegar por #contratar se ve el inicio de esa sección");
+    await r.evaluate(() => document.querySelector("#r-pagar").scrollIntoView({ block: "center", behavior: "instant" }));
+    const donde = await r.evaluate(() => Math.round(scrollY));
+    await r.reload();
+    const alRecargar = await lista();
+    ok(Math.abs(alRecargar - donde) < 3, `al recargar se queda donde estaba (${donde} y ${alRecargar})`);
+    await r.goto(`${BASE}/legal/terminos/`); await r.goBack();
+    const alRegresar = await lista();
+    ok(Math.abs(alRegresar - donde) < 3, `y al regresar de otra página también (${donde} y ${alRegresar})`);
+    await cerrar(r);
     ok(!p.errores.filter((x) => !/409|429/.test(x)).length, `contratar no deja errores ${p.errores.filter((x) => !/409|429/.test(x)).join(" | ")}`);
     await cerrar(p);
   });

@@ -36,9 +36,9 @@
     { id: "trato", tipo: "confirma", pregunta: "Este es el trato con quien te contrata. ¿Estás de acuerdo?",
       dato: ["Paga la mitad para apartar tu fecha y el resto una semana antes.",
         "Tiene cinco días hábiles para arrepentirse y se le devuelve todo.",
-        "Después, si cancela con más de 30 días, cambia la fecha o se le devuelve. Con 30 o menos, pierde la mitad que pagó. En la última semana, paga completo.",
+        "Después, si cancela con más de 30 días, cambia la fecha o se le devuelve, menos gastos ya hechos con terceros. Con 30 o menos, pierde la mitad que pagó. En la última semana, paga completo.",
         "Si cancelas tú, se le devuelve todo y además le pagas: el 20 % del precio si faltan más de 30 días, la mitad si faltan 30 o menos y el precio completo en la última semana.",
-        "Si es por algo que nadie puede evitar, como un huracán, nadie paga de más: se busca otra fecha o se le devuelve."],
+        "Si es por algo que nadie puede evitar, como un huracán, nadie paga de más: se busca otra fecha o se le devuelve, menos gastos ya hechos con terceros."],
       enlace: ["/legal/terminos/", "Ver las condiciones completas"], botones: ["Sí, de acuerdo", "Cambiaría algo"], corregir: "¿Qué cambiarías?" },
     { id: "factura", tipo: "una", pregunta: "¿Das factura?", ayuda: "Las empresas casi siempre la piden.", opciones: ["Sí", "No, pero estoy dado de alta en el SAT", "No estoy dado de alta", "No sé"] },
     { id: "contacto", tipo: "grupo", privado: true, pregunta: "¿Cuáles son tu correo y tu domicilio?", campos: [

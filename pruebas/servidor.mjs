@@ -1378,9 +1378,9 @@ async function pantalla(env, panel, hash) {
   for (const id of ["contenido", "menu", "voz", "confirmar", "confirmar-titulo", "confirmar-texto", "confirmar-si", "confirmar-no"]) { const n = new Nodo(); n.setAttribute("id", id); documento.append(n); }
   Object.assign(documento, { createElement: (t) => new Nodo(t), getElementById: (id) => documento.querySelector(`#${id}`), body: new Nodo("body"), activeElement: null });
   let pendientes = 0;
-  const red = { corta: null }; // «GET» o «escribir»: esa solicitud sí llega al servidor, pero su respuesta se pierde
+  const red = { corta: null, lecturas: 0 }; // «GET» o «escribir»: esa solicitud sí llega al servidor, pero su respuesta se pierde
   const buscar = async (ruta, { method, body }) => {
-    pendientes++;
+    pendientes++; red.lecturas += method === "GET" ? 1 : 0;
     try {
       const r = await pedir(env, method, ruta, { datos: body && JSON.parse(body), cookie: panel.cookie });
       if (red.corta === (method === "GET" ? "GET" : "escribir")) throw new TypeError("Failed to fetch"); 
@@ -1388,14 +1388,15 @@ async function pantalla(env, panel, hash) {
     } finally { pendientes--; }
   };
   const calma = async () => { for (let quieto = 0; quieto < 10; quieto = pendientes ? 0 : quieto + 1) await new Promise((r) => setImmediate(r)); };
-  new Function("document", "location", "history", "fetch", "addEventListener", "scrollTo", "CSS", PANEL_JS)(
-    documento, { hash, pathname: "/panel/", origin: ORIGEN }, { replaceState() {} }, buscar, () => {}, () => {}, { escape: (x) => x });
+  new Function("document", "location", "history", "fetch", "addEventListener", "scrollTo", "scrollY", "CSS", PANEL_JS)(
+    documento, { hash, pathname: "/panel/", origin: ORIGEN }, { replaceState() {} }, buscar, () => {}, () => {}, 0, { escape: (x) => x });
   await calma();
   const $ = (s) => documento.querySelector(s);
   return {
     $, red, texto: (s) => $(s)?.hidden === false ? $(s).textContent : null,
     escribir(campos) { for (const [id, v] of Object.entries(campos)) { $(`#${id}`).value = v; $(`#${id}`).emitir("input"); } },
     async tocar(s, tipo = "click") { $(s).emitir(tipo); await calma(); },
+    async volver() { documento.emitir("visibilitychange"); await calma(); },
     /** Toca algo que pide confirmar y contesta; devuelve lo que se le advirtió. */
     async confirmar(s, tipo = "click", si = true) {
       await this.tocar(s, tipo);
@@ -1749,10 +1750,18 @@ await grupo("pagos que el aviso de Stripe no contó y cambios desde dos disposit
   pagar(sb.id);
   es("cancelar: el anticipo que nadie había registrado queda a la vista", [(await panel("POST", "cancelar", { id: b, estado: "pendiente" })).d.devolver, estadoDe(env, b).estado, estadoDe(env, b).pago === sb.payment_intent], [true, "conflicto", true]);
 
+  const b2 = await crear(2), sb2 = await abrir(b2);
+  pagar(sb2.id);
+  let lecturas = 0;
+  S.falla = (l) => l.metodo === "GET" && l.ruta.startsWith("/v1/checkout/sessions/") && (lecturas += 1) >= 2; // la primera es para cerrar la página de pago
+  es("cancelar: si Stripe falla al leer ese pago, no se canceló nada", [await pedirle("cancelar", { id: b2, estado: "pendiente" }), estadoDe(env, b2).estado], [[502, "stripe"], "pendiente"]);
+  S.falla = null;
+
   // Cambiar la fecha con lo que se veía antes.
   const c = await pagada(3), antes = { fecha: dia(3), hora: COTIZACION.hora, lugar: COTIZACION.lugar };
   es("cambiar: con lo que está a la vista", await mover(c, { hora: "18:00", antes }), 200);
   es("cambiar: otro dispositivo ya lo había cambiado", [await mover(c, { fecha: dia(4), antes }), estadoDe(env, c).fecha], [[409, "estado"], dia(3)]);
+  es("cancelar: otro dispositivo ya le había cambiado el día", [await pedirle("cancelar", { id: c, estado: "apartada", fecha: dia(5) }), estadoDe(env, c).estado], [[409, "estado"], "apartada"]);
   es("no se puede pasar a hoy: ya no hay cuándo pagar el saldo", await mover(c, { fecha: hoyMexico() }), [422, "datos"]);
   env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", hoyMexico(), c);
   const deHoy = estadoDe(env, c);
@@ -1766,6 +1775,7 @@ await grupo("pagos que el aviso de Stripe no contó y cambios desde dos disposit
   const f = await sinFecha(8);
   await panel("DELETE", "bloqueo", { fecha: dia(8) });
   es("sin fecha: la suya se liberó y se queda con ella", [await mover(f, {}), estadoDe(env, f).estado, estadoDe(env, f).fecha], [200, "apartada", dia(8)]);
+  es("sin fecha: otro dispositivo ya se la había devuelto", [await mover(f, { fecha: dia(11), antes: { estado: "conflicto", fecha: dia(8), hora: COTIZACION.hora, lugar: COTIZACION.lugar } }), estadoDe(env, f).fecha], [[409, "estado"], dia(8)]);
   const g = await pagada(9), fg = S.facturas.get(estadoDe(env, g).factura);
   env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", g);
   fg.status = "paid";
@@ -1901,6 +1911,9 @@ await grupo("pantalla del panel: lo que dice coincide con lo que pasó", async (
   const anunciar = async (lugar, k) => { p.escribir({ "p-fecha": dia(k), "p-lugar": lugar, "p-ciudad": "Mazunte", "p-antes": "0", "p-despues": "0" }); await p.tocar("#b-conciertos form", "submit"); return p.$("#b-conciertos .resultado").textContent; };
   p.red.corta = "GET";
   es("se guardó y falló la lectura: no dice que no se guardó", [await anunciar("Bar Uno", 1), env.DB.filas("SELECT lugar FROM conciertos").length], ["El cambio se guardó, pero la pantalla no se actualizó. Recarga la página para verlo.", 1]);
+  p.red.corta = null; p.red.lecturas = 0;
+  await p.volver(); await p.volver();
+  es("y al volver a la pantalla se lee otra vez, sin esperar un minuto", p.red.lecturas, 1);
   p.red.corta = "escribir";
   es("se cortó al guardar: dice que no se sabe", await anunciar("Bar Dos", 2), "Se cortó la conexión y no se sabe si se guardó. Revisa cómo quedó antes de repetirlo.");
   p.red.corta = null;
@@ -1917,6 +1930,9 @@ await grupo("pantalla del panel: lo que dice coincide con lo que pasó", async (
   const beto = await crear(5, { nombre: "Beto" });
   await panel("POST", "bloqueo", { desde: dia(5) });
   es("su fecha se ocupó: sigue en Por atender", /La fecha que cotizaste a Beto ya no está libre\..*Ofrecerle otra fecha por WhatsApp/.test(await hoy()));
+
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(35), beto);
+  es("también si su cotización ya venció", /La fecha que cotizaste a Beto ya no está libre\./.test(await hoy()));
 
   // Pagó y se quedó sin fecha: se le pone desde su ficha.
   const caro = await crear(6, { nombre: "Caro" }), sc = pagar((await abrirPago(env, caro, "192.0.2.90")).id);
