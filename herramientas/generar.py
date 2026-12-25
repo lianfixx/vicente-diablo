@@ -5,8 +5,9 @@ Uso: python3 herramientas/generar.py
 
 1. Lee sitio/assets/js/textos.js y pone el texto en español dentro de cada elemento con
    data-t="clave" de las páginas (así el sitio se lee sin JavaScript y los buscadores lo ven).
-2. Escribe las páginas interiores (aviso de privacidad, condiciones, propinas, gracias, 404)
-   con la cabecera y el pie de index.html.
+2. Escribe las páginas interiores (aviso de privacidad, condiciones, propinas, gracias, prensa,
+   404) con la cabecera y el pie de index.html.
+3. Escribe la portada en cada idioma (/es/, /en/, /nl/, /fr/) y el sitemap. No se editan a mano.
 Solo biblioteca estándar. Después: python3 pruebas/verificar.py
 """
 import html
@@ -17,24 +18,30 @@ import re
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITIO = RAIZ / "sitio"
 DOMINIO = "https://vicente-diablo.pages.dev"
-VERSION = "24 de diciembre de 2026"
+VERSION = "25 de diciembre de 2026"
+MODIFICADO = "2026-12-25"
+LOCAL = {"es": "es-MX", "en": "en-US", "nl": "nl-NL", "fr": "fr-FR"}
 
 
-def textos_es():
+def textos(lengua):
     fuente = (SITIO / "assets/js/textos.js").read_text(encoding="utf-8")
-    bloque = re.search(r"\n  es: \{(.*?)\n  \},\n  en:", fuente, re.S).group(1)
+    bloque = re.search(rf"\n  {lengua}: \{{(.*?)\n  \}},", fuente, re.S).group(1)
     pares = re.findall(r'"([^"]+)":\s*"((?:[^"\\]|\\.)*)"', bloque)
-    return {k: json.loads(f'"{v}"') for k, v in pares}
+    valores = {k: json.loads(f'"{v}"') for k, v in pares}
+    if lengua == "fr":  # espacio que no se parte antes de ? ! : ; » %, igual que en app.js
+        valores = {k: re.sub(r" (?=[?!:;»%])", "\u00a0", v) for k, v in valores.items()}
+    return valores
 
 
-ES = textos_es()
+TEXTOS = {lengua: textos(lengua) for lengua in LOCAL}
+ES = TEXTOS["es"]
 
 
-def rellenar(doc):
-    """Pone el texto en español en cada data-t que no tenga marcadores {x}."""
+def rellenar(doc, valores=ES):
+    """Pone el texto en cada data-t que no tenga marcadores {x}."""
     def poner(m):
         etiqueta, clave, resto, contenido, cierre = m.groups()
-        texto = ES.get(clave)
+        texto = valores.get(clave)
         if texto is None or "{" in texto:
             return m.group(0)
         return f"{etiqueta}{clave}{resto}{html.escape(texto, quote=False)}{cierre}"
@@ -45,8 +52,8 @@ def rellenar(doc):
         etiqueta = m.group(0)
         for origen, destino in (("data-t-alt", "alt"), ("data-t-aria", "aria-label")):
             clave = re.search(rf'{origen}="([^"]+)"', etiqueta)
-            if clave and clave.group(1) in ES:
-                etiqueta = re.sub(rf'(\s{destino}=")[^"]*(")', lambda a: a.group(1) + html.escape(ES[clave.group(1)]) + a.group(2), etiqueta)
+            if clave and clave.group(1) in valores:
+                etiqueta = re.sub(rf'(\s{destino}=")[^"]*(")', lambda a: a.group(1) + html.escape(valores[clave.group(1)]) + a.group(2), etiqueta)
         return etiqueta
     return re.sub(r'<[a-z0-9]+[^>]*data-t-(?:alt|aria)="[^>]*>', atributo, doc)
 
@@ -54,13 +61,26 @@ def rellenar(doc):
 INDEX = (SITIO / "index.html").read_text(encoding="utf-8")
 CABECERA = re.search(r"<a class=\"saltar\".*?</header>", INDEX, re.S).group(0)
 PIE = re.search(r"<footer class=\"pie\">.*?</footer>", INDEX, re.S).group(0)
+REDES = re.search(r'<div class="redes">.*?</div>', INDEX, re.S).group(0)
 # En páginas interiores el menú apunta a la portada.
 CABECERA_INT = re.sub(r'href="#(?!contenido)', 'href="/#', CABECERA)
 
 
 def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False):
     robots = "" if indexar else '\n<meta name="robots" content="noindex">'
-    canon = f'\n<link rel="canonical" href="{DOMINIO}{ruta}">' if indexar else ""
+    canon = f"""
+<meta property="og:title" content="{html.escape(titulo)}">
+<meta property="og:description" content="{html.escape(descripcion)}">
+<meta property="og:url" content="{DOMINIO}{ruta}">
+<meta property="og:site_name" content="Vicente Diablo">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:image" content="{DOMINIO}/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vicente Diablo ríe con su guitarra frente a un sol con cuernos">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{DOMINIO}{ruta}">""" if indexar else ""
     return f"""<!doctype html>
 <html lang="es-MX">
 <head>
@@ -119,6 +139,7 @@ LEGAL = {
             ]),
             ("Cuánto tiempo se guardan", [
                 "Los de pagos, reservas y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.",
+                "Si empiezas una reserva y no la pagas, tus datos se borran a los 30 días.",
             ]),
             ("Tus derechos", [
                 "Puedes ver tus datos, corregirlos, borrarlos, oponerte a que se usen, limitar su uso o retirar un permiso que hayas dado. Es gratis; solo podrían cobrarse copias o envíos.",
@@ -147,7 +168,7 @@ LEGAL = {
                 "El precio en línea vale para la zona, los músicos y las horas que se muestran al elegir. Si el lugar que escribes queda en otra zona, te escribimos para corregirlo; si el nuevo precio no te convence, se te devuelve todo.",
             ]),
             ("Precio y pagos", [
-                "El precio que ves antes de pagar es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta. Si contratas como empresa o institución y tu ley te obliga a retener impuestos, dilo antes de pagar y queda escrito en la cotización.",
+                "El precio que ves antes de pagar es el total: incluye impuestos y el traslado, el hospedaje y las comidas de Vicente y de sus músicos. El lugar, la corriente eléctrica y los permisos van por cuenta de quien organiza. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta. Si contratas como empresa o institución y tu ley te obliga a retener impuestos, dilo antes de pagar y queda escrito en la cotización.",
                 "El anticipo es del 50 % al reservar en línea; en una cotización puede ser otro y ahí se dice la cantidad exacta. El saldo te llega por correo como factura de Stripe y vence 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo.",
                 "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar. Si tu tarjeta es de un banco mexicano, elige pesos.",
             ]),
@@ -157,8 +178,8 @@ LEGAL = {
             ("Si cambias de fecha o cancelas", [
                 "Mover la fecha no cuesta si avisas con más de 30 días naturales de anticipación y Vicente está disponible. Si pasados los cinco días decides cancelar, cuenta cuánto falta para el evento:",
                 "<strong>Más de 30 días:</strong> lo pagado se usa para otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve. Solo se descuentan gastos ya hechos con terceros y comprobados.",
-                "<strong>Entre 30 y 8 días:</strong> se conserva el anticipo.",
-                "<strong>7 días o menos:</strong> se cubre el precio total.",
+                "<strong>Entre 30 y 8 días:</strong> Vicente se queda con el anticipo y ya no debes el resto.",
+                "<strong>7 días o menos:</strong> pagas el precio total, aunque el evento no se haga.",
             ]),
             ("Si Vicente no puede tocar", [
                 "Si la causa es suya, se te devuelve lo pagado y recibes además lo mismo que tú pagarías por cancelar con esa anticipación, nunca menos del 20 % del precio. Si el servicio fue deficiente, te corresponde una bonificación de al menos el 20 % de lo pagado. En ambos casos puedes reclamar también los daños.",
@@ -255,14 +276,46 @@ def prensa():
 <section><h2 data-t="prensa.bio"></h2><div class="prensa-dos"><div>{copiar("corta")}</div><div>{copiar("larga")}</div></div></section>
 <section id="fechas" hidden><h2 data-t="fechas.titulo"></h2><ul id="fechas-lista"></ul></section>
 <section class="vivo"><h2 data-t="prensa.vivo"></h2><ul id="videos">{videos}</ul><p class="nota" data-t="prensa.youtube"></p></section>
+{REDES.replace("h3", "h2")}
 <section class="prensa-dos"><div><h2 data-t="prensa.tecnica"></h2><p data-t="prensa.tecnica.p"></p></div>
 <div><h2 data-t="prensa.imagen"></h2><p data-t="prensa.imagen.p"></p><p class="acciones"><a class="boton-claro" href="/assets/img/vicente-diablo-logotipo.svg" download data-t="prensa.logo"></a><a class="boton-claro" id="prensa-fotos" href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="prensa.fotos"></a></p></div></section>
 </div>"""
     destino = SITIO / "prensa" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    doc = pagina("/prensa/", "Prensa y contratación · Vicente Diablo", "Vicente Diablo para festivales, foros y marcas: biografía, videos en vivo, logotipo, próximas fechas y contacto directo.", cuerpo)
+    doc = pagina("/prensa/", "Prensa y contratación · Vicente Diablo", "Vicente Diablo para festivales, foros y marcas: biografía, videos, logotipo, próximas fechas y contacto directo.", cuerpo)
     doc = doc.replace('<script src="/assets/js/app.js" defer></script>', '<script src="/assets/js/app.js" defer></script>\n<script src="/assets/js/fechas.js" defer></script>\n<script src="/assets/js/prensa.js" defer></script>')
     destino.write_text(rellenar(doc), encoding="utf-8")
+
+
+def portada(lengua):
+    """La portada en su propia dirección: así cada idioma sale en los buscadores y se comparte con su tarjeta."""
+    v, ruta, doc = TEXTOS[lengua], f"/{lengua}/", INDEX
+    cambios = [
+        (r'<html lang="[^"]*"', f'<html lang="{LOCAL[lengua]}"'),
+        (r"<title>[^<]*</title>", f"<title>{html.escape(v['titulo.portada'], quote=False)}</title>"),
+        (r'(<meta name="description" content=")[^"]*', v["descripcion.portada"]),
+        (r'(<meta property="og:title" content=")[^"]*', f"{v['donar.titulo']} {v['donar.remate']}"),
+        (r'(<meta property="og:description" content=")[^"]*', v["compartir.portada"]),
+        (r'(<meta property="og:url" content=")[^"]*', DOMINIO + ruta),
+        (r'(<meta property="og:locale" content=")[^"]*', LOCAL[lengua].replace("-", "_")),
+        (r'(<meta property="og:image" content=")[^"]*', f"{DOMINIO}/og{'' if lengua == 'es' else '-' + lengua}.jpg"),
+        (r'(<meta property="og:image:alt" content=")[^"]*', v["foto.donar"]),
+        (r'(<link rel="canonical" href=")[^"]*', DOMINIO + ruta),
+    ]
+    for patron, valor in cambios:
+        grupo = patron.startswith("(")
+        doc, n = re.subn(patron, lambda m: m.group(1) + html.escape(valor) if grupo else valor, doc)
+        assert n == 1, (lengua, patron, n)
+    doc = re.sub(r'(data-idioma="(\w\w)"[^>]*aria-pressed=")\w+', lambda m: m.group(1) + str(m.group(2) == lengua).lower(), doc)
+    destino = SITIO / lengua / "index.html"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(rellenar(doc, v), encoding="utf-8")
+
+
+def sitemap():
+    rutas = ["/"] + [f"/{l}/" for l in LOCAL] + ["/prensa/"] + [f"/legal/{c}/" for c in LEGAL]
+    urls = "\n".join(f"  <url><loc>{DOMINIO}{r}</loc><lastmod>{MODIFICADO}</lastmod></url>" for r in rutas)
+    (SITIO / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n', encoding="utf-8")
 
 
 def no_encontrada():
@@ -277,9 +330,12 @@ def no_encontrada():
 
 if __name__ == "__main__":
     (SITIO / "index.html").write_text(rellenar(INDEX), encoding="utf-8")
+    for lengua in LOCAL:
+        portada(lengua)
+    sitemap()
     for c in LEGAL:
         legal(c)
     gracias()
     prensa()
     no_encontrada()
-    print("Páginas generadas:", ", ".join(["index"] + [f"legal/{c}" for c in LEGAL] + ["gracias", "prensa", "404"]))
+    print("Páginas generadas:", ", ".join(["index"] + list(LOCAL) + [f"legal/{c}" for c in LEGAL] + ["gracias", "prensa", "404"]))

@@ -43,7 +43,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
   const estado = await (await fetch(`${BASE}/api/estado`)).json();
   console.log(`Cobros ${estado.abierto ? "abiertos" : "cerrados"}`);
 
-  for (const ruta of ["/", "/legal/privacidad/", "/legal/terminos/", "/legal/propinas/", "/gracias/", "/prensa/", "/cartel/", "/panel/", "/cuestionario/"]) grupo(`Página ${ruta}`, async (ok) => {
+  for (const ruta of ["/", "/es/", "/en/", "/nl/", "/fr/", "/legal/privacidad/", "/legal/terminos/", "/legal/propinas/", "/gracias/", "/prensa/", "/cartel/", "/panel/", "/cuestionario/"]) grupo(`Página ${ruta}`, async (ok) => {
     const p = await nueva();
     const r = await p.ir(ruta);
     const errores = p.errores.filter((e) => !/40[134]/.test(e)); // el panel sin sesión responde 401
@@ -136,7 +136,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok((await p.getAttribute("html", "data-nivel")) === "3" && (await p.textContent("#remate")) !== "Con una propina le basta.", "el cielo y la frase cambian con el monto");
     await p.fill("#monto", "1"); await p.click("#dar");
     ok(await p.isVisible("#donar-falla") && (await p.textContent("#donar-falla")).includes(`$${estado.propina.mxn.minimo / 100}`), "avisa si la cantidad es menor al mínimo");
-    for (const [escrito, dice] of [["1.000", "$1,000"], ["1,000", "$1,000"], ["$ 80", "$80"], ["80 pesos", "$80"], ["75,50", "$75.50"]]) {
+    for (const [escrito, dice] of [["1.000", "$1,000"], ["1,000", "$1,000"], ["$ 80", "$80"], ["80 pesos", "$80"], ["75,50", "$75.50"], ["200.", "$200"]]) {
       await p.fill("#monto", escrito);
       ok((await boton()).includes(dice), `entiende «${escrito}» como ${dice}`);
     }
@@ -148,6 +148,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       const n = String(estado.propina[moneda].sugeridos[1] / 100);
       ok((await p.inputValue("[data-moneda]")) === moneda && (await boton()).includes(n) && (await boton()).includes(signo), `en ${lengua} se paga en ${moneda.toUpperCase()} con la misma sugerencia (${(await boton()).trim()})`);
     }
+    await p.fill("#monto", "200"); await p.selectOption("#propina [data-moneda]", "usd");
+    ok(await p.inputValue("#monto") === "200" && (await boton()).includes("US$200"), "elegir otra moneda respeta la cantidad escrita");
+    await p.fill("#monto", "2000"); await p.selectOption("#propina [data-moneda]", "eur");
+    ok(await p.inputValue("#monto") === "2000" && await p.isVisible("#donar-falla"), "y si en esa moneda se pasa del límite, lo dice en vez de cambiarla");
     await p.selectOption("#propina [data-moneda]", "eur");
     ok((await boton()).includes("€") && (await p.inputValue("#reserva [data-moneda]")) === "eur", "la moneda se puede cambiar a mano y vale también para contratar");
     await p.fill("#monto", "12,50");
@@ -251,20 +255,26 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok((await p.getAttribute(`[data-fecha="${dia(41)}"]`, "aria-pressed")) === "false", "un día ocupado no se puede elegir");
     await elegir(dia(40)); await p.click("#r-pagar");
     ok(await p.locator("#reserva [aria-invalid=true]").count() === 5, "pide los cinco datos que faltan, cada uno en su lugar");
-    await p.fill("#r-lugar", "Mazunte, Hotel Zoa"); await p.fill("#r-nombre", "Ana Ruiz"); await p.fill("#r-telefono", "+52 954 123 4567"); await p.fill("#r-correo", "ana@example.com"); await p.check("#r-acepto");
+    await p.fill("#r-telefono", "4567"); await p.click("#r-pagar");
+    ok(await p.getAttribute("#r-telefono", "aria-invalid") === "true", "un teléfono incompleto no pasa");
+    await p.fill("#r-lugar", "Mazunte, Hotel Zoa"); await p.fill("#r-nombre", "Ana Ruiz"); await p.fill("#r-telefono", "954 123 4567"); await p.fill("#r-correo", "ana@example.com"); await p.check("#r-acepto");
     ok(await p.locator("#reserva [aria-invalid=true]").count() === 0, "los avisos se quitan al corregir");
     ok((await p.textContent("#r-pagar")).includes("4,750"), "el botón dice cuánto se paga hoy");
     await p.click("#r-pagar"); await p.waitForSelector("#r-falla:not([hidden])");
     const e = enviados[0];
     ok(e.total === total.mxn && e.moneda === "mxn" && e.fecha === dia(40) && e.formato === "duo" && e.region === "costa" && e.horas === 2 && e.musicos === 2 && e.acepto === true && e.clave.length === 32 && e.sitio === "", "manda lo que se vio en pantalla");
+    ok(e.telefono === "+52 954 123 4567", "a un número de diez dígitos en español le pone la clave de México");
     ok((await p.getAttribute(`[data-fecha="${dia(40)}"]`, "class")) === "ocupado" && (await p.inputValue("#r-nombre")) === "Ana Ruiz", "si el día se acaba de ocupar, lo tacha y conserva los datos");
     await elegir(dia(39)); respuesta = { status: 409, json: { error: "precio", total: 1000000, horas: 3, musicos: 2 } };
     await p.click("#r-pagar"); await p.waitForFunction(() => document.querySelector("#trato-total").textContent.includes("10,000"));
     ok((await p.textContent("[data-detalle=duo]")).includes("3") && (await p.textContent("#r-pagar")).includes("5,000"), "si el trato cambió, enseña el nuevo antes de cobrar");
     ok(enviados[1].clave === e.clave, "reintentar no crea otra reserva");
+    respuesta = { status: 429, json: { error: "lleno" } };
+    await p.click("#r-pagar"); await p.waitForSelector("#r-falla a");
+    ok((await p.getAttribute("#r-falla a", "href")).startsWith("https://wa.me/"), "si no se puede apartar, ahí mismo ofrece WhatsApp");
     respuesta = { status: 200, json: { url: `${BASE}/legal/terminos/`, id: "x" } };
     await Promise.all([p.waitForURL("**/legal/terminos/"), p.click("#r-pagar")]);
-    ok(enviados[2].total === 1000000 && enviados[2].horas === 3, "con el trato nuevo aceptado, abre el pago");
+    ok(enviados[3].total === 1000000 && enviados[3].horas === 3, "con el trato nuevo aceptado, abre el pago");
     await p.ir("/?idioma=es");
     await elegir(dia(5));
     ok((await p.textContent("#r-pagar")).includes("WhatsApp") && await p.isVisible("#trato-aviso"), "con menos de 15 días sigue por WhatsApp y dice por qué");
@@ -281,7 +291,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok((await p.textContent("#trato-total")).includes("€") && await p.isChecked("[name=region][value=costa]"), "al cambiar de idioma cambia la moneda y se respeta la zona elegida");
     await p.ir("/?idioma=es"); await elegir(dia(45)); await idioma(p, "nl");
     ok(await p.isChecked("[name=region][value=costa]"), "con un día ya elegido, cambiar de idioma no mueve la zona ni el precio");
-    ok(!p.errores.filter((x) => !/409/.test(x)).length, `contratar no deja errores ${p.errores.filter((x) => !/409/.test(x)).join(" | ")}`);
+    ok(!p.errores.filter((x) => !/409|429/.test(x)).length, `contratar no deja errores ${p.errores.filter((x) => !/409|429/.test(x)).join(" | ")}`);
     await cerrar(p);
   });
   grupo("Marcas y festivales", async (ok) => {
@@ -299,10 +309,17 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await opcion(p, "quien", "festival");
     ok(!(await p.isVisible("#trato-cuentas")) && (await p.textContent("[data-precio=duo]")).includes("9,500") && await p.isVisible("#trato-prensa a"), "un festival ve el precio como referencia, no paga ahí y tiene la página de prensa");
     await p.evaluate(() => { window.open = (u) => { window.__abierto = u; }; }); await p.click("#r-pagar");
-    ok(new URL(await p.evaluate(() => window.__abierto)).searchParams.get("text").includes("festival"), "y la propuesta se manda por WhatsApp sin exigir día");
+    ok(new URL(await p.evaluate(() => window.__abierto)).searchParams.get("text").includes("toques con nosotros"), "y la propuesta se manda por WhatsApp sin exigir día");
     await opcion(p, "quien", "fiesta");
     ok(await p.isVisible("#trato-cuentas") && !(await p.isVisible("#r-cotizar")), "al volver a «fiesta» regresa el pago de la mitad");
     await cerrar(p);
+    const s = await nueva();
+    await s.route("**/api/estado", (r) => r.fulfill({ json: { ...estado, abierto: true, ocupadas: [], reserva: null } }));
+    await s.ir("/?idioma=es&quien=marca#contratar");
+    await s.evaluate(() => { window.open = (u) => { window.__abierto = u; }; }); await s.fill("#r-lugar", "Mérida"); await s.click("#r-pagar");
+    ok((await s.evaluate(() => window.__abierto || "")).startsWith("https://wa.me/"), "sin precios publicados se puede preguntar por WhatsApp sin tener día");
+    ok(await s.isVisible("#trato-prensa a") && !/\d/.test(await s.textContent("[data-detalle=duo]")), "una marca ve la página de prensa, y no se anuncian horas que nadie ha definido");
+    await cerrar(s);
     const k = await nueva({ permissions: ["clipboard-read", "clipboard-write"] });
     await k.ir("/prensa/?idioma=en");
     for (const l of ["en", "nl", "fr", "es"]) { await idioma(k, l); ok(await k.evaluate(() => [...document.querySelectorAll("main [data-t]")].every((e) => e.textContent.trim()) && document.documentElement.scrollWidth <= innerWidth), `prensa en ${l}: todos los textos y nada se sale`); }
@@ -323,6 +340,60 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await cerrar(p);
   });
 
+  grupo("Cotización del cliente", async (ok) => {
+    const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    const base = { id: "x", estado: "pendiente", nombre: "Ana Ruiz", fecha: dia(60), hora: "19:00", lugar: "Mazunte", detalle: "Dúo, 2 horas", moneda: "mxn", total: 950000, anticipo: 475000, saldo: 475000, vence: dia(53), vale: null, origen: "sitio", abierto: true, ocupada: false };
+    const p = await nueva({ viewport: { width: 390, height: 844 } });
+    await p.route("**/api/cotizacion**", (r) => (r.request().method() === "GET" ? r.fulfill({ json: base }) : r.fulfill({ status: 502, json: { error: "pago" } })));
+    await p.ir("/cotizacion/?c=x");
+    ok(await p.getAttribute(".cambiar a", "href") === "/#contratar" && !(await p.isVisible(".vale")), "quien reservó en el sitio puede cambiar el día");
+    ok(/entre 30 y 8 días pierdes el anticipo/.test(await p.innerText("main")), "dice qué pasa si cancela antes de cobrar");
+    await p.fill("#correo", "ana@example.com"); await p.check("#acepto"); await p.click("form [type=submit]"); await p.waitForSelector("form > .falla a");
+    ok((await p.getAttribute("form > .falla a", "href")).startsWith("https://wa.me/"), "si el pago no abre, ahí mismo ofrece WhatsApp");
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale de la pantalla");
+    await cerrar(p);
+    // Las que hace Vicente en el panel dicen hasta cuándo valen, y al vencer lo explican sin formulario de pago.
+    const deVicente = { ...base, origen: "panel", vale: dia(20) };
+    const v = await nueva({ viewport: { width: 390, height: 844 } });
+    let cot = deVicente;
+    await v.route("**/api/cotizacion**", (r) => r.fulfill({ json: cot }));
+    await v.ir("/cotizacion/?c=x");
+    ok(await v.isVisible(".vale") && await v.isVisible("form") && !(await v.isVisible(".cambiar")), "la que hizo Vicente dice hasta cuándo vale el precio");
+    for (const [idioma, dice] of [["es", /ya venció[^]*pagar hasta el [^]*No se te cobró nada/], ["en", /has expired[^]*paid until [^]*haven’t been charged/], ["nl", /is verlopen[^]*tot en met [^]*niets afgeschreven/], ["fr", /a expiré[^]*jusqu’au [^]*Rien ne t’a été débité/]]) {
+      cot = { ...deVicente, idioma, vale: dia(-1), caducada: true, abierto: false };
+      await v.ir("/cotizacion/?c=x");
+      ok(dice.test(await v.innerText(".estado")) && !(await v.isVisible("form")) && await v.isVisible(".estado a[href^='https://wa.me/']"), `vencida, en ${idioma}: dice por qué, no cobra y ofrece WhatsApp`);
+    }
+    await cerrar(v);
+    const f = await nueva({ locale: "de-DE" });
+    await f.route("**/api/cotizacion**", (r) => r.fulfill({ status: 404, json: { error: "no_existe" } }));
+    await f.ir("/cotizacion/?c=x");
+    ok((await f.getAttribute("html", "lang")) === "en-US", "un enlace que no existe responde en inglés a quien no habla los cuatro idiomas");
+    await cerrar(f);
+  });
+
+  grupo("Idiomas con su propia dirección", async (ok) => {
+    const TITULOS = { es: "alma", en: "soul", nl: "ziel", fr: "âme" }, LENGUA = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" };
+    for (const l of Object.keys(TITULOS)) {
+      const html = await (await fetch(`${BASE}/${l}/`)).text(), dato = (r) => html.match(r)?.[1] || "";
+      ok(dato(/<h1[^>]*>([^<]*)/).includes(TITULOS[l]) && dato(/<html lang="([^"]*)/) === LENGUA[l], `/${l}/ llega ya traducida, sin esperar al código`);
+      ok(dato(/rel="canonical" href="([^"]*)/).endsWith(`/${l}/`) && dato(/og:title" content="([^"]*)/).includes(TITULOS[l]) && (html.match(/hreflang="/g) || []).length === 5, `/${l}/ tiene su tarjeta y su lugar en los buscadores`);
+      ok((await fetch(BASE + new URL(dato(/og:image" content="([^"]*)/)).pathname)).ok, `/${l}/ tiene su imagen para compartir`);
+    }
+    const p = await nueva({ locale: "es-MX" });
+    await p.ir("/fr/");
+    ok((await p.getAttribute("html", "lang")) === "fr-FR" && await p.inputValue("[data-moneda]") === "eur", "la dirección manda sobre el idioma del navegador y trae su moneda");
+    await idioma(p, "en");
+    ok(new URL(p.url()).pathname === "/en/", "al cambiar de idioma cambia la dirección");
+    await p.reload({ waitUntil: "networkidle" });
+    ok((await p.getAttribute("html", "lang")) === "en-US" && await p.inputValue("[data-moneda]") === "usd", "y al recargar se queda igual");
+    await p.ir("/");
+    ok((await p.getAttribute("html", "lang")) === "en-US" && new URL(p.url()).pathname === "/", "la portada recuerda el idioma elegido");
+    await p.ir("/nl/?idioma=es#contratar");
+    ok((await p.getAttribute("html", "lang")) === "es-MX" && new URL(p.url()).pathname === "/es/" && new URL(p.url()).hash === "#contratar", "un enlace viejo con ?idioma= sigue sirviendo");
+    await cerrar(p);
+  });
+
   grupo("Idiomas", async (ok) => {
     const p = await nueva({ locale: "nl-NL" });
     await p.ir("/");
@@ -340,6 +411,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(await p.locator(".disco").count() === 8, "están los ocho discos");
     await p.locator(".disco-boton").first().click(); await p.waitForSelector("#musica-falla:not([hidden])");
     ok((await p.locator("#musica-falla a").getAttribute("href")).includes("spotify.com") && await p.locator(".disco .completa a").count() === 2, "si el avance no suena, lo dice y ofrece la canción completa");
+    ok(/dbasser/.test(await p.innerText("#discos")), "las canciones con invitados dicen con quién");
     await p.locator(".video-boton").first().click(); await p.waitForSelector("#video[open] iframe");
     ok((await p.getAttribute("#video iframe", "src")).startsWith("https://www.youtube-nocookie.com/embed/"), "el video se abre encima");
     for (const [width, height] of [[844, 390], [1366, 650], [1440, 900]]) {

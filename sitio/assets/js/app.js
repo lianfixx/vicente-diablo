@@ -19,14 +19,18 @@
   const consulta = new URLSearchParams(location.search);
 
   /* ---------- Idioma y moneda ---------- */
-  const pedido = [consulta.get("idioma"), leer("vd-idioma")].find((l) => LOCAL[l]);
+  // La portada en cada idioma tiene su dirección (/es/, /en/, /nl/, /fr/); en «/» se elige por la persona.
+  const esPortada = Boolean($("#propina")), enRuta = location.pathname.match(/^\/(es|en|nl|fr)\/$/)?.[1];
+  const delEnlace = [consulta.get("idioma"), enRuta].find((l) => LOCAL[l]);
+  const pedido = delEnlace || [leer("vd-idioma")].find((l) => LOCAL[l]);
   let idioma = pedido || (navigator.languages || [navigator.language || "es"]).map((l) => l.slice(0, 2)).find((l) => LOCAL[l]) || "en";
   // Un enlace en otro idioma trae su moneda: la elegida a mano era para el idioma anterior.
-  if (LOCAL[consulta.get("idioma")] && idioma !== leer("vd-idioma")) guardar("vd-moneda", "");
+  if (delEnlace && idioma !== leer("vd-idioma")) guardar("vd-moneda", "");
   let moneda = [consulta.get("moneda"), leer("vd-moneda")].find((m) => ["mxn", "usd", "eur"].includes(m)) || MONEDA[idioma];
 
   /** Lo que traía la dirección ya se leyó: si se queda, al recargar o volver con «Atrás» pisa lo que la persona eligió después. */
-  const limpiarDireccion = () => { if (document.getElementById("propina") && location.search) history.replaceState(history.state, "", location.pathname + location.hash); };
+  let ruta = enRuta ? `/${idioma}/` : "/";
+  const limpiarDireccion = () => { if (esPortada && (location.search || location.pathname !== ruta)) history.replaceState(history.state, "", ruta + location.hash); };
   limpiarDireccion();
 
   /** Texto en el idioma actual; "" si la clave no existe. */
@@ -46,7 +50,7 @@
     const n = numero(centavos), s = simbolo(m, corto);
     if (idioma === "fr") return `${n}\u00a0${s}`;
     if (idioma === "nl") return `${s}\u00a0${n}`;
-    return `${s}${n}${m === "mxn" && idioma === "es" && !corto ? " MXN" : ""}`;
+    return `${s}${n}${m === "mxn" && idioma === "es" && !corto ? "\u00a0MXN" : ""}`;
   }
   const wa = (mensaje) => `https://wa.me/${D.whatsapp}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
   /** Fecha en palabras. En francés el día primero se escribe «1er». */
@@ -77,22 +81,23 @@
     moverGota(); pintar();
   }
   const pintar = () => pintores.forEach((p) => p());
-  function ponerMoneda(m, aMano) {
+  function ponerMoneda(m, aMano, aqui) {
     if (m === moneda) return;
     const antes = moneda; moneda = m;
     if (aMano) guardar("vd-moneda", m);
-    VD.alCambiarMoneda.forEach((f) => f(antes));
+    VD.alCambiarMoneda.forEach((f) => f(antes, aqui));
     pintar();
   }
   function ponerIdioma(nuevo) {
     if (nuevo === idioma || !LOCAL[nuevo]) return;
+    if (esPortada) { ruta = `/${nuevo}/`; limpiarDireccion(); } // lo que se copie o se comparta abre en ese idioma
     const cambiar = () => { idioma = nuevo; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
     if (document.startViewTransition && !quieto.matches) document.startViewTransition(cambiar); else cambiar();
   }
   $$("[data-idioma]").forEach((b) => b.addEventListener("click", () => ponerIdioma(b.dataset.idioma)));
-  if (consulta.get("idioma")) guardar("vd-idioma", idioma);
+  if (delEnlace) guardar("vd-idioma", idioma);
   if (caja) new ResizeObserver(moverGota).observe(caja);
-  $$("[data-moneda]").forEach((s) => s.addEventListener("change", () => ponerMoneda(s.value, true)));
+  $$("[data-moneda]").forEach((s) => s.addEventListener("change", () => ponerMoneda(s.value, true, Boolean(s.closest("#propina")))));
   pintores.push(() => $$("[data-moneda]").forEach((s) => {
     [...s.options].forEach((o) => { if ("largo" in s.dataset) o.textContent = t(`moneda.${o.value}`); });
     s.value = moneda;
@@ -157,13 +162,13 @@
   if (forma) {
     const campo = $("#monto"), eco = $("#eco"), signo = $("#signo"), cajaMonto = $("#monto-caja"), puas = $$(".pua");
     const falla = $("#donar-falla"), dar = $("#dar"), dock = $("#dock"), dockDar = $("#dock-dar"), remate = $("#remate");
-    let enviando = false, nivel = 2, tocado = false;
+    let enviando = false, nivel = 2, tocado = false, escrito = false;
     const reglas = () => estado.propina[moneda];
     const cola = colaDelDiablo($("#cola"));
 
     /** Centavos escritos; null si está vacío o no es un número. Acepta «7,50», «1.000», «1,000», «$80» y «80 pesos». */
     function importe() {
-      const s = campo.value.replace(/[\s$€\p{L}]/gu, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(",", ".");
+      const s = campo.value.replace(/[\s$€\p{L}]/gu, "").replace(/[.,]$/, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(",", ".");
       return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
     }
     const valido = (c) => c !== null && c >= reglas().minimo && c <= reglas().maximo;
@@ -207,7 +212,7 @@
     }
 
     puas.forEach((p, i) => p.addEventListener("click", (e) => {
-      poner(Number(p.dataset.importe)); avisar(""); cajaMonto.classList.remove("nuevo");
+      poner(Number(p.dataset.importe)); escrito = false; avisar(""); cajaMonto.classList.remove("nuevo");
       sentir(0.7 + i * 0.25);
       if (e.detail) puntear(i); // con el teclado, en silencio
     }));
@@ -217,15 +222,18 @@
       const c = importe(); if (c) { campo.value = String(c / 100); pintarMonto(); }
       campo.select();
     });
-    campo.addEventListener("input", () => { avisar(""); sentir(0.6); });
+    campo.addEventListener("input", () => { escrito = true; avisar(""); sentir(0.6); });
     campo.addEventListener("blur", () => {
       if (!campo.value.trim()) return; // vacío se queda vacío: rellenarlo aquí cobraba $200 a quien tocaba «Escribe cuánto»
       if (!valido(importe())) avisar("donar.limite");
       else { poner(importe()); pintarMonto(); }
     });
     cajaMonto.addEventListener("click", (e) => { if (!e.target.closest("select, label")) campo.focus(); });
-    // Al cambiar de moneda se conserva «cuánto» en espíritu: la misma púa, o la más cercana.
-    VD.alCambiarMoneda.push((antes) => {
+    // Quien escribió su cantidad y elige ahí mismo la moneda conserva su número. Con una sugerencia, o si la moneda
+    // cambia desde el idioma o desde Contratar, se pasa a la sugerencia parecida: 500 pesos no se vuelven 500 euros sin que se vea.
+    VD.alCambiarMoneda.push((antes, aqui) => {
+      if (escrito && aqui) { avisar(importe() === null || valido(importe()) ? "" : "donar.limite"); sentir(0.4); return; }
+      escrito = false;
       const c = importe(), previos = estado.propina[antes].sugeridos, igual = previos.indexOf(c);
       poner(reglas().sugeridos[igual >= 0 ? igual : c ? Math.max(0, previos.filter((s) => c >= s).length - 1) : 1]);
       avisar(""); if (tocado) sentir(0.4);
@@ -241,7 +249,7 @@
       enviando = true; pintarMonto(); cubrir(boton);
       try {
         const { url } = await enviar("/api/propina", { importe: c, moneda, idioma });
-        history.replaceState(null, "", `/?importe=${c}&moneda=${moneda}`); // para que «Atrás» conserve lo elegido aunque la página se vuelva a cargar
+        history.replaceState(null, "", `${ruta}?importe=${c}&moneda=${moneda}`); // para que «Atrás» conserve lo elegido aunque la página se vuelva a cargar
         location.assign(url);
       } catch (error) {
         enviando = false; descubrir();
@@ -344,7 +352,8 @@
   if (gracias) {
     const sesion = consulta.get("sesion") || "";
     const g = { caso: sesion ? "comprobando" : "neutro", datos: null, mandado: false };
-    const nota = $("#m-nota"), forma2 = $("#mensaje");
+    const nota = $("#m-nota"), forma2 = $("#mensaje"), falla = $("#m-falla");
+    const avisar = (clave) => { falla.textContent = clave ? t(clave) : ""; falla.dataset.clave = clave; falla.hidden = !clave; };
     const pintarGracias = () => {
       const monto = g.datos ? dinero(g.datos.importe, g.datos.moneda) : "";
       $("#g-titulo").textContent = t(`gracias.${g.caso}.t`, { monto });
@@ -352,6 +361,8 @@
       forma2.hidden = g.caso !== "propina" || g.mandado;
       const c = $("#g-cotizacion"); c.hidden = !g.datos?.cotizacion;
       if (g.datos?.cotizacion) c.href = `/cotizacion/?c=${encodeURIComponent(g.datos.cotizacion)}`;
+      if (!falla.hidden) avisar(falla.dataset.clave);
+      if (!nota.hidden) nota.textContent = t("gracias.mensaje.listo");
     };
     pintores.push(pintarGracias);
     if (sesion) (async () => {
@@ -378,8 +389,7 @@
     })();
     forma2.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const boton = $("button", forma2), mensaje = $("#m-texto").value.trim(), falla = $("#m-falla");
-      const avisar = (clave) => { falla.textContent = clave ? t(clave) : ""; falla.hidden = !clave; };
+      const boton = $("button", forma2), mensaje = $("#m-texto").value.trim();
       if (!mensaje) { avisar("gracias.mensaje.falta"); $("#m-texto").focus(); return; }
       avisar(""); boton.disabled = true; boton.setAttribute("aria-busy", "true");
       try {

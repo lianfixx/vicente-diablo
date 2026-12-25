@@ -3,15 +3,12 @@
  * Deja el dispositivo en `context.data.dispositivo`.
  */
 import { dispositivoDe } from "../../_sesion.js";
-import { manejar, Falla } from "../../_util.js";
+import { manejar, exigirMismoSitio, Falla } from "../../_util.js";
 
 export const onRequest = manejar(async (contexto) => {
   const { request, env, data, next } = contexto;
   const url = new URL(request.url);
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    if (request.headers.get("Origin") !== url.origin) throw new Falla("origen", 403);
-    if (!/^application\/json\s*(;|$)/i.test(request.headers.get("Content-Type") || "")) throw new Falla("tipo", 415);
-  }
+  if (request.method !== "GET" && request.method !== "HEAD") exigirMismoSitio(request);
   if (url.pathname.replace(/\/$/, "") === "/api/panel/entrar") return next();
 
   const dispositivo = await dispositivoDe(request, env, url);

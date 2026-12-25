@@ -21,22 +21,23 @@
     const cara = crear("span", "tocar", icono(TOCAR)), boton = crear("button", "disco-boton", crear("span", "vinilo"), img, cara);
     cara.insertAdjacentHTML("beforeend", '<svg class="aro" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915"/></svg>');
     boton.type = "button";
-    const completa = crear("p", "completa"), ficha = crear("li", "disco", boton, Object.assign(crear("h3"), { textContent: c.titulo }), Object.assign(crear("p"), { textContent: c.anio }), completa);
+    const anio = crear("p"), completa = crear("p", "completa"), ficha = crear("li", "disco", boton, Object.assign(crear("h3"), { textContent: c.titulo }), anio, completa);
     boton.addEventListener("click", () => (i === actual && !audio.paused ? audio.pause() : tocar(i)));
     lista.append(ficha);
-    return { c, ficha, boton, cara, completa };
+    return { c, ficha, boton, cara, anio, completa };
   });
   const suena = (i) => i === actual && !audio.paused;
   function pintarDiscos() {
-    discos.forEach(({ c, ficha, boton, cara, completa }, i) => {
+    discos.forEach(({ c, ficha, boton, cara, anio, completa }, i) => {
+      anio.textContent = c.con ? t("musica.con", { anio: c.anio, con: new Intl.ListFormat(VD.local).format(c.con) }) : c.anio;
       const si = suena(i);
       ficha.classList.toggle("suena", si);
       ficha.classList.toggle("espera", i === actual && !si);
       boton.setAttribute("aria-label", t(si ? "musica.pausar" : "musica.escuchar", { titulo: c.titulo }));
       cara.firstChild.firstChild.setAttribute("d", si ? PAUSA : TOCAR);
-      completa.replaceChildren(...(i === actual ? [enlace(t("musica.completa", { donde: "Spotify" }), c.spotify || D.spotify), enlace("Apple Music", c.apple)] : []));
+      completa.replaceChildren(...(i === actual ? c.spotify ? [enlace(t("musica.completa", { donde: "Spotify" }), c.spotify), enlace("Apple Music", c.apple)] : [enlace(t("musica.completa", { donde: "Apple Music" }), c.apple)] : []));
     });
-    falla.replaceChildren(...(conFalla ? [t("musica.error", { donde: "" }).replace(/[\s.]+$/, "") + " ", enlace("Spotify", discos[actual].c.spotify || D.spotify)] : []));
+    falla.replaceChildren(...(conFalla ? [t("musica.error", { donde: "" }).replace(/[\s.]+$/, "") + " ", discos[actual].c.spotify ? enlace("Spotify", discos[actual].c.spotify) : enlace("Apple Music", discos[actual].c.apple)] : []));
     falla.hidden = !conFalla;
   }
   function tocar(i) {
@@ -55,7 +56,7 @@
 
   const antes = $("#discos-antes"), despues = $("#discos-despues");
   const paso = () => discos[0].ficha.getBoundingClientRect().width * 2;
-  const orillas = () => { antes.disabled = lista.scrollLeft < 8; despues.disabled = lista.scrollLeft > lista.scrollWidth - lista.clientWidth - 8; };
+  const orillas = () => { antes.setAttribute("aria-disabled", String(lista.scrollLeft < 8)); despues.setAttribute("aria-disabled", String(lista.scrollLeft > lista.scrollWidth - lista.clientWidth - 8)); };
   const suave = () => (VD.quieto.matches ? "auto" : "smooth");
   antes.addEventListener("click", () => lista.scrollBy({ left: -paso(), behavior: suave() }));
   despues.addEventListener("click", () => lista.scrollBy({ left: paso(), behavior: suave() }));
@@ -72,7 +73,7 @@
       const f = document.createElement("iframe");
       f.src = `https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0&hl=${VD.idioma}`;
       f.title = v.titulo; f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
-      marco.replaceChildren(f); ventana.showModal();
+      marco.replaceChildren(f); ventana.setAttribute("aria-label", v.titulo); ventana.showModal();
     });
     $("#videos").append(crear("li", "", boton));
     return { v, boton };

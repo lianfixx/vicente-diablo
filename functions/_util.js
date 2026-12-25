@@ -36,6 +36,12 @@ export const manejar = (funcion) => async (contexto) => {
   }
 };
 
+/** Corta lo que no venga de este mismo sitio y en JSON: así otra página no puede mandar nada a nombre de quien la visita. */
+export function exigirMismoSitio(request) {
+  if (request.headers.get("Origin") !== new URL(request.url).origin) throw new Falla("origen", 403);
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("Content-Type") || "")) throw new Falla("tipo", 415);
+}
+
 /** Sigue trabajando después de responder; si falla, se anota y quien espera no se entera. */
 export const enSegundoPlano = (contexto) => (tarea) => contexto.waitUntil(tarea.catch((e) => console.error(e?.message)));
 

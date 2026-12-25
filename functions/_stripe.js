@@ -80,6 +80,8 @@ export async function leerSesion(env, id) {
 
 const LOCALES = { es: "es-419", en: "en", nl: "nl", fr: "fr" };
 export const idiomaValido = (i) => (typeof i === "string" && Object.hasOwn(LOCALES, i) ? i : "es");
+/** El idioma como lo escribe Stripe; en español, el de América Latina: con el de España los importes salen «9.000,00». */
+export const idiomaDeStripe = (i) => LOCALES[idiomaValido(i)];
 
 /**
  * `cargo`: Stripe puede recortar el nombre en el estado de cuenta, así que no se promete completo.

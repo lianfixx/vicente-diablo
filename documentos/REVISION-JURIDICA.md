@@ -131,8 +131,9 @@ negocios restringidos de Stripe (versión del 22/09/2026).
   2.7.1.3). Lo que nadie factura va en un CFDI global (regla 2.7.1.21; LISR art. 113-G fr. V).
 - **Por consultar al SAT:** si un sitio de un solo artista cuenta como intermediación (LIVA arts. 1o.-A BIS,
   18-B fr. II y 18-J; criterio 40/IVA/N del Anexo 7) y qué IVA llevan las propinas por internet.
-- **La factura de Stripe no es un CFDI.** Las condiciones, la cotización y el contrato lo dicen, y piden
-  avisar antes de pagar si se necesita comprobante fiscal.
+- **La factura de Stripe no es un CFDI.** Lo dicen las condiciones, el contrato y el modelo de cotización.
+  La cotización en línea pide avisar antes de pagar si se necesita CFDI, y en español el sitio ya no llama
+  «factura» al cobro del saldo, sino «enlace para pagar el saldo».
 
 ### Contratación por WhatsApp y cotización en línea
 - **Cuándo hay contrato:** cuando el cliente acepta la cotización y se confirma el anticipo. La base

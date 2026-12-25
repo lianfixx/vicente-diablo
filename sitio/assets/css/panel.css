@@ -47,6 +47,8 @@ a.enlace { display: inline-flex; align-items: center; }
 .renglon { display: flex; justify-content: space-between; gap: 1rem; max-width: none; }
 .renglon span { overflow-wrap: anywhere; }
 .mensaje { overflow-wrap: anywhere; margin: .15rem 0; }
+.pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; }
+.pie .enlace { color: var(--gris); font-size: .95rem; }
 .con-quitar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .con-quitar > div { min-width: 0; overflow-wrap: anywhere; }
 .con-quitar > div a { display: inline-flex; align-items: center; min-height: 2.75rem; }
@@ -84,8 +86,8 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* ---------- Contratos ---------- */
 .contratos > li { padding: 0; }
-.contratos summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; padding: 1rem 0; list-style: none; }
-.contratos summary::-webkit-details-marker { display: none; }
+.contratos > li > details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; padding: 1rem 0; list-style: none; }
+.contratos > li > details > summary::-webkit-details-marker { display: none; }
 .contratos .quien { font-weight: 700; font-size: 1.125rem; overflow-wrap: anywhere; }
 .contratos summary .monto { font-weight: 600; }
 .contratos .donde { grid-column: 1 / -1; color: var(--gris); overflow-wrap: anywhere; }
@@ -94,12 +96,13 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .contratos .como { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
 .distintivo { padding: .1rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--camisa) 10%, transparent); color: var(--camisa); font-size: .95rem; }
 .como.camisa { color: var(--camisa); } .como.bien { color: var(--bien); } .como.mal { color: var(--error); } .como.apagado { color: var(--gris); }
-.contratos details[open] { padding-bottom: 1.25rem; }
+.contratos > li > details[open] { padding-bottom: 1.25rem; }
 .ficha { display: grid; gap: .5rem; margin: 0 0 1.1rem; }
 .ficha > div { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); gap: .75rem; }
 .ficha dt { color: var(--gris); }
 .ficha dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
-.contratos details > .nota { margin-bottom: 1.1rem; }
+.contratos > li > details > .nota { margin-bottom: 1.1rem; }
+.contratos .mas { margin-top: .5rem; }
 .lista-ya { display: grid; gap: 1rem; width: 100%; max-width: 40rem; }
 
 /* ---------- Calendario ---------- */
@@ -168,7 +171,7 @@ dialog p { margin: .75rem 0 1.5rem; }
   .v-contratos .titulo { justify-content: space-between; align-items: center; }
   .dos { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2.5rem, 5vw, 5rem); align-items: start; }
   .dos > div + div { margin-top: 0; }
-  .contratos summary { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 9rem; align-items: baseline; }
+  .contratos > li > details > summary { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 9rem; align-items: baseline; }
   .contratos .donde { grid-column: 1; grid-row: 2; }
   .contratos .como { grid-column: 2; grid-row: 1 / span 2; }
   .contratos summary .monto { grid-column: 3; grid-row: 1; text-align: right; }

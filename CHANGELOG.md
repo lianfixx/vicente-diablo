@@ -1,5 +1,30 @@
 # Registro de cambios
 
+## 2026-12-25 · Auditoría de fondo y arreglos
+- Agente: Claude Code
+- Solicitud: Emi, 25/12/2026: «audítame de fondo la página»; publicarlo cuando esté listo.
+- Cómo se hizo: seis revisores por separado (donar y contratar, pantallas, accesibilidad y velocidad, textos y hechos, seguridad y datos, que lo encuentren y lo contraten) y otro que comprobó cada hallazgo. Quedaron 53. El único que cambiaba dinero: quien escribía su cantidad y luego elegía otra moneda veía otro número (200 pasaba a 1,000).
+- Cambios en el sitio:
+  - Donar: la cantidad escrita se respeta al cambiar de moneda. «200.» y «200,» se aceptan.
+  - Contratar: por WhatsApp se puede preguntar sin elegir día. Si algo falla, el aviso lleva a WhatsApp con el mensaje listo. El teléfono pide la clave de país y en español completa la de México. Antes de pagar se dice qué incluye el precio y qué se pierde si se cancela, en los 4 idiomas.
+  - Cotización: enseña hasta cuándo vale, deja volver a cambiar día, lugar o moneda, distingue la vencida y sigue el idioma elegido. En español ya no se llama «factura» al cobro del saldo.
+  - Una portada por idioma (`/es/`, `/en/`, `/nl/`, `/fr/`) con su título, descripción e imagen al compartirse, para que los buscadores no guarden una sola versión con idiomas mezclados. El mapa del sitio y `/prensa/` también quedaron completos.
+  - Prensa: enlaces a su música y sus redes, y promete solo lo que hay. Las canciones compartidas dicen con quién.
+  - Su historia: se quitó una frase sobre sus primeras monedas, que no consta. El transporte público y el Conservatorio vienen de `recuperado/2026-11-18/texto-renderizado/epk.txt`, no de la biografía actual de Spotify, como decía la entrada del 24/12.
+  - Pantallas: Vicente se ve completo en teléfonos altos y en monitores anchos, nada se sale con la letra al 200 %, el cartel impreso sale entero, y hubo arreglos de teclado, contraste y lector de pantalla.
+- Cambios en contratos y datos:
+  - Una contratación pagada se puede mover de día, hora o lugar desde el panel: se conserva lo pagado y la factura del saldo se anula y sale otra.
+  - Las cotizaciones del panel valen 30 días y a más tardar hasta un día antes del evento.
+  - Al anunciar un concierto se bloquean los días de viaje de antes y después.
+  - Las reservas que nadie pagó se borran a los 30 días, y el panel borra los datos de quien lo pide. El aviso de privacidad lo dice.
+  - El panel pregunta a Stripe antes de decir que un saldo venció y avisa si Stripe pausa la cuenta. Avisa cuando alguien aparta desde el sitio y cuando Vicente corrige una respuesta.
+  - El enlace del cuestionario vence a los 60 días y se puede cerrar. El que ya existe sigue sirviendo.
+  - La sesión del panel dura 365 días sin usarse, en lugar de 180.
+- Publicación automática: `publicar-cloudflare.yml` publica también la vista previa desde las ramas `claude/…`. Producción sigue saliendo solo de `main`.
+- Archivos: `sitio/`, `functions/`, `herramientas/generar.py`, `pruebas/`, `.github/workflows/publicar-cloudflare.yml`, `README.md`, `documentos/REVISION-JURIDICA.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (575), y detecta 30 de 30 fallas puestas a propósito; `node pruebas/navegador.js` contra el sitio completo en este equipo, con base propia y Stripe simulado → aprobado (236); panel y páginas públicas revisados con capturas a 390 y 1280 px.
+- Pendiente: revisión independiente de estos cambios, en curso. Publicar: falta el secreto `CLOUDFLARE_API_TOKEN` en GitHub, que solo puede poner Emi (README, «Publicar»). Al publicar, cambiar en el panel «La Haya» por «Den Haag».
+
 ## 2026-12-25 · Cuestionario corto
 - Agente: Claude Code
 - Solicitud: Emi, 25/12/2026: un cuestionario natural, sencillo y corto, con lo esencial para la página, y ver las preguntas antes de mandarlo. Los precios los contesta Vicente ahí. Emi confirma que no hay exclusividad con ninguna agencia.

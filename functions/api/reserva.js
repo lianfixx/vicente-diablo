@@ -8,9 +8,9 @@ import { exigirAbierto } from "../_estado.js";
 import { ritmo } from "../_ritmo.js";
 import { idiomaValido } from "../_stripe.js";
 import { tarifasVigentes, precioEn, anticipoDe, describir, REGIONES, FORMATOS, MONEDAS, MINIMO_DIAS, MAXIMO_DIAS } from "../_tarifas.js";
-import { fechaOcupada, buscar, desdeAbiertas, PAGINAS } from "../_cotizacion.js";
+import { fechaOcupada, buscar, desdeAbiertas, limpiarReservas, PAGINAS } from "../_cotizacion.js";
 import { abrirAnticipo, cerrarAnterior, conStripe } from "../_pago.js";
-import { json, manejar, leerJSON, texto, limpiarCorreo, correoValido, horaValida, fechaReal, hoyMexico, sumarDias, ahoraISO, aleatorio, Falla } from "../_util.js";
+import { json, manejar, exigirMismoSitio, leerJSON, texto, limpiarCorreo, correoValido, horaValida, fechaReal, hoyMexico, sumarDias, ahoraISO, aleatorio, Falla } from "../_util.js";
 
 /** Una página de pago abierta hace menos de esto se aprovecha: todavía le quedan 20 minutos. */
 const REUSAR = 10 * 60_000;
@@ -19,6 +19,7 @@ const CAMPOS = ["nombre", "correo", "telefono", "fecha", "hora", "lugar", "regio
 
 export const onRequestPost = manejar(async (contexto) => {
   const { request, env } = contexto;
+  exigirMismoSitio(request);
   const tarifas = tarifasVigentes(env, await exigirAbierto(env));
   if (!tarifas) throw new Falla("cerrado", 503);
   await ritmo(request, env, "reserva");
@@ -98,13 +99,13 @@ async function reservar(contexto, datos, clave) {
 }
 
 /**
- * Antes de guardar una reserva nueva: quita las que nadie pagó y cuya fecha ya pasó, y corta con 429 si hay demasiadas
- * recientes sin pagar. Sin ese tope, un abuso desde muchas redes llenaría la cuenta de Stripe y el panel.
+ * Antes de guardar una reserva nueva: borra las que ya nadie usa y corta con 429 «lleno» si hay demasiadas recientes sin
+ * pagar en todo el sitio. Sin ese tope, un abuso desde muchas redes llenaría la cuenta de Stripe y el panel.
  */
 async function hacerLugar(env) {
   const [, { results: [{ n }] }] = await env.DB.batch([
-    env.DB.prepare("DELETE FROM cotizaciones WHERE origen = 'sitio' AND estado = 'pendiente' AND fecha < ?").bind(hoyMexico()),
+    limpiarReservas(env),
     env.DB.prepare("SELECT COUNT(*) AS n FROM cotizaciones WHERE origen = 'sitio' AND estado = 'pendiente' AND (creado >= ?1 OR aceptado >= ?1)").bind(desdeAbiertas()),
   ]);
-  if (n >= PAGINAS) throw new Falla("ritmo", 429);
+  if (n >= PAGINAS) throw new Falla("lleno", 429);
 }

@@ -5,9 +5,13 @@
   if (!VD || !seccion) return;
   const { $, t, pintores, enPalabras } = VD;
   const crear = (etiqueta, texto, clase) => { const e = document.createElement(etiqueta); if (texto) e.textContent = texto; if (clase) e.className = clase; return e; };
+  // Las fechas llegan después de que el navegador saltó a #el o #contratar y los empujan: si nadie ha tocado nada, se vuelve a saltar.
+  let tocada = false;
+  ["wheel", "touchstart", "pointerdown", "keydown"].forEach((e) => addEventListener(e, () => { tocada = true; }, { once: true, passive: true }));
   pintores.push(() => {
-    const { conciertos } = VD.estado;
+    const { conciertos } = VD.estado, aparece = seccion.hidden && conciertos.length;
     seccion.hidden = !conciertos.length;
+    if (aparece && !tocada && /^#(el|contratar)$/.test(location.hash)) requestAnimationFrame(() => $(location.hash)?.scrollIntoView({ behavior: "instant" }));
     $("#fechas-lista").replaceChildren(...conciertos.map((c) => {
       const li = crear("li", "", "boleto"), dia = crear("time"), datos = crear("div", "", "boleto-datos");
       dia.dateTime = c.fecha;

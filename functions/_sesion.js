@@ -1,10 +1,10 @@
 /*
- * Vicente Diablo · acceso al panel sin contraseñas: enlace de un solo uso (24 h) → cookie de 180 días.
+ * Vicente Diablo · acceso al panel sin contraseñas: enlace de un solo uso (24 h) → cookie de 365 días.
  * Enlaces y sesiones son 32 bytes aleatorios; en D1 solo se guarda su huella SHA-256.
  */
 import { aleatorio, huella, ahoraISO, Falla } from "./_util.js";
 
-const DIAS = 180;
+const DIAS = 365;
 const HORAS_ENLACE = 24;
 const enMs = (dias) => dias * 86_400_000;
 
@@ -69,7 +69,7 @@ export async function quitarDispositivo(env, id, { enlaces = false } = {}) {
 
 /**
  * Dispositivo de esta solicitud o null. `renovar` trae la cookie nueva cuando toca extender la sesión:
- * «visto» se escribe como mucho una vez al día y la sesión vence a los 180 días sin usarse.
+ * «visto» se escribe como mucho una vez al día y la sesión vence a los 365 días sin usarse.
  */
 export async function dispositivoDe(request, env, url) {
   const token = leerCookie(request, url);

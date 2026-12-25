@@ -87,7 +87,7 @@ void main(){
     seccion.style.setProperty("--vx", `${(raton[0] * -16).toFixed(1)}px`); seccion.style.setProperty("--vy", `${(Math.max(0, raton[1]) * 8).toFixed(1)}px`);
     dibujar(); seguir();
   }
-  const seguir = () => { if (!cuadro && visible && !document.hidden && !VD.quieto.matches) cuadro = requestAnimationFrame(paso); };
+  const seguir = () => { if (!cuadro && visible && lienzo.style.display !== "none" && !document.hidden && !VD.quieto.matches) cuadro = requestAnimationFrame(paso); };
   const tema = document.querySelector('meta[name="theme-color"]');
   function tenir() {
     const nivel = Number(raiz.dataset.nivel);

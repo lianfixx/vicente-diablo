@@ -58,8 +58,8 @@ class D1 {
 }
 
 /* ---------- Stripe ---------- */
-const S = { sesiones: new Map(), facturas: new Map(), claves: new Map(), llamadas: [], n: 0, falla: null, pausa: null, correoMalo: null, activa: true };
-function reiniciarStripe() { S.sesiones.clear(); S.facturas.clear(); S.claves.clear(); S.llamadas = []; S.falla = S.pausa = S.correoMalo = null; S.activa = true; }
+const S = { sesiones: new Map(), facturas: new Map(), clientes: new Map(), claves: new Map(), llamadas: [], n: 0, falla: null, pausa: null, correoMalo: null, activa: true };
+function reiniciarStripe() { S.sesiones.clear(); S.facturas.clear(); S.clientes.clear(); S.claves.clear(); S.llamadas = []; S.falla = S.pausa = S.correoMalo = null; S.activa = true; }
 class E extends Error { constructor(estado, mensaje) { super(mensaje); this.estado = estado; } }
 
 function atender(metodo, ruta, p) {
@@ -84,11 +84,12 @@ function atender(metodo, ruta, p) {
     if (m[2]) { if (s.status !== "open") throw new E(400, "Only open sessions can be expired"); s.status = "expired"; }
     return s;
   }
+  if (metodo === "POST" && (m = /^\/v1\/customers\/(\w+)$/.exec(ruta))) { S.clientes.set(m[1], p.getAll("preferred_locales[0]")); return { id: m[1] }; }
   if (ruta === "/v1/invoices" && metodo === "GET") return { data: [...S.facturas.values()].filter((f) => !p.has("customer") || f.customer === p.get("customer")) };
   if (ruta === "/v1/invoices") {
     const f = {
       id: `in_${++S.n}`, status: "draft", customer: p.get("customer"), currency: p.get("currency"), due_date: Number(p.get("due_date")), metadata: metadata(),
-      lines: { data: [] }, hosted_invoice_url: null, enviada: 0, impuesto: p.get("automatic_tax[enabled]"), descripcion: p.get("description"),
+      lines: { data: [] }, hosted_invoice_url: null, enviada: 0, impuesto: p.get("automatic_tax[enabled]"), description: p.get("description"),
     };
     S.facturas.set(f.id, f);
     return f;
@@ -206,6 +207,8 @@ async function panelDe(env, nombre = "Teléfono") {
   return p;
 }
 const FECHA = sumarDias(hoyMexico(), 60);
+/** Un momento de hace `n` días, para simular lo que se creó antes. */
+const haceDias = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
 const COTIZACION = { nombre: "Ana López", fecha: FECHA, hora: "20:00", lugar: "Mazunte, Oaxaca", detalle: "Dos horas\ncon guitarra", moneda: "mxn", total: 1000001 };
 const estadoDe = (env, id) => env.DB.filas("SELECT * FROM cotizaciones WHERE id = ?", id)[0];
 /** Acepta y abre la página de pago; devuelve la sesión imitada. */
@@ -240,6 +243,7 @@ await grupo("utilerías: fechas reales, textos, vencimiento y red", async () => 
   es("vence 7 días antes", vencimiento("2027-03-20", "2027-01-01"), "2027-03-13");
   es("vence al menos mañana", vencimiento("2027-01-05", "2027-01-01"), "2027-01-02");
   es("IPv6 por bloque", red("2001:db8:0:1::5") === red("2001:0db8:0000:0001:ffff::9"));
+  es("IPv6 por conexión entera", [red("2001:db8:0:1::5", 3) === red("2001:db8:0:ffff::5", 3), red("2001:db8:1::5", 3) === red("2001:db8:2::5", 3), red("203.0.113.7", 3)], [true, false, "203.0.113.7"]);
 });
 
 await grupo("candado", async () => {
@@ -752,7 +756,7 @@ await grupo("cancelar", async () => {
 await grupo("acceso: un solo uso, cookie, 401 y origen", async () => {
   const env = entorno();
   const panel = await panelDe(env, "Teléfono de Vicente");
-  es("cookie", panel.entrada.cookie.replace(/=[\w-]{43};/, "=T;"), "__Host-vd=T; Path=/; Max-Age=15552000; HttpOnly; Secure; SameSite=Strict");
+  es("cookie", panel.entrada.cookie.replace(/=[\w-]{43};/, "=T;"), "__Host-vd=T; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Strict");
   es("en D1 solo está la huella", JSON.stringify(env.DB.filas("SELECT * FROM dispositivos")).includes(panel.cookie.split("=")[1]), false);
   const usar = (token, extra) => pedir(env, "POST", "/api/panel/entrar", { datos: { token }, ip: "192.0.2.50", ...extra });
   es("usado dos veces", [(await usar(panel.token)).estado, (await usar(panel.token)).d], [401, { error: "enlace" }]);
@@ -776,7 +780,7 @@ await grupo("acceso: un solo uso, cookie, 401 y origen", async () => {
   es("en pruebas locales", local.cookie.startsWith("vd=") && !local.cookie.includes("Secure"));
 
   for (const [m, r] of [["GET", "datos"], ["POST", "cobros"], ["POST", "cotizacion"], ["POST", "cancelar"], ["POST", "factura"], ["POST", "bloqueo"], ["DELETE", "bloqueo"], ["POST", "concierto"], ["DELETE", "concierto"],
-    ["POST", "ajustes"], ["POST", "acceso"], ["DELETE", "dispositivo"], ["POST", "cuestionario"], ["POST", "salir"]]) {
+    ["POST", "ajustes"], ["POST", "acceso"], ["DELETE", "dispositivo"], ["POST", "cuestionario"], ["DELETE", "cuestionario"], ["POST", "mover"], ["POST", "olvidar"], ["POST", "salir"]]) {
     const sin = await pedir(env, m, `/api/panel/${r}`);
     es(`${m} ${r} sin sesión`, [sin.estado, sin.d], [401, { error: "sesion" }]);
     if (m === "GET") continue;
@@ -793,8 +797,10 @@ await grupo("acceso: un solo uso, cookie, 401 y origen", async () => {
   const poner = (dias) => env.DB.filas("UPDATE dispositivos SET visto = ? WHERE nombre = 'Teléfono de Vicente'", new Date(Date.now() - dias * 86_400_000).toISOString());
   poner(2);
   es("al otro día se renueva", [Boolean((await panel("GET", "datos")).cookie), visto() >= v0], [true, true]);
-  poner(181);
-  es("180 días sin usarse: fuera", [(await panel("GET", "datos")).estado, visto()], [401, undefined]);
+  poner(364);
+  es("364 días sin usarse: sigue dentro", (await panel("GET", "datos")).estado, 200);
+  poner(366);
+  es("365 días sin usarse: fuera", [(await panel("GET", "datos")).estado, visto()], [401, undefined]);
 });
 
 await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestionario", async () => {
@@ -866,7 +872,7 @@ await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestio
   es("quitar un dispositivo anula los enlaces que creó", (await usar(guardado)).estado, 401);
   // El último no puede salir ni quitarse; una sesión vencida no cuenta como otro dispositivo.
   const pendiente = (await panel("POST", "acceso", { nombre: "Nuevo" })).d.url.split("#")[1];
-  const viejo = new Date(Date.now() - 181 * 86_400_000).toISOString();
+  const viejo = new Date(Date.now() - 366 * 86_400_000).toISOString();
   env.DB.filas("INSERT INTO dispositivos VALUES ('h', 'vencido', 'Vencido', ?, ?)", viejo, viejo);
   const ultimo = await panel("POST", "salir");
   es("el último no sale", [ultimo.estado, ultimo.d, ultimo.cookie], [409, { error: "ultimo" }, null]);
@@ -1181,8 +1187,8 @@ await grupo("migración sobre una base con datos", async () => {
   const [primera, ...resto] = TABLAS;
   const env = entorno({ DB: new D1([primera]) });
   const alta = (id, fecha, estado, extra = {}) => env.DB.filas(
-    "INSERT INTO cotizaciones (id, creado, nombre, correo, fecha, lugar, detalle, moneda, total, anticipo, estado, sesion, pago) VALUES (?, '2026-12-20T00:00:00.000Z', 'Ana', 'ana@ejemplo.com', ?, 'Mazunte', 'Dos horas', 'mxn', 1000000, 500000, ?, ?, ?)",
-    id, fecha, estado, extra.sesion ?? null, extra.pago ?? null);
+    "INSERT INTO cotizaciones (id, creado, nombre, correo, fecha, lugar, detalle, moneda, total, anticipo, estado, sesion, pago) VALUES (?, ?, 'Ana', 'ana@ejemplo.com', ?, 'Mazunte', 'Dos horas', 'mxn', 1000000, 500000, ?, ?, ?)",
+    id, haceDias(5), fecha, estado, extra.sesion ?? null, extra.pago ?? null);
   const [p, q] = ["p".repeat(22), "q".repeat(22)];
   alta(p, FECHA, "pendiente"); alta(q, sumarDias(FECHA, 1), "apartada", { sesion: "cs_test_vieja00001", pago: "pi_vieja" }); alta("r".repeat(22), sumarDias(FECHA, 1), "pendiente");
   const antes = filasDe(env);
@@ -1203,16 +1209,16 @@ await grupo("panel: muchas reservas sin pagar no esconden un contrato", async ()
   const panel = await panelDe(env);
   const { id } = (await panel("POST", "cotizacion", COTIZACION)).d;
   await pagado(env, pagar((await abrirPago(env, id)).id));
-  env.DB.filas("UPDATE cotizaciones SET creado = '2026-01-01T00:00:00.000Z'");
+  env.DB.filas("UPDATE cotizaciones SET creado = ?", haceDias(300));
   env.DB.filas(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 320)
-    INSERT INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, origen) SELECT 'sitio-' || i, '2026-12-01T00:00:00.000Z', 'X', '2027-12-01', 'X', 'X', 'mxn', 2000, 1000, 'sitio' FROM n`);
+    INSERT INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, origen) SELECT 'sitio-' || i, ?1, 'X', ?2, 'X', 'X', 'mxn', 2000, 1000, 'sitio' FROM n`, haceDias(3), sumarDias(FECHA, 200));
   const lista = (await panel("GET", "datos")).d.cotizaciones;
   es("sigue en la lista, en su lugar por fecha", [lista.length, lista.findIndex((c) => c.id === id)], [51, 50]);
   // Tampoco una cotización del panel sin pagar, aunque además haya muchas viejas o canceladas.
   const mia = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 1) })).d.id;
-  env.DB.filas("UPDATE cotizaciones SET creado = '2026-01-02T00:00:00.000Z' WHERE id = ?", mia);
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(299), mia);
   env.DB.filas(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 260)
-    INSERT INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, estado) SELECT 'vieja-' || i, '2026-06-01T00:00:00.000Z', 'X', '2027-12-01', 'X', 'X', 'mxn', 2000, 1000, 'cancelada' FROM n`);
+    INSERT INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, estado) SELECT 'vieja-' || i, ?1, 'X', ?2, 'X', 'X', 'mxn', 2000, 1000, 'cancelada' FROM n`, haceDias(200), sumarDias(FECHA, 200));
   const todas = (await panel("GET", "datos")).d.cotizaciones;
   es("lo que sigue en pie cabe siempre", [todas.length, [id, mia].every((x) => todas.some((c) => c.id === x)), todas.filter((c) => c.origen === "sitio").length], [300, true, 50]);
 });
@@ -1302,9 +1308,9 @@ await grupo("reserva: un abuso desde muchas redes tiene tope", async () => {
   const panel = await panelDe(env);
   const mia = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 1) })).d.id;
   const primera = await reservar(env);
-  const estados = [];
-  for (let i = 0; i < 60; i++) estados.push((await reservar(env, { clave: undefined })).estado);
-  es("35 sin pagar a la vez; las demás esperan", [estados.filter((e) => e === 200).length, estados.at(-1), abiertas().length, filasDe(env).length], [34, 429, 35, 36]);
+  const intentos = [];
+  for (let i = 0; i < 60; i++) intentos.push(await reservar(env, { clave: undefined }));
+  es("35 sin pagar a la vez; las demás esperan", [intentos.filter((r) => r.estado === 200).length, intentos.at(-1).estado, intentos.at(-1).d, abiertas().length, filasDe(env).length], [34, 429, { error: "lleno" }, 35, 36]);
   es("quien ya tenía la suya la puede retomar", (await reservar(env, { nombre: "Ana L." })).d.id, primera.d.id);
   es("la cotización del panel se sigue viendo y se paga", [(await panel("GET", "datos")).d.cotizaciones.some((c) => c.id === mia), (await abrirPago(env, mia, "192.0.2.230")).status], [true, "open"]);
   // Una de las 35 paga: ninguna otra puede cobrar ese día.
@@ -1359,14 +1365,17 @@ class Nodo {
   }
   querySelector(s) { return this.querySelectorAll(s)[0] ?? null; }
   addEventListener(t, f) { (this.oidos[t] ||= []).push(f); }
-  emitir(type) { for (let x = this; x; x = x.padre) for (const f of x.oidos[type] || []) f({ type, target: this, currentTarget: x, preventDefault() {} }); }
-  focus() {} scrollIntoView() {}
+  emitir(type) {
+    this[`on${type}`]?.();
+    for (let x = this; x; x = x.padre) for (const f of x.oidos[type] || []) f({ type, target: this, currentTarget: x, preventDefault() {} });
+  }
+  focus() {} scrollIntoView() {} showModal() { this.abierto = true; } close() { this.abierto = false; this.onclose?.(); }
 }
 const PANEL_JS = ["const window = globalThis;", ...["preguntas", "panel"].map((f) => readFileSync(join(RAIZ, `sitio/assets/js/${f}.js`), "utf8"))].join("\n"); // el mismo orden que en la página
 /** Abre un apartado del panel con los datos de la API. */
 async function pantalla(env, panel, hash) {
   const documento = new Nodo("document");
-  for (const id of ["contenido", "menu", "voz"]) { const n = new Nodo(); n.setAttribute("id", id); documento.append(n); }
+  for (const id of ["contenido", "menu", "voz", "confirmar", "confirmar-titulo", "confirmar-texto", "confirmar-si", "confirmar-no"]) { const n = new Nodo(); n.setAttribute("id", id); documento.append(n); }
   Object.assign(documento, { createElement: (t) => new Nodo(t), getElementById: (id) => documento.querySelector(`#${id}`), body: new Nodo("body"), activeElement: null });
   let pendientes = 0;
   const buscar = async (ruta, { method, body }) => {
@@ -1382,6 +1391,14 @@ async function pantalla(env, panel, hash) {
     $, texto: (s) => $(s)?.hidden === false ? $(s).textContent : null,
     escribir(campos) { for (const [id, v] of Object.entries(campos)) { $(`#${id}`).value = v; $(`#${id}`).emitir("input"); } },
     async tocar(s, tipo = "click") { $(s).emitir(tipo); await calma(); },
+    /** Toca algo que pide confirmar y contesta; devuelve lo que se le advirtió. */
+    async confirmar(s, tipo = "click", si = true) {
+      await this.tocar(s, tipo);
+      if (!$("#confirmar").abierto) throw new Error(`${s} no pidió confirmar`);
+      const texto = `${$("#confirmar-titulo").textContent} ${$("#confirmar-texto").textContent}`;
+      await this.tocar(si ? "#confirmar-si" : "#confirmar-no");
+      return texto;
+    },
   };
 }
 
@@ -1451,6 +1468,379 @@ await grupo("pantalla del panel: precios y cantidades", async () => {
   p.escribir({ usd0: "1" });
   await p.tocar("#b-cantidades form", "submit");
   es("propina mal: queda solo el error", [p.texto("#usd-falla"), p.texto("#b-cantidades .resultado")], ["Cada cantidad va de US$3 a US$500.", null]);
+});
+
+await grupo("reserva: solo desde el sitio, y una conexión no agota el cupo de todos", async () => {
+  const env = entorno();
+  es("desde otro sitio, sin origen o como formulario", [await reservar(env, {}, { origen: "https://malo.test" }), await reservar(env, {}, { origen: null }), await reservar(env, {}, { cabeceras: { "Content-Type": "text/plain" } })].map((r) => [r.estado, r.d.error]),
+    [[403, "origen"], [403, "origen"], [415, "tipo"]]);
+  es("nada se guardó", [filasDe(env).length, S.sesiones.size], [0, 0]);
+  const estados = [];
+  for (let i = 1; i <= 7; i++) estados.push((await reservar(env, { clave: undefined }, { ip: `2001:db8:5:${i}::1` })).estado);
+  es("siete bloques de la misma conexión cuentan como una", estados, [...Array(6).fill(200), 429]);
+  es("otra conexión sigue", (await reservar(env, { clave: undefined }, { ip: "2001:db8:6::1" })).estado, 200);
+});
+
+await grupo("lo que nadie pagó se borra a los 30 días", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const nueva = async () => (await reservar(env, { clave: undefined })).d.id;
+  const dejar = (id, creado, { aceptado = creado, estado = "pendiente", pago = null } = {}) => env.DB.filas("UPDATE cotizaciones SET creado = ?, aceptado = ?, estado = ?, pago = ? WHERE id = ?", creado, aceptado, estado, pago, id);
+  // Primero todas y luego su antigüedad: cada reserva nueva también hace limpieza.
+  const [vieja, cancelada, reciente, reintento, pagadaYcancelada] = [await nueva(), await nueva(), await nueva(), await nueva(), await nueva()];
+  dejar(vieja, haceDias(31)); dejar(cancelada, haceDias(31), { estado: "cancelada" }); dejar(reciente, haceDias(29));
+  dejar(reintento, haceDias(40), { aceptado: haceDias(1) }); dejar(pagadaYcancelada, haceDias(90), { estado: "cancelada", pago: "pi_x" });
+  const { id: mia } = (await panel("POST", "cotizacion", COTIZACION)).d;
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(90), mia);
+  await panel("GET", "datos");
+  es("al abrir el panel se van la pendiente y la cancelada; lo pagado, lo reciente y lo del panel se quedan",
+    [vieja, cancelada, reciente, reintento, pagadaYcancelada, mia].map((id) => Boolean(estadoDe(env, id))), [false, false, true, true, true, true]);
+  const otra = await nueva();
+  dejar(otra, haceDias(31));
+  await nueva();
+  es("también cuando alguien reserva", Boolean(estadoDe(env, otra)), false);
+});
+
+await grupo("panel: borrar los datos de una persona", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const olvidar = async (x) => { const r = await panel("POST", "olvidar", x); return r.estado === 200 ? 200 : [r.estado, r.d.error]; };
+  // Una propina con mensaje.
+  const { d } = await pedir(env, "POST", "/api/propina", { datos: { importe: 10000, moneda: "mxn" } });
+  const id = d.url.split("/").pop();
+  pagar(id);
+  await pedir(env, "POST", "/api/mensaje", { datos: { sesion: id, nombre: "Leo", mensaje: "Hola" } });
+  es("propina: se borra una vez y la cantidad se queda", [await olvidar({ propina: id }), await olvidar({ propina: id }).then(() => env.DB.filas("SELECT nombre, mensaje, importe FROM propinas"))], [200, [{ nombre: "Datos borrados", mensaje: "", importe: 10000 }]]);
+  es("ya no admite otro mensaje", [(await pedir(env, "POST", "/api/mensaje", { datos: { sesion: id, mensaje: "Otra vez" } })).estado, (await pedir(env, "GET", `/api/gracias?sesion=${id}`)).d.mensaje], [409, true]);
+  es("propina que no existe", await olvidar({ propina: "x" }), [409, "estado"]);
+  // Contratos: solo cuando ya no hacen falta.
+  const crear = async (dias) => (await panel("POST", "cotizacion", { ...COTIZACION, correo: "ana@ejemplo.com", fecha: sumarDias(FECHA, dias) })).d.id;
+  const a = await crear(0), ficha = (x) => { const c = estadoDe(env, x); return [c.nombre, c.correo, c.telefono, c.lugar, c.hora, c.fecha, c.total]; };
+  es("pendiente: no", await olvidar({ contrato: a }), [409, "estado"]);
+  await panel("POST", "cancelar", { id: a });
+  es("cancelado sin pago: sí", [await olvidar({ contrato: a }), ficha(a)], [200, ["Datos borrados", "", "", "", "", FECHA, 1000001]]);
+  const b = await crear(1);
+  await pagado(env, pagar((await abrirPago(env, b, "192.0.2.120")).id));
+  es("apartado: no", await olvidar({ contrato: b }), [409, "estado"]);
+  S.facturas.get(estadoDe(env, b).factura).status = "paid";
+  await evento(env, "invoice.paid", S.facturas.get(estadoDe(env, b).factura));
+  es("pagado completo y por venir: no", [estadoDe(env, b).estado, await olvidar({ contrato: b })], ["liquidada", [409, "estado"]]);
+  const c = await crear(2);
+  await pagado(env, pagar((await abrirPago(env, c, "192.0.2.121")).id));
+  await panel("POST", "cancelar", { id: c });
+  es("cancelado con dinero por devolver: no", await olvidar({ contrato: c }), [409, "estado"]);
+  env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoyMexico(), -1), b);
+  env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoyMexico(), -2), c);
+  es("cuando la fecha pasó, los dos sí", [await olvidar({ contrato: b }), await olvidar({ contrato: c }), estadoDe(env, c).pago !== null], [200, 200, true]);
+  // Se canceló, pero la persona alcanzó a pagar y el aviso no ha llegado.
+  const e = await crear(3), se = await abrirPago(env, e, "192.0.2.122");
+  env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", e);
+  pagar(se.id);
+  es("cancelado con un pago en camino: no", await olvidar({ contrato: e }), [409, "estado"]);
+  S.falla = () => true;
+  es("Stripe no responde: no se borra a ciegas", [await olvidar({ contrato: e }), estadoDe(env, e).nombre], [[502, "stripe"], "Ana López"]);
+  S.falla = null;
+  es("no existe", await olvidar({ contrato: "A".repeat(22) }), [404, "no_encontrada"]);
+});
+
+await grupo("cuestionario: el enlace vence, se cierra y avisa de cambios", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const datos = async () => (await panel("GET", "datos")).d;
+  const abrir = async (t) => (await pedir(env, "GET", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${t}` } })).estado;
+  const guardar = (t, cambios, extra) => pedir(env, "PUT", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${t}` }, datos: { cambios, ...extra } });
+  es("sin enlace", (await datos()).cuestionario_enlace, null);
+  const r = (await panel("POST", "cuestionario", {})).d, t = r.url.split("#")[1], vence = sumarDias(hoyMexico(), 60);
+  es("vale 60 días y el panel lo sabe, sin su huella", [r.vence, (await datos()).cuestionario_enlace, await abrir(t)], [vence, { vence }, 200]);
+  const poner = (f) => env.DB.filas("UPDATE ajustes SET valor = ? WHERE clave = 'cuestionario_vence'", f);
+  poner(hoyMexico());
+  es("el último día todavía abre", await abrir(t), 200);
+  poner(sumarDias(hoyMexico(), -1));
+  es("al otro día ya no: ni leer ni guardar", [await abrir(t), (await guardar(t, { a: "x" })).estado], [401, 401]);
+  env.DB.filas("DELETE FROM ajustes WHERE clave = 'cuestionario_vence'");
+  es("uno de antes, sin fecha, sigue abierto", [await abrir(t), (await datos()).cuestionario_enlace], [200, { vence: null }]);
+  await guardar(t, { nombre: "Vicente" });
+  await guardar(t, { sonido: "Sí" }, { terminado: true });
+  const antes = (await datos()).cuestionario;
+  await new Promise((f) => setTimeout(f, 5));
+  await guardar(t, { _paso: "nombre" });
+  es("volver a mirarlo no es cambiar una respuesta", [antes.actualizado === antes.terminado, (await datos()).cuestionario.actualizado === antes.actualizado], [true, true]);
+  await guardar(t, { sonido: "No" });
+  const despues = (await datos()).cuestionario;
+  es("corregir una respuesta sí se nota", [despues.actualizado > despues.terminado, despues.terminado === antes.terminado], [true, true]);
+  es("cerrarlo", [(await panel("DELETE", "cuestionario", {})).estado, await abrir(t), (await datos()).cuestionario_enlace, (await datos()).cuestionario.respuestas.nombre], [200, 401, null, "Vicente"]);
+});
+
+await grupo("cotización del panel: vale 30 días y a más tardar un día antes", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const hoy = hoyMexico();
+  const crear = async (dias) => (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(hoy, dias) }));
+  const ver = async (id) => { const { d } = await pedir(env, "GET", `/api/cotizacion?c=${id}`); return [d.origen, d.vale, d.caducada, d.abierto]; };
+  const enPanel = async (id) => { const c = (await panel("GET", "datos")).d.cotizaciones.find((x) => x.id === id); return [c.vale, c.caducada]; };
+  const pagar1 = (id, ip) => pedir(env, "POST", "/api/cotizacion", { datos: { c: id, correo: "a@b.mx", acepto: true }, ip });
+  const a = (await crear(60)).d.id;
+  es("vale 30 días", [await ver(a), await enPanel(a)], [["panel", sumarDias(hoy, 30), false, true], [sumarDias(hoy, 30), false]]);
+  const b = (await crear(5)).d.id;
+  es("o hasta un día antes del evento", await ver(b), ["panel", sumarDias(hoy, 4), false, true]);
+  es("para hoy ya no se crea; para mañana sí", [(await crear(0)).d.campos, (await crear(1)).estado], [["fecha"], 200]);
+  const s = await abrirPago(env, a, "192.0.2.130");
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(30), a);
+  es("a los 30 días todavía", (await ver(a))[2], false);
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(31), a);
+  es("a los 31 venció: no se paga y se cierra la página que estuviera abierta", [await ver(a), await enPanel(a), (await pagar1(a, "192.0.2.131")).d, s.status],
+    [["panel", sumarDias(hoy, -1), true, false], [sumarDias(hoy, -1), true], { error: "fecha_fuera" }, "expired"]);
+  await pagado(env, pagar((await abrirPago(env, b, "192.0.2.132")).id));
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(60), b);
+  es("ya pagada no vence", [await ver(b), await enPanel(b)], [["panel", null, false, true], [null, false]]);
+  const r = (await reservar(env)).d.id;
+  es("la del sitio no lleva fecha: depende del precio y de los días", await ver(r), ["sitio", null, false, true]);
+});
+
+await grupo("saldo pagado sin aviso de Stripe", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  let n = 0;
+  const apartada = async (vence) => {
+    const { id } = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, n) })).d;
+    await pagado(env, pagar((await abrirPago(env, id, `192.0.2.${140 + n++}`)).id));
+    if (vence) env.DB.filas("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?", vence, id);
+    return [id, S.facturas.get(estadoDe(env, id).factura)];
+  };
+  const hoy = hoyMexico();
+  const [a, fa] = await apartada();
+  const dia = Math.floor(Date.now() / 1000) - 3 * 86_400;
+  Object.assign(fa, { status: "paid", status_transitions: { paid_at: dia } });
+  es("al abrir su cotización ya no se le cobra", [(await pedir(env, "GET", `/api/cotizacion?c=${a}`)).d.estado, estadoDe(env, a).saldo_pagado], ["liquidada", new Date(dia * 1000).toISOString()]);
+  const [b, fb] = await apartada(sumarDias(hoy, -2)), [c, fc] = await apartada(sumarDias(hoy, 7)), [d, fd] = await apartada(sumarDias(hoy, 8));
+  for (const f of [fb, fc, fd]) f.status = "paid";
+  S.falla = (l) => l.ruta.startsWith("/v1/invoices");
+  const roto = await panel("GET", "datos");
+  es("Stripe no responde: el panel abre igual", [roto.estado, estadoDe(env, b).estado], [200, "apartada"]);
+  S.falla = null; S.llamadas = [];
+  const lista = (await panel("GET", "datos")).d.cotizaciones;
+  es("el panel pregunta por los que vencieron o vencen en una semana, y ya los muestra pagados", [b, c, d].map((id) => lista.find((x) => x.id === id).estado), ["liquidada", "liquidada", "apartada"]);
+  es("solo por esos", S.llamadas.map((l) => l.ruta).sort(), [`/v1/invoices/${fb.id}`, `/v1/invoices/${fc.id}`].sort());
+  for (let i = 0; i < 12; i++) await apartada(sumarDias(hoy, -1));
+  S.llamadas = [];
+  await panel("GET", "datos");
+  es("diez por vez", S.llamadas.length, 10);
+  // Sin pagar y sin factura no se molesta a Stripe.
+  const p = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 40) })).d.id;
+  S.llamadas = [];
+  await pedir(env, "GET", `/api/cotizacion?c=${p}`);
+  es("una pendiente no pregunta", S.llamadas.length, 0);
+});
+
+await grupo("cuenta de Stripe pausada", async () => {
+  const env = entorno({ STRIPE_SECRET_KEY: LLAVE.real });
+  const panel = await panelDe(env);
+  const pausada = async () => (await panel("GET", "datos")).d.pausada;
+  S.activa = false;
+  es("con los cobros apagados no se pregunta", [await pausada(), S.llamadas.length], [false, 0]);
+  env.DB.filas("INSERT INTO ajustes VALUES ('cobros', 'si')");
+  es("encendidos: avisa", await pausada(), true);
+  S.activa = true;
+  es("activa: no avisa", await pausada(), false);
+  S.falla = () => true;
+  es("si Stripe no responde, no alarma", await pausada(), false);
+  S.falla = null; S.activa = false;
+  const p = await pantalla(env, panel, "#hoy");
+  es("en Por atender, con el botón para apagar", [p.$("#b-atencion").textContent.includes("Stripe pausó tu cuenta."), p.$("#b-atencion").textContent.includes("Los cobros están apagados.")], [true, false]);
+  await p.tocar("[data-foco=cobros]");
+  es("apagar desde ahí", [p.$("#b-atencion").textContent.includes("Stripe pausó tu cuenta."), (await panel("GET", "datos")).d.cobros], [false, false]);
+});
+
+await grupo("contrato pagado: cambiar fecha, hora o lugar", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  let n = 0;
+  const crear = async (dias, extra) => (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, dias), ...extra })).d.id;
+  const pagada = async (dias, extra) => { const id = await crear(dias, extra); await pagado(env, pagar((await abrirPago(env, id, `192.0.2.${160 + n++}`)).id)); return id; };
+  const mover = async (id, x) => { const c = estadoDe(env, id), r = await panel("POST", "mover", { id, fecha: c.fecha, hora: c.hora, lugar: c.lugar, ...x }); return r.estado === 200 ? 200 : [r.estado, r.d.error]; };
+  const dia = (k) => sumarDias(FECHA, k);
+  const facturas = (id) => [...S.facturas.values()].filter((f) => f.metadata.cotizacion === id).map((f) => [f.status, f.enviada]);
+
+  const a = await pagada(0), antes = estadoDe(env, a), espera = await crear(1), sesionEspera = await abrirPago(env, espera, "192.0.2.150");
+  es("a un día libre", await mover(a, { fecha: dia(1), hora: "18:30", lugar: "Zipolite" }), 200);
+  const c = estadoDe(env, a), nueva = S.facturas.get(c.factura);
+  es("conserva lo pagado y cambia lo demás", [c.estado, c.pago, c.anticipo_pagado, c.fecha, c.hora, c.lugar, c.factura_vence], ["apartada", antes.pago, antes.anticipo_pagado, dia(1), "18:30", "Zipolite", sumarDias(dia(1), -7)]);
+  es("la factura anterior se anula y sale otra con su plazo", [facturas(a), c.factura !== antes.factura, c.factura_url === nueva.hosted_invoice_url, new Date(nueva.due_date * 1000).toISOString().slice(0, 10), nueva.description.includes("18:30 en Zipolite")], [[["void", 1], ["open", 1]], true, true, sumarDias(dia(1), -7), true]);
+  es("quien estaba por pagar ese día ya no puede", sesionEspera.status, "expired");
+  es("el día de antes queda libre", (await pedir(env, "GET", "/api/estado")).d.ocupadas, [dia(1)]);
+  S.llamadas = [];
+  es("sin cambios no se manda otra", [await mover(a, {}), S.llamadas.length], [200, 0]);
+  es("solo el lugar: también sale factura nueva, el mismo día", [await mover(a, { lugar: "San Agustinillo" }), facturas(a), estadoDe(env, a).fecha], [200, [["void", 1], ["void", 1], ["open", 1]], dia(1)]);
+  es("de regreso al dato de antes", [await mover(a, { lugar: "Zipolite" }), facturas(a).filter(([e]) => e === "open").length], [200, 1]);
+
+  const b = await pagada(3);
+  await panel("POST", "bloqueo", { desde: dia(4) });
+  es("día apartado, bloqueado, pasado o mal escrito", [await mover(b, { fecha: dia(1) }), await mover(b, { fecha: dia(4) }), await mover(b, { fecha: sumarDias(hoyMexico(), -1) }), await mover(b, { hora: "25:00" }), await mover(b, { lugar: "" })],
+    [[409, "fecha_ocupada"], [409, "fecha_ocupada"], [422, "datos"], [422, "datos"], [422, "datos"]]);
+  es("y todo sigue igual", [estadoDe(env, b).fecha, facturas(b)], [dia(3), [["open", 1]]]);
+  const e = await pagada(6);
+  es("dos al mismo día a la vez: gana uno", (await Promise.all([mover(b, { fecha: dia(8) }), mover(e, { fecha: dia(8) })])).map((r) => JSON.stringify(r)).sort(), ["200", JSON.stringify([409, "fecha_ocupada"])]);
+
+  // Stripe falla después de cambiar la fecha: se retoma con el botón de la factura.
+  const f = await pagada(10);
+  S.falla = (l) => l.ruta.endsWith("/void");
+  es("Stripe falla al anular: la fecha cambió y falta la factura", [await mover(f, { fecha: dia(11) }), estadoDe(env, f).fecha, estadoDe(env, f).factura_url, facturas(f)], [200, dia(11), null, [["open", 1]]]);
+  S.falla = null;
+  es("se retoma", [(await panel("POST", "factura", { id: f })).estado, facturas(f), estadoDe(env, f).factura_vence], [200, [["void", 1], ["open", 1]], sumarDias(dia(11), -7)]);
+  S.falla = (l) => l.ruta.endsWith("/send");
+  es("falla al mandar la nueva", [await mover(f, { fecha: dia(12) }), estadoDe(env, f).factura_url], [200, null]);
+  S.falla = null;
+  es("se retoma sin repetirla", [(await panel("POST", "factura", { id: f })).estado, facturas(f)], [200, [["void", 1], ["void", 1], ["open", 1]]]);
+  es("una sola abierta, de la fecha nueva", [...S.facturas.values()].filter((x) => x.metadata.cotizacion === f && x.status === "open").map((x) => x.metadata.fecha), [dia(12)]);
+
+  // Pagó el saldo justo antes del cambio y el aviso no ha llegado: no se le cobra otra vez.
+  const g = await pagada(14);
+  S.facturas.get(estadoDe(env, g).factura).status = "paid";
+  es("saldo ya pagado: queda liquidada con la fecha nueva", [await mover(g, { fecha: dia(15) }), estadoDe(env, g).estado, estadoDe(env, g).fecha, facturas(g)], [200, "liquidada", dia(15), [["paid", 1]]]);
+  S.llamadas = [];
+  es("liquidada: cambia sin tocar Stripe", [await mover(g, { fecha: dia(16) }), estadoDe(env, g).fecha, S.llamadas.filter((l) => l.ruta.startsWith("/v1/invoices")).length], [200, dia(16), 0]);
+
+  es("pendiente o que no existe: no", [await mover(espera, { fecha: dia(20) }), (await panel("POST", "mover", { id: "A".repeat(22), fecha: dia(20), hora: "", lugar: "X" })).estado], [[409, "estado"], 404]);
+  await panel("POST", "cancelar", { id: g });
+  es("cancelada: no", await mover(g, { fecha: dia(21) }), [409, "estado"]);
+  // La cancelan mientras se cambia: no revive ni queda factura por cobrar.
+  const h = await pagada(24);
+  env.DB.falla = (q) => { if (q.startsWith("UPDATE cotizaciones SET fecha = ?1")) { env.DB.falla = null; env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", h); } return false; };
+  es("cancelada a la vez", [await mover(h, { fecha: dia(25) }), estadoDe(env, h).estado, estadoDe(env, h).fecha], [[409, "estado"], "cancelada", dia(24)]);
+});
+
+await grupo("concierto con días de viaje", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const dia = (k) => sumarDias(FECHA, k);
+  const show = { fecha: FECHA, lugar: "Bar", ciudad: "Zipolite" };
+  const enBase = () => env.DB.filas("SELECT fecha, motivo FROM bloqueos ORDER BY fecha").map((b) => [b.fecha, b.motivo]);
+  es("fuera de rango", (await panel("POST", "concierto", { ...show, antes: 8, despues: -1 })).d.campos, ["antes", "despues"]);
+  es("nada se guardó", env.DB.filas("SELECT * FROM conciertos").length, 0);
+  // Un día ya bloqueado con su motivo, otro apartado y alguien por pagar en un tercero.
+  await panel("POST", "bloqueo", { desde: dia(1), motivo: "Familia" });
+  const id = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: dia(-1) })).d.id;
+  await pagado(env, pagar((await abrirPago(env, id, "192.0.2.200")).id));
+  const s = await abrirPago(env, (await panel("POST", "cotizacion", { ...COTIZACION, fecha: dia(-2) })).d.id, "192.0.2.201");
+  const mismoDia = await abrirPago(env, (await panel("POST", "cotizacion", COTIZACION)).d.id, "192.0.2.202");
+  const r = (await panel("POST", "concierto", { ...show, antes: 2, despues: 2 })).d;
+  es("bloquea los libres y dice cuáles se quedaron igual", [r.viaje, r.ocupados], [[dia(-2), dia(2)], [dia(-1), dia(1)]]);
+  es("no pisa el motivo que había", enBase(), [[dia(-2), "Viaje a Zipolite"], [dia(1), "Familia"], [dia(2), "Viaje a Zipolite"]]);
+  es("cierra el pago del día de viaje, no el del panel el mismo día", [s.status, mismoDia.status], ["expired", "open"]);
+  const pronto = (await panel("POST", "concierto", { ...show, fecha: hoyMexico(), antes: 3 })).d;
+  es("los días que ya pasaron no se bloquean", [pronto.viaje, pronto.ocupados], [[], []]);
+  es("sin decir días, ninguno", (await panel("POST", "concierto", { ...show, fecha: dia(30) })).d.viaje, []);
+});
+
+await grupo("Stripe le escribe a cada quien en su idioma", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  let n = 0;
+  const factura = async (idioma) => {
+    const { id } = (await panel("POST", "cotizacion", { ...COTIZACION, idioma, fecha: sumarDias(FECHA, n) })).d;
+    await pagado(env, pagar((await abrirPago(env, id, `192.0.2.${210 + n++}`)).id));
+    const c = estadoDe(env, id);
+    return [S.clientes.get(c.cliente), S.facturas.get(c.factura)?.enviada];
+  };
+  es("los cuatro idiomas", [await factura("es"), await factura("en"), await factura("nl"), await factura("fr")], [[["es-419"], 1], [["en"], 1], [["nl"], 1], [["fr"], 1]]);
+  S.falla = (l) => l.ruta.startsWith("/v1/customers");
+  es("si no se puede guardar, la factura sale igual", await factura("nl"), [undefined, 1]);
+});
+
+await grupo("pantalla del panel: contratos pagados, vencidos y datos borrados", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const dia = (k) => sumarDias(FECHA, k);
+  const atencion = async () => (await pantalla(env, panel, "#hoy")).$("#b-atencion");
+  const mensajeDe = (nodo, texto) => new URL(nodo.querySelectorAll("a").find((a) => a.textContent === texto).atributos.href).searchParams.get("text");
+
+  // Pagó en el sitio: aparece una semana con su WhatsApp.
+  const r = await reservar(env, { clave: undefined });
+  await pagado(env, pagar(paginaDe(r).id));
+  let t = await atencion();
+  es("reserva pagada en Por atender", [/Ana López apartó el .* desde el sitio\.Es en Mazunte, Oaxaca, a las 20:00\. Pagó \$9,000.MXN hoy\./.test(t.textContent), mensajeDe(t, "Escribirle por WhatsApp").startsWith("Hola, Ana López. Tu pago llegó y Vicente Diablo ya tiene apartado el ")], [true, true]);
+  env.DB.filas("UPDATE cotizaciones SET anticipo_pagado = ?", haceDias(9));
+  es("a los nueve días ya no", (await atencion()).textContent.includes("desde el sitio"), false);
+
+  // Cambiar el día, la hora o el lugar.
+  let p = await pantalla(env, panel, "#contratos");
+  const id = r.d.id, forma = `#c-${id} form`;
+  await p.tocar(forma, "submit");
+  es("sin cambiar nada lo dice", [p.texto(`#m-fecha-${id}-falla`), p.$("#confirmar").abierto], ["Todavía no cambias nada.", undefined]);
+  p.escribir({ [`m-fecha-${id}`]: dia(2), [`m-hora-${id}`]: "19:00", [`m-lugar-${id}`]: "Zipolite" });
+  es("advierte antes de cambiar", /^¿Cambiar la contratación de Ana López\? Queda para el .*, a las 19:00, en Zipolite\. Lo que ya pagó se conserva\. La factura del saldo se anula y le llega otra por correo\. El .* vuelve a estar libre en el sitio\. No se le avisa del cambio; escríbele tú\.$/.test(await p.confirmar(forma, "submit", false)));
+  es("si se arrepiente, no cambia", estadoDe(env, id).fecha, FECHA);
+  await p.confirmar(forma, "submit");
+  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por WhatsApp$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
+  S.falla = (l) => l.ruta.startsWith("/v1/invoices");
+  p.escribir({ [`m-fecha-${id}`]: dia(3) });
+  await p.confirmar(forma, "submit");
+  S.falla = null;
+  es("si la factura no sale, lo dice y deja mandarla", [estadoDe(env, id).fecha, p.texto("#b-lista .resultado").includes("La factura nueva no salió: mándala desde aquí.Mandar la factura")], [dia(3), true]);
+  await p.tocar(`#b-lista .resultado [data-foco=f-${id}]`);
+  es("y sale", [p.texto("#b-lista .resultado"), Boolean(estadoDe(env, id).factura_url)], ["Se mandó la factura del saldo a Ana López. Le llega por correo.", true]);
+
+  // Una cotización del panel que venció.
+  const q = (await panel("POST", "cotizacion", { ...COTIZACION, nombre: "Beto", fecha: dia(10) })).d.id;
+  const calendario = async () => {
+    const x = await pantalla(env, panel, "#fechas"), [a, b] = [hoyMexico(), dia(10)].map((f) => Number(f.slice(0, 4)) * 12 + Number(f.slice(5, 7)));
+    for (let i = a; i < b; i++) await x.tocar("[data-foco=despues]");
+    return x.$("#b-calendario").textContent.includes("Cotizado, sin pagar");
+  };
+  es("mientras vale, su día sale como cotizado", await calendario(), true);
+  t = await atencion();
+  es("mientras vale, dice hasta cuándo", /Beto no ha pagado el anticipo\.\$5,000\.01.MXN para apartar el .*\. Puede pagarlo hasta el /.test(t.textContent));
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(40), q);
+  t = await atencion();
+  es("vencida: ya no se le manda el enlace", [t.textContent.includes("La cotización de Beto venció."), t.textContent.includes("Beto no ha pagado"), mensajeDe(t, "Escribirle por WhatsApp").includes("/cotizacion/")], [true, false, false]);
+  p = await pantalla(env, panel, "#contratos");
+  es("también en su ficha", [/^Venció el .* sin que pagara$/.test(p.$(`#c-${q} .como`).textContent), p.$(`#c-${q}`).textContent.includes("cada cotización vale 30 días")], [true, true]);
+  es("vencida, su día ya no sale como cotizado", await calendario(), false);
+
+  // Borrar datos.
+  await panel("POST", "cancelar", { id: q });
+  p = await pantalla(env, panel, "#contratos");
+  es("solo en el que ya no hace falta", [p.$(`[data-foco=o-${id}]`), Boolean(p.$(`[data-foco=o-${q}]`))], [null, true]);
+  es("advierte qué se borra", (await p.confirmar(`[data-foco=o-${q}]`)).startsWith("¿Borrar los datos de Beto? Se borran su nombre, correo, teléfono, lugar y hora."));
+  es("y lo borra", [p.texto("#b-lista .resultado"), estadoDe(env, q).nombre, p.$(`[data-foco=o-${q}]`)], ["Listo, se borraron los datos de Beto.", "Datos borrados", null]);
+});
+
+await grupo("pantalla del panel: propinas, viaje y enlace del cuestionario", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  for (let i = 0; i < 502; i++) env.DB.filas("INSERT INTO propinas (id, creado, importe, moneda, nombre, mensaje) VALUES (?, ?, 5000, 'mxn', ?, '')", `t${i}`, new Date(Date.now() - i * 60_000).toISOString(), i ? "" : "Leo");
+  let p = await pantalla(env, panel, "#hoy");
+  const propinas = () => p.$("#b-propinas");
+  es("500 a la vista y dice dónde está el resto", [propinas().querySelectorAll("li").length, propinas().textContent.includes("En Stripe están los pagos anteriores, sin nombre ni mensaje."), propinas().querySelectorAll("button").length], [500, true, 1]);
+  es("advierte antes de borrar", /^¿Borrar el nombre y el mensaje de Leo\? La propina de \$50.MXN sigue contando\./.test(await p.confirmar("#b-propinas button")));
+  es("borra y ya no ofrece borrar", [p.texto("#b-propinas .resultado"), propinas().querySelectorAll("button").length, propinas().textContent.includes("Datos borrados")], ["Listo, se borraron el nombre y el mensaje.", 0, true]);
+
+  p = await pantalla(env, panel, "#fechas");
+  await panel("POST", "bloqueo", { desde: sumarDias(FECHA, 1), motivo: "Familia" });
+  p.escribir({ "p-fecha": FECHA, "p-lugar": "Bar", "p-ciudad": "Zipolite", "p-antes": "8", "p-despues": "1" });
+  await p.tocar("#b-conciertos form", "submit");
+  es("días de viaje de 0 a 7", [p.texto("#p-antes-falla"), p.texto("#p-despues-falla")], ["De 0 a 7.", null]);
+  p.escribir({ "p-antes": "2" });
+  await p.tocar("#b-conciertos form", "submit");
+  es("dice qué días bloqueó y cuál se quedó igual", /^Bar ya se anuncia en el sitio\..*También quedó bloqueado por viaje: .* y .*\. Ya estaba bloqueado o apartado, y se quedó igual: .*\.$/.test(p.texto("#b-conciertos .resultado")));
+  await p.tocar("#b-conciertos .con-quitar button");
+  es("al quitarla recuerda los días de viaje", p.texto("#b-conciertos .resultado").includes("Los días de viaje siguen bloqueados"));
+
+  p = await pantalla(env, panel, "#ajustes");
+  const nota = () => p.$("#b-cuestionario").textContent;
+  es("sin enlace", [nota().includes("El enlace sirve 60 días."), nota().includes("Cerrar enlace")], [true, false]);
+  await p.tocar("[data-foco=q-crear]");
+  es("al crearlo dice hasta cuándo sirve", /^Enlace listo\. Mándaselo a Vicente\. Sirve hasta el /.test(p.texto("#b-cuestionario .resultado")));
+  await p.confirmar("[data-foco=q-cerrar]");
+  es("se cierra", [p.texto("#b-cuestionario .resultado"), (await panel("GET", "datos")).d.cuestionario_enlace], ["Enlace cerrado. Las respuestas siguen aquí.", null]);
+  const token = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
+  const contesta = (cambios, extra) => pedir(env, "PUT", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${token}` }, datos: { cambios, ...extra } });
+  await contesta({ trato: { ok: true } }, { terminado: true });
+  const avisa = async () => (await pantalla(env, panel, "#hoy")).$("#b-atencion").textContent.includes("Vicente cambió sus respuestas.");
+  es("recién enviado no avisa", await avisa(), false);
+  await new Promise((f) => setTimeout(f, 5));
+  await contesta({ correo: "x@y.mx" });
+  es("si cambia algo después, avisa", [await avisa(), (await pantalla(env, panel, "#ajustes")).$("#b-cuestionario").textContent.includes("Cambió sus respuestas hoy.")], [true, true]);
 });
 
 await grupo("encender cobros con llave real", async () => {
