@@ -12,6 +12,7 @@
   - Página de gracias por la propina, en 4 idiomas: dice que se recibió la propina para Vicente; antes decía que ya iba con él.
 - Archivos: `sitio/assets/js/preguntas.js`, `sitio/assets/js/cuestionario.js`, `sitio/assets/js/panel.js`, `sitio/assets/css/panel.css`, `sitio/assets/js/textos.js`, `documentos/REVISION-JURIDICA.md`, `pruebas/navegador.js`, `pruebas/servidor.mjs`, `CHANGELOG.md`.
 - Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (465); `VD_RESERVA=1 node pruebas/navegador.js` contra la vista previa → aprobado (192), con una prueba nueva que contesta el cuestionario completo a 390 px; se repitió después de la redacción final.
+- Publicación: PR 9 fusionado en `main` (1ecc417) y desplegado en https://vicente-diablo.pages.dev; los archivos publicados son iguales a los de `main`. Se creó el enlace del cuestionario, que reemplaza a los anteriores. Los cobros reales siguen apagados.
 - Pendiente: que Emi lo apruebe y lo mande, y que Vicente lo conteste.
 
 ## 2026-12-24 · Publicación del sitio nuevo y correcciones de hechos
