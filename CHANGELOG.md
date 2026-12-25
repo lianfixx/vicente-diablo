@@ -1,5 +1,56 @@
 # Registro de cambios
 
+## 2026-12-24 · Marcas, empresas y festivales, y arreglos de accesibilidad
+- Agente: Claude Code
+- Solicitud: Emi, 24/12/2026: «Busca que te contraten no solo personas, y velo más como marcas, empresas, festivales, etc»; «continúa y publícalo cuando esté listo».
+- Cambios:
+  - Contratar empieza con «¿Quién invita?»: fiesta, marca o empresa, festival o foro. Una marca ve el precio, paga la mitad ahí mismo y, si lo necesita, pide cotización por WhatsApp. Un festival ve el precio como referencia y manda su propuesta por WhatsApp con el mensaje listo, sin exigir día. `/?quien=festival#contratar` llega con la respuesta elegida.
+  - Página `/prensa/` en 4 idiomas: biografía corta y larga para copiar, próximas fechas, videos en vivo, escenario, logotipo para descargar y fotos por WhatsApp. `/epk` lleva ahí. Las fotos en alta no se ofrecen para descarga hasta tener el permiso y el crédito de quien las tomó.
+  - Atajo a contratar en la primera pantalla del celular, que además dice qué toca; marcas y festivales en la descripción del sitio y en la última parada del viaje.
+  - Para empresas: aviso de pedir cotización o CFDI antes de pagar (sin prometerlo: falta que Vicente y el contador lo confirmen), y de que grabar o usar su imagen en una campaña se acuerda aparte, como ya decían las condiciones. Las condiciones aclaran quién paga lo que el lugar cobre por recibir proveedores de fuera.
+  - Cuestionario de Vicente: su historia con los datos nuevos, para que los confirme, y una pregunta sobre marcas y festivales.
+  - Respaldo comprobable, con enlace a cada fuente, en contratar y en prensa: su ficha en el Amsterdam Dance Event 2026, el ciclo municipal Música al carrer de Pollença (nota del 24/05/2024) y Musicon (18/02/2027). Dice «En cartel», no «ha tocado», porque Musicon es una fecha por venir. La ruta y la biografía usan los mismos datos.
+  - «México Canta» lleva el año (2022) para no confundirla con el concurso oficial del mismo nombre, donde no consta que participara.
+  - Condiciones: si quien contrata es empresa y debe retener impuestos, se dice antes de pagar y queda en la cotización.
+  - Cuestionario: se pregunta por clientes que se puedan nombrar y por agencia o exclusividad (TLX lo anuncia en Países Bajos).
+  - No se usó una cita de la guía Fodor's porque su página no se pudo abrir para confirmarla.
+  - Decisiones apoyadas en una investigación con fuentes (compras de empresas, 16 páginas de artistas y usabilidad): el precio se queda a la vista para todos, la pregunta es sobre el evento y viene contestada, y no se publican porcentajes de ventas, clientes ni reseñas sin respaldo.
+  - Accesibilidad y compatibilidad (16 hallazgos de un revisor aparte, en Chromium, Firefox y WebKit): el video cabe y se puede cerrar con el celular acostado; el teclado de Android no desacomoda la propina; calendario en navegadores de 2023; sin desplazamiento lateral en iOS 15; título separado de los cuernos; muesca del iPhone; foco visible; alto contraste; lectores de pantalla sin repeticiones y con el importe anunciado.
+  - `pruebas/navegador.js` corre sus grupos a la vez, espera a que las cosas ocurran en lugar de un tiempo fijo y cubre lo anterior.
+- Fuentes de los datos de `/prensa/` y «Sobre él»: biografía de Vicente en Spotify (25 años, transporte público, Conservatorio, países), sus canales de YouTube y perfiles públicos (Maíz d’Elvis, Diablo con Manteca), programa del Amsterdam Dance Event 2026 y musicon.nl.
+- Archivos: `sitio/`, `functions/_util.js`, `herramientas/generar.py`, `pruebas/navegador.js`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (462 comprobaciones); `VD_RESERVA=1 node pruebas/navegador.js` contra la vista previa con Stripe de prueba → aprobado (182 comprobaciones); capturas a 320, 360, 390 y 1440 px revisadas.
+- Pendiente: publicar. Vicente: confirmar su historia, si da CFDI, qué lleva y qué necesita en el escenario, y el permiso y crédito de sus fotos.
+
+## 2026-12-24 · Correcciones de la revisión independiente del sitio nuevo
+- Agente: Claude Code
+- Solicitud: Emi, 23 y 24/12/2026: «que esté lista para funcionar y ejecutarse»; «continúa y publícalo cuando esté listo».
+- Cambios (cuatro revisores aparte: diseño, accesibilidad, textos y funcionamiento):
+  - Dinero: vaciar el monto y pulsar el botón ya no abre un pago de $200; cambiar de idioma no mueve la zona ni el precio de una reserva empezada; quien ya pagó y vuelve lee que su pago se recibió. Volver de Stripe conserva monto, día y lugar.
+  - Cifras: se corrigen bien cantidades con coma de miles; mismo formato de moneda y fecha en portada y contratación.
+  - Red: si `/api/estado` falla se vuelve a pedir; si Stripe no carga, la pantalla se descubre sola; un disco que falló se puede volver a tocar.
+  - Diseño: cabecera compacta desde el primer deslizamiento; en celular el idioma se encoge a su botón al bajar y se abre al subir o tocarlo; la frase del monto ya no toca la ola; Vicente acompaña todo el formulario; fotos de formato, Ámsterdam y Egipto con mejor encuadre; hongos visibles en celular; papel picado con cordón.
+  - Textos: frases naturales en 4 idiomas; condiciones y portada dicen lo mismo sobre los cinco días; nota breve de datos junto al formulario; el panel recuerda que el precio incluye traslado, hospedaje y comidas.
+- Archivos: `sitio/`, `functions/_pago.js`, `functions/_stripe.js`, `functions/_util.js`, `functions/api/reserva.js`, `herramientas/generar.py`, `pruebas/servidor.mjs`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (462 comprobaciones); capturas a 390, 844, 1100, 1180 y 1440 px revisadas.
+- Pendiente: repetir `pruebas/navegador.js` contra la vista previa y publicar.
+
+## 2026-12-24 · El Diablo en todo el sitio, monto libre y reserva en línea con el 50 %
+- Agente: Claude Code
+- Solicitud: Emi, 23/12/2026: «parece mucho plantilla de IA aún»; que la persona ponga el monto y abajo vayan las sugerencias; jugar más con «El Diablo»; pagar en la moneda del idioma; idioma más visible; más imágenes y mejor puestas; en «Llévalo a tu evento», pagar el 50 % ahí mismo; toque hippie, paradisiaco, chilango y viajero, con hongos; animaciones y vidrio líquido; que funcione en todas las pantallas.
+- Cambios:
+  - Diseño nuevo a partir de su logo, vuelto a trazar en vectores: sol con cuernos, cola que subraya el monto y une los lugares de su viaje, papel picado, señales como las del metro, palmas, magueyes y hongos. Letra de títulos «Diablo Titular» (Spicy Rice, licencia OFL, con el signo de euro redibujado).
+  - Propina: cantidad escrita, cuatro sugerencias en forma de púa, frase y cielo que cambian con el monto (WebGL propio, sin librerías). Pesos en español, dólares en inglés y euros en neerlandés y francés; se puede cambiar.
+  - Idioma: botón de vidrio siempre a la vista con los cuatro idiomas.
+  - Música: ocho discos con avance de 30 segundos de Apple, tres videos de YouTube (`youtube-nocookie.com`) y sus redes. Nada externo se carga hasta pulsar.
+  - Sobre él: seis lugares con foto y datos comprobados. Las fotos salen de sus videos y perfiles públicos; su Instagram es privado y no se usó.
+  - Contratar: zona, formato, calendario, precio total y pago del 50 % en la misma sección; el saldo va por factura. Sin precios publicados sigue por WhatsApp.
+  - Servidor: `POST /api/reserva`, euros, precios desde el panel, y candado para que un precio de prueba nunca se cobre con la llave real. Panel: tabla de precios con vista previa en tres monedas, reservas del sitio sin pagar y avisos de choque con presentaciones.
+  - Mismo aspecto en contratación, gracias, 404, legales, cartel, ícono e imagen para compartir. Legales al día: reserva en línea, euros, teléfono, Apple y YouTube.
+- Archivos: `sitio/`, `functions/`, `datos/0002_reservas.sql`, `herramientas/generar.py`, `pruebas/`, `README.md`, `AGENTS.md`, `CHANGELOG.md`.
+- Verificación: `python3 pruebas/verificar.py` → aprobado; `node pruebas/servidor.mjs` → aprobado (461 comprobaciones); `VD_RESERVA=1 node pruebas/navegador.js` contra la vista previa con Stripe de prueba → aprobado (155 comprobaciones: 8 tamaños de pantalla de 320 a 1920 px en 4 idiomas, propina, reserva, cobros cerrados, teclado, movimiento reducido y sin JavaScript); capturas revisadas.
+- Pendiente: revisión independiente, pagos de prueba completos y publicación. La tabla `datos/0002_reservas.sql` se aplica antes que el código.
+
 ## 2026-12-22 · Sitio nuevo en producción, con los cobros reales apagados
 - Agente: Claude Code
 - Solicitud: Emi, 22/12/2026: auditar, que todo funcione y publicar («te doy permiso de absolutamente todo»).

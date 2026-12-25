@@ -6,40 +6,43 @@
 <title>Gracias · Vicente Diablo</title>
 <meta name="description" content="Confirmación de pago.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#CC0033">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 </head>
-<body>
+<body class="interna roja">
 <a class="saltar" href="#contenido" data-t="saltar">Saltar al contenido</a>
 
 <header class="cabecera">
-  <a class="marca" href="/">Vicente Diablo</a>
+  <a class="logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
   <nav aria-label="Secciones" data-t-aria="secciones">
     <ul class="menu">
-      <li class="menu-donar"><a href="/#donar" data-t="nav.donar">Donar</a></li>
-      <li class="menu-musica"><a href="/#musica" data-t="nav.musica">Música</a></li>
-      <li class="menu-el"><a href="/#el" data-t="nav.el">Sobre él</a></li>
+      <li><a href="/#musica" data-t="nav.musica">Música</a></li>
+      <li><a href="/#el" data-t="nav.el">Sobre él</a></li>
       <li><a href="/#contratar" data-t="nav.contratar">Contratar</a></li>
     </ul>
   </nav>
-  <label class="idioma"><span class="oculto" data-t="idioma">Idioma</span>
-    <select id="idioma"><option value="es">ES</option><option value="en">EN</option><option value="nl">NL</option><option value="fr">FR</option></select>
-  </label>
+  <div class="idiomas vidrio" role="group" aria-label="Idioma" data-t-aria="idioma">
+    <button type="button" data-idioma="es" lang="es" aria-pressed="true" title="Español"><span aria-hidden="true">ES</span><span class="lengua">Español</span></button>
+    <button type="button" data-idioma="en" lang="en" aria-pressed="false" title="English"><span aria-hidden="true">EN</span><span class="lengua">English</span></button>
+    <button type="button" data-idioma="nl" lang="nl" aria-pressed="false" title="Nederlands"><span aria-hidden="true">NL</span><span class="lengua">Nederlands</span></button>
+    <button type="button" data-idioma="fr" lang="fr" aria-pressed="false" title="Français"><span aria-hidden="true">FR</span><span class="lengua">Français</span></button>
+  </div>
 </header>
 <main id="contenido" class="interior">
-<section class="angosto gracias" data-gracias>
+<section class="gracias" data-gracias>
 <div aria-live="polite">
 <h1 id="g-titulo" data-t="gracias.titulo">Gracias</h1>
 <p class="entrada" id="g-texto"></p>
 </div>
 <form id="mensaje" novalidate hidden>
-<h2 data-t="gracias.mensaje.t">¿Quieres decirle algo a Vicente?</h2>
+<h2 data-t="gracias.mensaje.t">¿Quieres decirle algo?</h2>
 <div class="campo"><label for="m-texto" data-t="gracias.mensaje.texto">Tu mensaje</label><textarea id="m-texto" maxlength="280" rows="3" aria-describedby="m-falla m-privado"></textarea></div>
 <div class="campo"><label for="m-nombre" data-t="gracias.mensaje.nombre">Tu nombre (opcional)</label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
 <p class="falla" id="m-falla" role="alert" hidden></p>
@@ -49,11 +52,13 @@
 <p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
 <p class="acciones"><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
 </section>
+<img class="figura" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="Vicente canta con camisa de piñas y levanta la mano" data-t-alt="foto.fiesta">
 </main>
 <footer class="pie">
-  <p class="pie-marca">Vicente Diablo</p>
+  <div class="jardin" aria-hidden="true"><svg viewBox="0 0 288 314" style="left:-2em;width:15em"><use href="/assets/img/papel.svg#palma"/></svg><svg viewBox="0 0 188 146" style="left:11em;width:9em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h" viewBox="0 0 202 222" style="left:18.5em;width:4.2em;rotate:-6deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h2" viewBox="0 0 202 222" style="left:22em;width:2.6em;rotate:8deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:20em;width:6.5em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h2" viewBox="0 0 202 222" style="right:16.5em;width:3.4em;rotate:-7deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h" viewBox="0 0 202 222" style="right:10.5em;width:6em;rotate:5deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:-2em;width:12em"><use href="/assets/img/papel.svg#maguey"/></svg></div>
+  <a class="pie-logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
   <p class="pie-contacto"><a data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir">Escríbele por WhatsApp</a> <a id="pie-correo" href="mailto:" hidden></a></p>
-  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a></p>
+  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a> <a href="/prensa/" data-t="pie.prensa">Festivales y prensa</a></p>
   <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>
 </footer>
 </body>

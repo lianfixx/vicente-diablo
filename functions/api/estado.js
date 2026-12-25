@@ -1,9 +1,10 @@
-/* GET /api/estado · lo que la portada necesita: si se puede dar, importes, conciertos, fechas ocupadas y correo. */
+/* GET /api/estado · lo que la portada necesita: si se puede dar, importes, conciertos, fechas ocupadas, precios para reservar y correo. */
 import { PROPINA, leerAjustes, estaAbierto, sugeridos } from "../_estado.js";
+import { tarifasVigentes, reservaPublica } from "../_tarifas.js";
 import { json, hoyMexico } from "../_util.js";
 
 export async function onRequestGet({ env }) {
-  const datos = { abierto: false, propina: PROPINA, conciertos: [], ocupadas: [], correo: "" };
+  const datos = { abierto: false, propina: PROPINA, conciertos: [], ocupadas: [], correo: "", reserva: null };
   try {
     const hoy = hoyMexico();
     const [ajustes, conciertos, ocupadas] = await Promise.all([
@@ -11,7 +12,8 @@ export async function onRequestGet({ env }) {
       env.DB.prepare("SELECT fecha, hora, lugar, ciudad, enlace FROM conciertos WHERE fecha >= ? ORDER BY fecha, hora LIMIT 6").bind(hoy).all(),
       env.DB.prepare(
         `SELECT fecha FROM cotizaciones WHERE estado IN ('apartada','liquidada') AND fecha >= ?1
-         UNION SELECT fecha FROM bloqueos WHERE fecha >= ?1 ORDER BY fecha LIMIT 1000`,
+         UNION SELECT fecha FROM bloqueos WHERE fecha >= ?1
+         UNION SELECT fecha FROM conciertos WHERE fecha >= ?1 ORDER BY fecha LIMIT 1000`,
       ).bind(hoy).all(),
     ]);
     const vigentes = sugeridos(ajustes);
@@ -19,6 +21,8 @@ export async function onRequestGet({ env }) {
     datos.conciertos = conciertos.results;
     datos.ocupadas = ocupadas.results.map((f) => f.fecha);
     datos.correo = ajustes.correo || "";
+    const tarifas = estaAbierto(env, ajustes) && tarifasVigentes(env, ajustes);
+    if (tarifas) datos.reserva = reservaPublica(tarifas, hoy);
     datos.abierto = estaAbierto(env, ajustes);
   } catch (e) {
     console.error(e?.message); // Sin base: valores por omisión y cerrado.

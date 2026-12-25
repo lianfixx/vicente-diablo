@@ -100,7 +100,7 @@ export function fechaReal(f) {
 }
 
 export function hoyMexico(ahora = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(ahora);
+  return new Date(ahora - 216e5).toISOString().slice(0, 10);
 }
 
 export function sumarDias(fecha, dias) {
@@ -112,7 +112,8 @@ export function sumarDias(fecha, dias) {
 /** «5 de marzo de 2027», en el idioma de la persona. */
 export function fechaLarga(fecha, idioma) {
   const local = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" }[idioma] || "es-MX";
-  return new Intl.DateTimeFormat(local, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
+  const s = new Intl.DateTimeFormat(local, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
+  return idioma === "fr" ? s.replace(/^1 /, "1er ") : s;
 }
 
 /** Momento UTC en que empieza un día en la Ciudad de México (UTC−6 todo el año desde 2022). */

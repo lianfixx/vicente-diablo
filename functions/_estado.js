@@ -8,8 +8,9 @@ import { Falla, esObjeto } from "./_util.js";
 
 /** Importes de la propina, en centavos. */
 export const PROPINA = {
-  usd: { sugeridos: [500, 1000, 2000], minimo: 300, maximo: 50000 },
-  mxn: { sugeridos: [10000, 20000, 40000], minimo: 6000, maximo: 1000000 },
+  mxn: { sugeridos: [10000, 20000, 50000, 100000], minimo: 6000, maximo: 1000000 },
+  usd: { sugeridos: [500, 1000, 2000, 5000], minimo: 300, maximo: 50000 },
+  eur: { sugeridos: [500, 1000, 2000, 5000], minimo: 300, maximo: 50000 },
 };
 
 export function modo(env) {
@@ -29,22 +30,23 @@ export const guardarAjuste = (env, clave, valor) =>
 
 export const estaAbierto = (env, ajustes) => modo(env) === "prueba" || (modo(env) === "real" && ajustes.cobros === "si");
 
-/** Corta con 503 si no se puede cobrar. */
+/** Corta con 503 si no se puede cobrar; si se puede, devuelve los ajustes. */
 export async function exigirAbierto(env) {
   let ajustes = {};
   let hayBase = true;
   try { ajustes = await leerAjustes(env); } catch { hayBase = false; }
   if (!hayBase || !estaAbierto(env, ajustes)) throw new Falla("cerrado", 503);
+  return ajustes;
 }
 
-/** Tres importes enteros, de menor a mayor y dentro de los límites. */
+/** Cuatro importes enteros, de menor a mayor y dentro de los límites. */
 export function sugeridosValidos(moneda, lista) {
   const { minimo, maximo } = PROPINA[moneda];
-  return Array.isArray(lista) && lista.length === 3
+  return Array.isArray(lista) && lista.length === 4
     && lista.every((n, i) => Number.isSafeInteger(n) && n >= minimo && n <= maximo && (i === 0 || n > lista[i - 1]));
 }
 
-/** Sugeridos vigentes: los del panel o, si faltan o no valen, los de omisión. */
+/** Sugeridos vigentes: los del panel o, si faltan o no valen (antes eran tres), los de omisión. */
 export function sugeridos(ajustes) {
   let guardados;
   try { guardados = JSON.parse(ajustes.propina || "{}"); } catch { guardados = {}; }

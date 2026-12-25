@@ -1,0 +1,89 @@
+/*
+ * Vicente Diablo · página de pago del anticipo (30 minutos).
+ * La abren POST /api/cotizacion, con el enlace que mandó Vicente, y POST /api/reserva, desde la portada.
+ */
+import { stripe, paginaDePago, idiomaValido, ErrorStripe } from "./_stripe.js";
+import { leerCotizacion, diaOcupado, cerrarSesion, confirmarAnticipo, conImpuestos, CODIGO_FISCAL, OCUPADA, CON_CONCIERTO } from "./_cotizacion.js";
+import { SITIO, fechaLarga, ahoraISO, enSegundoPlano, Falla } from "./_util.js";
+
+/** Lo que la persona aceptó pagar: si cambia, la página de pago abierta antes ya no corresponde. */
+const PACTADO = ["fecha", "lugar", "detalle", "moneda", "total", "anticipo"];
+
+/* Si se paga todo de una vez no es un anticipo. */
+const TEXTOS = {
+  es: (c, saldo) => [saldo ? "Anticipo · presentación de Vicente Diablo" : "Presentación de Vicente Diablo", `${fechaLarga(c.fecha, "es")}, ${c.lugar}.${saldo ? " La factura del saldo te llega después por correo." : ""}`],
+  en: (c, saldo) => [saldo ? "Deposit · performance by Vicente Diablo" : "Performance by Vicente Diablo", `${fechaLarga(c.fecha, "en")}, ${c.lugar}.${saldo ? " You’ll get an invoice for the balance by email." : ""}`],
+  nl: (c, saldo) => [saldo ? "Aanbetaling · optreden van Vicente Diablo" : "Optreden van Vicente Diablo", `${fechaLarga(c.fecha, "nl")}, ${c.lugar}.${saldo ? " Voor het restbedrag krijg je later een factuur per e-mail." : ""}`],
+  fr: (c, saldo) => [saldo ? "Acompte · concert de Vicente Diablo" : "Concert de Vicente Diablo", `${fechaLarga(c.fecha, "fr")}, ${c.lugar}.${saldo ? " Tu recevras ensuite la facture du solde par e-mail." : ""}`],
+};
+
+/** Los fallos de Stripe salen como errores que la página sabe explicar. */
+export async function conStripe(tarea) {
+  try {
+    return await tarea();
+  } catch (e) {
+    if (!(e instanceof ErrorStripe)) throw e;
+    if (e.codigo === "email_invalid" || e.campo === "customer_email") throw new Falla("datos", 422, { campos: ["correo"] });
+    console.error(e.message);
+    throw new Falla("pago", 502);
+  }
+}
+
+/** La página de pago ya se usó: si está pagada, se aparta la fecha aunque el webhook no haya llegado. Siempre corta con 409. */
+async function yaUsada(contexto, id) {
+  const { request, env } = contexto;
+  const sesion = await stripe(env, "GET", `/v1/checkout/sessions/${id}`);
+  if (sesion.payment_status !== "paid") throw new Falla("estado", 409);
+  try { await confirmarAnticipo(env, sesion, new URL(request.url).origin, enSegundoPlano(contexto)); } catch (e) { console.error(e?.message); }
+  throw new Falla("pagada", 409);
+}
+
+/** Cierra la página de pago anterior de esta cotización; si alguien alcanzó a pagar ahí, corta con «pagada». */
+export async function cerrarAnterior(contexto, c) {
+  if (c.sesion && (await cerrarSesion(contexto.env, c.sesion)) === "pagada") await yaUsada(contexto, c.sesion);
+}
+
+/** Abre la página de pago del anticipo de una cotización pendiente y devuelve su dirección. */
+export const abrirAnticipo = (contexto, c, correo) => conStripe(async () => {
+  const { request, env } = contexto;
+  const origen = new URL(request.url).origin;
+  const idioma = idiomaValido(c.idioma);
+  const saldo = c.total - c.anticipo;
+  const [nombre, descripcion] = TEXTOS[idioma](c, saldo);
+  const resumen = `${saldo ? "Anticipo" : "Presentación"} · Vicente Diablo · ${c.fecha}`;
+  const marcas = { cotizacion: c.id, fecha: c.fecha, idioma };
+  // Primero lo ya pagado: quien pagó tiene que saberlo aunque el día ya no esté libre.
+  await cerrarAnterior(contexto, c);
+  if (await diaOcupado(env, c)) throw new Falla("fecha_ocupada", 409);
+  const sesion = await stripe(env, "POST", "/v1/checkout/sessions", {
+    ...paginaDePago({
+      tipo: "anticipo", idioma, moneda: c.moneda, importe: c.anticipo, nombre, descripcion, resumen, metadata: marcas,
+      codigoFiscal: CODIGO_FISCAL,
+      exito: `${origen}/gracias/?sesion={CHECKOUT_SESSION_ID}`,
+      regreso: `${origen}/cotizacion/?c=${c.id}`,
+    }),
+    customer_email: correo,
+    customer_creation: "always",
+    // Stripe exige al menos 30 minutos; el minuto extra cubre la diferencia de relojes.
+    expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+    automatic_tax: conImpuestos(env) ? { enabled: true } : undefined,
+    invoice_creation: { enabled: true, invoice_data: { description: `${nombre}. ${descripcion}`, metadata: { sitio: SITIO, tipo: "anticipo", ...marcas } } },
+  });
+  // Si dos pestañas piden pagar a la vez, solo vive una página de pago; si el día se ocupó mientras tanto, ninguna.
+  // Tampoco sirve si la reserva cambió de día o de importe: se cobraría algo distinto a lo guardado.
+  const guardada = await env.DB.prepare(
+    `UPDATE cotizaciones SET sesion = ?2, correo = ?3, aceptado = ?4
+     WHERE id = ?5 AND estado = 'pendiente' AND sesion IS ?6 AND ${PACTADO.map((k, i) => `${k} = ?${i + 7}`).join(" AND ")}
+       AND NOT ${OCUPADA} AND NOT (origen = 'sitio' AND ${CON_CONCIERTO}) RETURNING id`,
+  ).bind(c.fecha, sesion.id, correo, ahoraISO(), c.id, c.sesion, ...PACTADO.map((k) => c[k])).first();
+  if (guardada) return sesion.url;
+  await cerrarSesion(env, sesion.id);
+  const ganadora = await leerCotizacion(env, c.id);
+  if (ganadora.estado === "pendiente" && (await diaOcupado(env, ganadora))) throw new Falla("fecha_ocupada", 409);
+  const otra = ganadora.estado === "pendiente" && ganadora.sesion
+    ? await stripe(env, "GET", `/v1/checkout/sessions/${ganadora.sesion}`) : null;
+  if (otra?.status === "complete") await yaUsada(contexto, otra.id);
+  // La otra solicitud pudo cambiar la reserva: su página cobra algo que esta persona no pidió.
+  if (otra?.status !== "open" || PACTADO.some((k) => ganadora[k] !== c[k])) throw new Falla("estado", 409);
+  return otra.url;
+});

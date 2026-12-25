@@ -17,7 +17,7 @@ import re
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITIO = RAIZ / "sitio"
 DOMINIO = "https://vicente-diablo.pages.dev"
-VERSION = "22 de diciembre de 2026"
+VERSION = "24 de diciembre de 2026"
 
 
 def textos_es():
@@ -38,7 +38,17 @@ def rellenar(doc):
         if texto is None or "{" in texto:
             return m.group(0)
         return f"{etiqueta}{clave}{resto}{html.escape(texto, quote=False)}{cierre}"
-    return re.sub(r'(<(?:[a-z0-9]+)[^>]*?data-t=")([^"]+)("[^>]*>)([^<]*)(</[a-z0-9]+>)', poner, doc)
+    doc = re.sub(r'(<(?:[a-z0-9]+)[^>]*?data-t=")([^"]+)("[^>]*>)([^<]*)(</[a-z0-9]+>)', poner, doc)
+
+    # También los textos que se escuchan: alt y aria-label.
+    def atributo(m):
+        etiqueta = m.group(0)
+        for origen, destino in (("data-t-alt", "alt"), ("data-t-aria", "aria-label")):
+            clave = re.search(rf'{origen}="([^"]+)"', etiqueta)
+            if clave and clave.group(1) in ES:
+                etiqueta = re.sub(rf'(\s{destino}=")[^"]*(")', lambda a: a.group(1) + html.escape(ES[clave.group(1)]) + a.group(2), etiqueta)
+        return etiqueta
+    return re.sub(r'<[a-z0-9]+[^>]*data-t-(?:alt|aria)="[^>]*>', atributo, doc)
 
 
 INDEX = (SITIO / "index.html").read_text(encoding="utf-8")
@@ -48,7 +58,7 @@ PIE = re.search(r"<footer class=\"pie\">.*?</footer>", INDEX, re.S).group(0)
 CABECERA_INT = re.sub(r'href="#(?!contenido)', 'href="/#', CABECERA)
 
 
-def pagina(ruta, titulo, descripcion, cuerpo, indexar=True):
+def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False):
     robots = "" if indexar else '\n<meta name="robots" content="noindex">'
     canon = f'\n<link rel="canonical" href="{DOMINIO}{ruta}">' if indexar else ""
     return f"""<!doctype html>
@@ -58,16 +68,17 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo)}</title>
 <meta name="description" content="{html.escape(descripcion)}">{robots}
-<meta name="theme-color" content="#FFFFFF">{canon}
+<meta name="theme-color" content="{"#CC0033" if roja else "#FFFFFF"}">{canon}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 </head>
-<body>
+<body class="interna{" roja" if roja else ""}">
 {CABECERA_INT}
 <main id="contenido" class="interior">
 {cuerpo}
@@ -92,14 +103,14 @@ LEGAL = {
             ]),
             ("Qué datos se reciben", [
                 "<strong>Si escribes por WhatsApp:</strong> tu número, el nombre de tu perfil y lo que cuentes de tu evento. El sitio solo prepara el mensaje; se manda cuando tú lo envías.",
-                "<strong>Si pides una cotización:</strong> tu nombre, tu correo, la fecha, la hora y el lugar del evento, lo acordado y los pagos. La cotización se abre con una dirección privada; compártela solo con quien quieras que la vea.",
+                "<strong>Si reservas en línea o recibes una cotización:</strong> tu nombre, tu correo, tu teléfono, la fecha, la hora y el lugar del evento, lo acordado y los pagos. Tu contratación se abre con una dirección privada; compártela solo con quien quieras que la vea.",
                 "<strong>Si dejas una propina:</strong> el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican.",
                 "<strong>Al pagar:</strong> los datos de tu tarjeta se escriben en la página de Stripe y este sitio nunca los ve. Stripe nos informa tu nombre, tu correo y el estado del pago.",
-                "<strong>Al navegar:</strong> no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. Spotify se conecta solo si pulsas reproducir.",
+                "<strong>Al navegar:</strong> no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma y la moneda que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. El sonido de los discos viene de Apple y los videos, de YouTube: esas empresas reciben tu dirección IP solo si pulsas reproducir.",
                 "No necesitamos datos sensibles, por ejemplo de salud o creencias. Por favor, no los incluyas en tus mensajes.",
             ]),
             ("Para qué se usan", [
-                "Para responderte, preparar tu cotización, cobrar, organizar la presentación, recibir tu propina, resolver aclaraciones y devoluciones y cumplir la ley. Todo eso es necesario para lo que tú pides.",
+                "Para responderte, preparar tu reserva o tu cotización, cobrar, organizar la presentación, recibir tu propina, resolver aclaraciones y devoluciones y cumplir la ley. Todo eso es necesario para lo que tú pides.",
                 "No se manda publicidad. Si algún día quisiéramos avisarte de próximas fechas, te pediríamos permiso antes.",
             ]),
             ("Con quién se comparten", [
@@ -107,7 +118,7 @@ LEGAL = {
                 "Con los músicos, los técnicos y el lugar de tu evento se comparte solo lo necesario para organizarlo y, con las autoridades, lo que la ley obligue. Para eso la ley no exige pedirte permiso. Si hiciera falta compartirlos con alguien más, te lo preguntaríamos primero. Tus datos no se venden.",
             ]),
             ("Cuánto tiempo se guardan", [
-                "Los de pagos y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.",
+                "Los de pagos, reservas y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.",
             ]),
             ("Tus derechos", [
                 "Puedes ver tus datos, corregirlos, borrarlos, oponerte a que se usen, limitar su uso o retirar un permiso que hayas dado. Es gratis; solo podrían cobrarse copias o envíos.",
@@ -131,16 +142,17 @@ LEGAL = {
                 "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Verás ese nombre junto al botón de pagar y, a veces abreviado, en tu estado de cuenta.",
             ]),
             ("Cómo se aparta una fecha", [
-                "La fecha, el lugar y el precio se acuerdan por WhatsApp. Después recibes una cotización en línea con todo el detalle.",
-                "La fecha queda apartada cuando aceptas la cotización y se confirma el pago del anticipo. Si alguien la aparta mientras pagas, se te devuelve todo.",
+                "En la portada eliges la zona, cuántos músicos quieres y el día; ves el precio total y pagas la mitad en ese momento. Si prefieres hablarlo, falta poco para el evento o es en otro país, se acuerda por WhatsApp y recibes una cotización en línea con todo el detalle.",
+                "La fecha queda apartada cuando se confirma el pago del anticipo. Si alguien la aparta mientras pagas, se te devuelve todo.",
+                "El precio en línea vale para la zona, los músicos y las horas que se muestran al elegir. Si el lugar que escribes queda en otra zona, te escribimos para corregirlo; si el nuevo precio no te convence, se te devuelve todo.",
             ]),
             ("Precio y pagos", [
-                "El precio de la cotización es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta.",
-                "El anticipo es normalmente del 50 %; la cotización dice la cantidad exacta. El saldo te llega por correo como factura de Stripe y vence 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo.",
-                "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar.",
+                "El precio que ves antes de pagar es el total, con impuestos y gastos incluidos. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta. Si contratas como empresa o institución y tu ley te obliga a retener impuestos, dilo antes de pagar y queda escrito en la cotización.",
+                "El anticipo es del 50 % al reservar en línea; en una cotización puede ser otro y ahí se dice la cantidad exacta. El saldo te llega por correo como factura de Stripe y vence 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo.",
+                "La factura de Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar. Si tu tarjeta es de un banco mexicano, elige pesos.",
             ]),
             ("Cinco días para arrepentirte", [
-                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son los eventos que ocurren dentro de los diez días hábiles siguientes a la contratación.",
+                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son las cotizaciones para eventos que ocurren dentro de los diez días hábiles siguientes a la contratación. Lo que reservas en la portada siempre tiene estos cinco días.",
             ]),
             ("Si cambias de fecha o cancelas", [
                 "Mover la fecha no cuesta si avisas con más de 30 días naturales de anticipación y Vicente está disponible. Si pasados los cinco días decides cancelar, cuenta cuánto falta para el evento:",
@@ -153,7 +165,7 @@ LEGAL = {
                 "Si es por algo que nadie puede evitar, como un huracán, nadie paga penas: se busca otra fecha dentro de los seis meses siguientes o, si prefieres, se te devuelve lo pagado, menos gastos ya hechos con terceros y comprobados. Si ya se tocó más de la mitad del tiempo, la presentación se considera cumplida.",
             ]),
             ("El día del evento", [
-                "Quien organiza pone un espacio seguro y protegido de la lluvia, corriente eléctrica adecuada, acceso para el equipo y los permisos del lugar. También cubre los derechos de autor por tocar música en público, salvo que se acuerde otra cosa.",
+                "Quien organiza pone un espacio seguro y protegido de la lluvia, corriente eléctrica adecuada, acceso para el equipo y los permisos del lugar. También cubre los derechos de autor por tocar música en público y lo que el lugar cobre por recibir proveedores de fuera, como hacen algunos hoteles, salvo que se acuerde otra cosa.",
                 "La música puede detenerse si hay riesgo para las personas o el equipo. Si el riesgo es responsabilidad de quien organiza, el precio se mantiene.",
                 "Puedes grabar para uso personal. Para una grabación profesional o un uso comercial, pide permiso a Vicente por escrito.",
             ]),
@@ -171,7 +183,7 @@ LEGAL = {
                 "Una propina no aparta fechas ni es un donativo deducible de impuestos.",
             ]),
             ("Cuánto y cómo", [
-                "Puedes dar entre 3 y 500 dólares estadounidenses, o entre 60 y 10,000 pesos mexicanos. Las cantidades que aparecen son una sugerencia; puedes escribir otra.",
+                "Puedes dar entre 60 y 10,000 pesos mexicanos, o entre 3 y 500 dólares estadounidenses o euros. Tú escribes la cantidad; las que aparecen debajo son sugerencias.",
                 "Es un solo pago, sin suscripción. Se hace en la página de Stripe y este sitio nunca ve los datos de tu tarjeta. Si tu tarjeta es de un banco mexicano, elige pesos. Si es de otro país, tu banco hace la conversión y puede cobrarte por ella.",
             ]),
             ("Si fue un error", [
@@ -202,7 +214,7 @@ def legal(clave):
 
 
 def gracias():
-    cuerpo = """<section class="angosto gracias" data-gracias>
+    cuerpo = """<section class="gracias" data-gracias>
 <div aria-live="polite">
 <h1 id="g-titulo" data-t="gracias.titulo">Gracias</h1>
 <p class="entrada" id="g-texto"></p>
@@ -217,19 +229,49 @@ def gracias():
 </form>
 <p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
 <p class="acciones"><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
-</section>"""
+</section>
+<img class="figura" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="" data-t-alt="foto.fiesta">"""
     destino = SITIO / "gracias" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False)), encoding="utf-8")
+    destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
+
+
+def prensa():
+    """Lo mínimo que pide quien programa un festival. Cada dato sale de sus perfiles públicos (fuentes en CHANGELOG.md)."""
+    videos = "".join(
+        f'<li><a class="video-boton" href="https://www.youtube.com/watch?v={y}" target="_blank" rel="noopener"><img src="/images/{i}.webp" alt="" loading="lazy" width="640" height="360"><span>{n}</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></i></a></li>'
+        for n, y, i in (("Medley, Diablo con Manteca", "jdfA8uPL8L0", "video-manteca"), ("México Canta, 2022", "G_RwJUJnFCU", "video-mexico-canta"), ("Acompañándome", "h0qap2QFMLE", "video-acompanandome"))
+    )
+    copiar = lambda c: f'<p class="copiable" id="b-{c}" data-t="prensa.{c}"></p><button class="boton-claro" type="button" data-copiar="b-{c}" data-t="prensa.copiar"></button>'
+    cuerpo = f"""<div class="prensa" data-prensa>
+<div class="prensa-alto">
+<div><h1 data-t="prensa.titulo"></h1>
+<p class="entrada" data-t="prensa.bajada"></p>
+<p class="cartel"><span data-t="contratar.cartel"></span> <a href="https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/" target="_blank" rel="noopener">Amsterdam Dance Event 2026</a>, <a href="https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/" target="_blank" rel="noopener">Música al carrer 2024</a>, <a href="https://musicon.nl/event/latin-night-live-vicente-diablo/" target="_blank" rel="noopener">Musicon 2027</a></p>
+<p class="acciones"><a class="boton-dar" href="/?quien=festival#contratar" data-t="prensa.boton"></a><a class="boton-claro" data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir"></a></p></div>
+<img src="/images/formato-solo.webp" width="720" height="721" alt="" data-t-alt="foto.solo">
+</div>
+<section><h2 data-t="prensa.bio"></h2><div class="prensa-dos"><div>{copiar("corta")}</div><div>{copiar("larga")}</div></div></section>
+<section id="fechas" hidden><h2 data-t="fechas.titulo"></h2><ul id="fechas-lista"></ul></section>
+<section class="vivo"><h2 data-t="prensa.vivo"></h2><ul id="videos">{videos}</ul><p class="nota" data-t="prensa.youtube"></p></section>
+<section class="prensa-dos"><div><h2 data-t="prensa.tecnica"></h2><p data-t="prensa.tecnica.p"></p></div>
+<div><h2 data-t="prensa.imagen"></h2><p data-t="prensa.imagen.p"></p><p class="acciones"><a class="boton-claro" href="/assets/img/vicente-diablo-logotipo.svg" download data-t="prensa.logo"></a><a class="boton-claro" id="prensa-fotos" href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="prensa.fotos"></a></p></div></section>
+</div>"""
+    destino = SITIO / "prensa" / "index.html"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    doc = pagina("/prensa/", "Prensa y contratación · Vicente Diablo", "Vicente Diablo para festivales, foros y marcas: biografía, videos en vivo, logotipo, próximas fechas y contacto directo.", cuerpo)
+    doc = doc.replace('<script src="/assets/js/app.js" defer></script>', '<script src="/assets/js/app.js" defer></script>\n<script src="/assets/js/fechas.js" defer></script>\n<script src="/assets/js/prensa.js" defer></script>')
+    destino.write_text(rellenar(doc), encoding="utf-8")
 
 
 def no_encontrada():
-    cuerpo = """<section class="angosto">
-<h1 data-t="nf.t">Esta página no existe.</h1>
+    cuerpo = """<section class="gracias">
+<h1 data-t="nf.t">Esta página se fue al diablo.</h1>
 <p class="entrada" data-t="nf.p"></p>
 <p class="acciones"><a class="boton" href="/" data-t="volver">Volver al inicio</a></p>
-</section>"""
-    (SITIO / "404.html").write_text(rellenar(pagina("/404", "Página no encontrada · Vicente Diablo", "Página no encontrada.", cuerpo, indexar=False)), encoding="utf-8")
+</section>
+<svg class="figura cara" viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg>"""
+    (SITIO / "404.html").write_text(rellenar(pagina("/404", "Página no encontrada · Vicente Diablo", "Página no encontrada.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -237,5 +279,6 @@ if __name__ == "__main__":
     for c in LEGAL:
         legal(c)
     gracias()
+    prensa()
     no_encontrada()
-    print("Páginas generadas:", ", ".join(["index"] + [f"legal/{c}" for c in LEGAL] + ["gracias", "404"]))
+    print("Páginas generadas:", ", ".join(["index"] + [f"legal/{c}" for c in LEGAL] + ["gracias", "prensa", "404"]))

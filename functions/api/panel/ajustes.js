@@ -1,5 +1,9 @@
-/* POST /api/panel/ajustes {correo?, propina?} · correo público y propinas sugeridas (en centavos). */
+/*
+ * POST /api/panel/ajustes {correo?, propina?, tarifas?} · correo público, propinas sugeridas y precios para reservar
+ * en línea (en centavos). `tarifas: null` los quita: la gente vuelve a preguntar por WhatsApp.
+ */
 import { PROPINA, leerAjustes, sugeridos, sugeridosValidos, guardarAjuste } from "../../_estado.js";
+import { tarifasValidas } from "../../_tarifas.js";
 import { json, manejar, leerJSON, limpiarCorreo, correoValido, esObjeto, Falla } from "../../_util.js";
 
 export const onRequestPost = manejar(async ({ request, env }) => {
@@ -16,6 +20,12 @@ export const onRequestPost = manejar(async ({ request, env }) => {
       && Object.entries(d.propina).every(([m, lista]) => Object.hasOwn(PROPINA, m) && sugeridosValidos(m, lista));
     if (!bien) campos.push("propina");
     else cambios.push(guardarAjuste(env, "propina", JSON.stringify({ ...sugeridos(await leerAjustes(env)), ...d.propina })));
+  }
+  if (d.tarifas === null) cambios.push(env.DB.prepare("DELETE FROM ajustes WHERE clave = 'tarifas'"));
+  else if (d.tarifas !== undefined) {
+    const tarifas = tarifasValidas(d.tarifas);
+    if (!tarifas) campos.push("tarifas");
+    else cambios.push(guardarAjuste(env, "tarifas", JSON.stringify(tarifas)));
   }
   if (campos.length || !cambios.length) throw new Falla("datos", 422, { campos });
   await env.DB.batch(cambios);
