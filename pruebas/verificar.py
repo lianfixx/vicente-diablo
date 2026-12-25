@@ -55,7 +55,7 @@ def enlaces():
         if re.search(r'<script[^>]+src="https?://', texto) and "spotify-player" not in str(rel):
             fallos.append(f"{rel}: carga scripts de terceros")
         m = re.search(r'<header class="cabecera">.*?</header>', texto, re.S)
-        if m:
+        if m and pagina.parent.name not in ("en", "nl", "fr"):  # ahí va traducida
             cabeceras.setdefault(m.group(0).replace('href="/#', 'href="#'), []).append(str(rel))
     if len(cabeceras) > 1:
         fallos.append("cabecera distinta entre páginas: " + " | ".join(v[0] for v in cabeceras.values()))

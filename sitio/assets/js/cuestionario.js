@@ -76,6 +76,7 @@
     return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, ...(fin && { terminado: true }) }), ...mas });
   }
   function cambio(id) {
+    if (!pendientes[id] && igual(R[id] ?? null, servidor[id] ?? null)) return; // eligió otra vez lo mismo
     pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null] };
     clearTimeout(espera); espera = setTimeout(guardar, 900);
   }

@@ -26,6 +26,9 @@ main > .bajada { margin-top: .75rem; }
 .cuenta .hoy:last-child { border-bottom: 0; }
 .cuenta .hoy dd { font-family: var(--titular); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--rojo); }
 
+.vale { margin-top: .75rem; }
+.cambiar { margin-top: .4rem; }
+.cambiar a { display: inline-block; padding-block: .45rem; color: var(--tinta); font-weight: 650; }
 form { display: grid; gap: 1.1rem; margin-top: 1.5rem; }
 .casilla { display: grid; grid-template-columns: 1.6rem 1fr; gap: .75rem; align-items: start; padding: .35rem 0; cursor: pointer; }
 .casilla input { width: 1.6rem; height: 1.6rem; margin: 0; }
@@ -47,3 +50,5 @@ form .boton-dar { width: 100%; }
   .lado { display: grid; grid-template-rows: auto 1fr; padding: 1.5rem clamp(2.5rem, 6vw, 6rem) 2.5rem; }
   main { width: 100%; align-self: center; }
 }
+/* Teléfono con la letra del navegador al doble: el importe se ve completo. */
+@media (max-width: 17rem) { main { overflow-wrap: anywhere; } form, .estado { grid-template-columns: minmax(0, 1fr); } .cuenta dd { white-space: normal; } .cuenta .hoy dd { font-size: 1.4rem; } }

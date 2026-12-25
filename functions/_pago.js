@@ -11,7 +11,7 @@ const PACTADO = ["fecha", "lugar", "detalle", "moneda", "total", "anticipo"];
 
 /* Si se paga todo de una vez no es un anticipo. */
 const TEXTOS = {
-  es: (c, saldo) => [saldo ? "Anticipo · presentación de Vicente Diablo" : "Presentación de Vicente Diablo", `${fechaLarga(c.fecha, "es")}, ${c.lugar}.${saldo ? " La factura del saldo te llega después por correo." : ""}`],
+  es: (c, saldo) => [saldo ? "Anticipo · presentación de Vicente Diablo" : "Presentación de Vicente Diablo", `${fechaLarga(c.fecha, "es")}, ${c.lugar}.${saldo ? " El enlace para pagar el saldo te llega después por correo." : ""}`],
   en: (c, saldo) => [saldo ? "Deposit · performance by Vicente Diablo" : "Performance by Vicente Diablo", `${fechaLarga(c.fecha, "en")}, ${c.lugar}.${saldo ? " You’ll get an invoice for the balance by email." : ""}`],
   nl: (c, saldo) => [saldo ? "Aanbetaling · optreden van Vicente Diablo" : "Optreden van Vicente Diablo", `${fechaLarga(c.fecha, "nl")}, ${c.lugar}.${saldo ? " Voor het restbedrag krijg je later een factuur per e-mail." : ""}`],
   fr: (c, saldo) => [saldo ? "Acompte · concert de Vicente Diablo" : "Concert de Vicente Diablo", `${fechaLarga(c.fecha, "fr")}, ${c.lugar}.${saldo ? " Tu recevras ensuite la facture du solde par e-mail." : ""}`],

@@ -23,7 +23,7 @@ export const onRequestPost = manejar(async ({ request, env }) => {
   const campos = [
     c.nombre.length < 2 && "nombre",
     c.correo && !correoValido(c.correo) && "correo",
-    !(fechaReal(d.fecha) && d.fecha >= hoyMexico()) && "fecha",
+    !(fechaReal(d.fecha) && d.fecha > hoyMexico()) && "fecha", // se paga a más tardar un día antes
     c.hora && !horaValida(c.hora) && "hora",
     c.lugar.length < 2 && "lugar",
     c.detalle.length < 2 && "detalle",

@@ -1,13 +1,13 @@
 /*
  * GET  /api/cotizacion?c=id · lo que ve el cliente (sin su correo ni su teléfono).
  * POST /api/cotizacion · acepta las condiciones y abre la página de pago del anticipo (30 minutos).
- * Una reserva del sitio que quedó sin pagar solo se paga si su precio y su fecha siguen valiendo (`impedimento`).
+ * Solo se paga mientras valga: las del panel vencen a los 30 días y las del sitio, si cambia el precio o falta poco (`impedimento`).
  */
 import { leerAjustes, estaAbierto, exigirAbierto } from "../_estado.js";
 import { ritmo } from "../_ritmo.js";
 import { stripe } from "../_stripe.js";
-import { leerCotizacion, diaOcupado, confirmarAnticipo, vencimiento } from "../_cotizacion.js";
-import { impedimento } from "../_tarifas.js";
+import { leerCotizacion, diaOcupado, confirmarAnticipo, revisarSaldo, vencimiento } from "../_cotizacion.js";
+import { impedimento, valeHasta } from "../_tarifas.js";
 import { abrirAnticipo, cerrarAnterior, conStripe } from "../_pago.js";
 import { json, manejar, leerJSON, limpiarCorreo, correoValido, hoyMexico, enSegundoPlano, Falla } from "../_util.js";
 
@@ -15,6 +15,7 @@ export const onRequestGet = manejar(async (contexto) => {
   const { request, env } = contexto, url = new URL(request.url);
   let c = await leerCotizacion(env, url.searchParams.get("c"));
   if (!c) throw new Falla("no_encontrada", 404);
+  c = await revisarSaldo(env, c);
   const ajustes = await leerAjustes(env);
   let ocupada = c.estado === "pendiente" && (await diaOcupado(env, c));
   const motivo = c.estado === "pendiente" && impedimento(env, ajustes, c);
@@ -31,15 +32,17 @@ export const onRequestGet = manejar(async (contexto) => {
   const saldo = c.total - c.anticipo;
   return json({
     nombre: c.nombre, fecha: c.fecha, hora: c.hora, lugar: c.lugar, detalle: c.detalle,
-    moneda: c.moneda, total: c.total, anticipo: c.anticipo, saldo, idioma: c.idioma, estado: c.estado,
+    moneda: c.moneda, total: c.total, anticipo: c.anticipo, saldo, idioma: c.idioma, estado: c.estado, origen: c.origen,
     vence: saldo > 0 ? c.factura_vence || vencimiento(c.fecha) : null,
+    // Último día para pagar el anticipo; solo en las del panel que siguen pendientes.
+    vale: valeHasta(c),
     // La dirección de Stripe caduca: /api/saldo lleva a la vigente.
     factura_url: c.estado === "apartada" && c.factura_url ? `/api/saldo?c=${c.id}` : null,
     // Otra persona apartó el día o Vicente lo bloqueó.
     ocupada,
     // Una fecha que ya pasó no se puede pagar.
     abierto: estaAbierto(env, ajustes) && c.fecha >= hoyMexico() && !motivo,
-    // Los cobros siguen abiertos, pero cambió el precio o falta muy poco para la fecha.
+    // Los cobros siguen abiertos, pero venció la cotización, cambió el precio o falta muy poco para la fecha.
     caducada: motivo === "precio" || motivo === "fecha_fuera",
   });
 });

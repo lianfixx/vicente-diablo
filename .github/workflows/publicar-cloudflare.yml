@@ -1,11 +1,12 @@
 name: Publicar en Cloudflare Pages
 
-# Publica sitio/ en el proyecto «vicente-diablo» de Cloudflare Pages en cada cambio a main
-# que toque sitio/, o a mano desde la pestaña Actions. Autorizado por Emi el 30/11/2026.
+# Publica el proyecto «vicente-diablo» de Cloudflare Pages en cada cambio, o a mano desde la pestaña Actions.
+# main va a producción (vicente-diablo.pages.dev). Cualquier otra rama va a la vista previa (nuevo.vicente-diablo.pages.dev),
+# con su propia base y pagos de prueba. Autorizado por Emi el 30/11/2026; la vista previa, el 25/12/2026.
 # Requiere el secreto CLOUDFLARE_API_TOKEN (permisos «Cloudflare Pages: Edit» y «D1: Edit»). Sin él, avisa y no publica.
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths: ["sitio/**", "functions/**", "datos/**", "wrangler.toml", ".github/workflows/publicar-cloudflare.yml"]
   workflow_dispatch:
 
@@ -13,19 +14,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: publicar-cloudflare
+  group: publicar-cloudflare-${{ github.ref == 'refs/heads/main' && 'main' || 'nuevo' }}
   cancel-in-progress: false
 
 jobs:
   publicar:
-    # «Run workflow» deja elegir otra rama: solo main llega a producción.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: 8a60beba05af7c779437b39ea5b68911
       WRANGLER_SEND_METRICS: "false"
+      # Solo main llega a producción.
+      RAMA: ${{ github.ref == 'refs/heads/main' && 'main' || 'nuevo' }}
+      BASE: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -53,10 +55,10 @@ jobs:
       # Antes de publicar: el código nuevo cuenta con las tablas nuevas. Si falla, no se publica.
       - name: Actualizar la base de datos (D1)
         if: steps.llave.outputs.lista == 'si'
-        run: npx --yes wrangler@4.20.0 d1 migrations apply DB --remote --env production
+        run: npx --yes wrangler@4.20.0 d1 migrations apply DB --remote --env "$BASE"
       - name: Publicar sitio/ y functions/
         if: steps.llave.outputs.lista == 'si'
         run: >
           npx --yes wrangler@4.20.0 pages deploy sitio
-          --project-name vicente-diablo --branch main
-          --commit-hash "$GITHUB_SHA" --commit-message "main ${GITHUB_SHA::7}" --commit-dirty=true
+          --project-name vicente-diablo --branch "$RAMA"
+          --commit-hash "$GITHUB_SHA" --commit-message "$RAMA ${GITHUB_SHA::7}" --commit-dirty=true

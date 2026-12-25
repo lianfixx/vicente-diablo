@@ -19,6 +19,8 @@ const ANTICIPO = 50;
 /** Con cuántos días de anticipación se puede reservar en línea. */
 export const MINIMO_DIAS = 15;
 export const MAXIMO_DIAS = 540;
+/** Cuántos días vale una cotización del panel. */
+const VIGENCIA_DIAS = 30;
 
 const PRECIO_MAXIMO = 50_000_000;
 /** Un precio convertido sube al siguiente múltiplo de 10 unidades. */
@@ -84,13 +86,21 @@ export function tarifasVigentes(env, ajustes) {
   return modo(env) === "prueba" ? { ...PRUEBA, prueba: true } : null;
 }
 
+/** Hasta qué día se puede pagar una cotización del panel: 30 días desde que se creó y a más tardar uno antes del evento. Null si no aplica. */
+export function valeHasta(c) {
+  if (c.origen === "sitio" || c.estado !== "pendiente") return null;
+  const [treinta, antes] = [sumarDias(hoyMexico(new Date(c.creado)), VIGENCIA_DIAS), sumarDias(c.fecha, -1)];
+  return treinta < antes ? treinta : antes;
+}
+
 /**
- * Por qué ya no se puede pagar una reserva del sitio que quedó pendiente («cerrado», «fecha_fuera» o «precio»), o null.
+ * Por qué ya no se puede pagar una cotización pendiente («cerrado», «fecha_fuera» o «precio»), o null.
+ * Las del panel solo vencen: el precio lo puso Vicente. Las del sitio siguen además las reglas de abajo.
  * Terminar de pagarla después sigue las reglas de quien reserva hoy: si no, bastaría con dejar una sin pagar para
- * congelar el precio, saltarse los días mínimos o pagar uno de prueba con la llave real. En las del panel decide Vicente.
+ * congelar el precio, saltarse los días mínimos o pagar uno de prueba con la llave real.
  */
 export function impedimento(env, ajustes, c, hoy = hoyMexico()) {
-  if (c.origen !== "sitio") return null;
+  if (c.origen !== "sitio") return valeHasta(c) < hoy ? "fecha_fuera" : null;
   const tarifas = tarifasVigentes(env, ajustes);
   if (!tarifas) return "cerrado";
   if (c.fecha < sumarDias(hoy, MINIMO_DIAS)) return "fecha_fuera";
@@ -136,9 +146,9 @@ const DETALLE = {
   },
 };
 
-/** «Vicente con banda (4 músicos), 3 horas, en la Costa de Oaxaca.» */
+/** «Vicente con banda (4 músicos), 3 horas, en la Costa de Oaxaca.» Sin zona si el contrato se cambió de lugar. */
 export function describir(idioma, { region, formato, horas, musicos }) {
   const t = DETALLE[idioma];
   const gente = musicos > 1 ? ` (${cuantos(musicos, ...t.musicos)})` : "";
-  return `${t.formato[formato]}${gente}, ${cuantos(horas, ...t.horas)}, ${t.region[region]}.`;
+  return `${[`${t.formato[formato]}${gente}`, cuantos(horas, ...t.horas), t.region[region]].filter(Boolean).join(", ")}.`;
 }
