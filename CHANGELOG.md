@@ -9,7 +9,7 @@
   - Formato de trío. El calendario cierra los días de viaje de cada zona y abre Europa solo en temporada; al tocar un día tachado dice por qué.
   - Márgenes, columnas y tarjetas parejas; cuatro formatos en dos renglones; menú en un solo renglón.
 - Panel:
-  - «Propuestas»: se contestan por WhatsApp o correo, se vuelven cotización, se marcan como atendidas o se borran. Se borran solas a los 12 meses.
+  - «Propuestas»: se contestan por WhatsApp o correo, se vuelven cotización, se marcan como atendidas o se borran. Al crear la cotización, la propuesta queda atendida sola. Se borran solas a los 12 meses.
   - Avisos al teléfono, cifrados y sin terceros, de propinas, reservas, pagos y propuestas. Se activan en Ajustes.
   - Devoluciones y reclamaciones de Stripe a la vista. Recordatorios del saldo. «Comprobar» revisa cuenta, permisos y webhook sin encender los cobros.
   - Cancelar a última hora deja el saldo por cobrar; el cliente puede pagarlo desde su enlace, y mientras deba no se borran sus datos.

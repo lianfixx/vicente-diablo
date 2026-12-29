@@ -1,6 +1,6 @@
 # Cotización
 
-> Plantilla · versión del 22 de diciembre de 2026. Las cotizaciones se crean en el panel (`/panel/`) y
+> Plantilla · versión del 29 de diciembre de 2026. Las cotizaciones se crean en el panel (`/panel/`) y
 > el cliente las recibe como una dirección privada, donde ve el detalle y paga el anticipo. Esta hoja
 > sirve para preparar los números antes de crearla, o para mandarla por escrito si alguien la pide.
 > No llenar con datos reales dentro de este repositorio: es público.

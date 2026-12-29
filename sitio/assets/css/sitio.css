@@ -677,3 +677,12 @@ ul.par { margin: 1.6rem 0 .9rem; padding: 0; list-style: none; }
 }
 #propina .nota a { display: inline-block; padding-block: .75rem; margin-block: -.55rem; }
 .pie a { padding-block: .6rem; }
+/* Letra del teléfono al doble: aquí van las que tienen que ganarle a las reglas de arriba. */
+@media (max-width: 17rem) {
+  #propuesta .zonas { grid-template-columns: minmax(0, 1fr); }
+  #propuesta .zonas label:nth-child(n) { grid-column: 1 / -1; }
+  .casilla { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .casilla > span, .trato, .nota, legend, .pie a, .menu a, .video-boton b, .atajos a { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .trato .hoy dd { font-size: min(1.6rem, 6.4vw); }
+  .hoja .boton-dar { padding-inline: .6rem; font-size: min(1.45rem, 7vw); }
+}

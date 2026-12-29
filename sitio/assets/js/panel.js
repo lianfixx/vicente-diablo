@@ -356,7 +356,7 @@
   const pendienteDe = (c) => (c.caducada ? (delSitio(c) ? "caducada" : "vencida") : delSitio(c) ? "sitio" : "recordar");
   /* Abre la conversación con el cliente si dejó su teléfono; si no, WhatsApp pide elegir el contacto. */
   const escribirle = (c, tipo) => ({ href: whatsapp(mensaje(c, tipo), c.telefono), ...afuera });
-  const avisoClave = (c) => (claveDudosa(c) ? " Su teléfono no trae la clave de país y aquí se le puso la de México: revísalo antes de escribirle." : "");
+  const avisoClave = (c) => (claveDudosa(c) ? " Su teléfono no trae la clave de país y aquí se le puso la de México. Revísalo antes de escribirle." : "");
 
   /* ---------- Hoy ---------- */
   const cobrosApagados = () => D.modo === "real" && !D.cobros;
@@ -367,7 +367,7 @@
       try {
         const salio = await api("POST", "factura", { id: c.id }).catch((e) => { if (e.codigo !== "estado") throw e; });
         await releer();
-        resultado(id, salio ? `Se mandó la factura del saldo a ${c.nombre}. Le llega por correo.` : `Ya no hacía falta mandarla: el contrato de ${c.nombre} cambió.`);
+        resultado(id, salio ? `Se mandó la factura del saldo a ${c.nombre}. Le llega por correo.` : `Ya no hacía falta mandarla porque el contrato de ${c.nombre} cambió.`);
       } catch (e) {
         if (e.codigo === "sesion") return;
         if (e.codigo !== "stripe") return resultadoSinBorrar(id, explicar(e));
@@ -478,7 +478,7 @@
     // El día se bloqueó, se apartó o se anunció otra cosa: esa persona sigue esperando y su enlace ya no cobra.
     for (const c of porFecha.filter((x) => x.fecha >= D.hoy && ocupadaPorOtro(x) && !suOtraReserva(x))) pon(`La fecha que ${delSitio(c) ? "pidió" : "cotizaste a"} ${c.nombre} ya no está libre.`,
       `Es el ${fechaCorta(c.fecha)}. Su enlace ya no sirve para pagar.${avisoClave(c)}`, h("a", { class: "enlace", ...escribirle(c, "otraFecha") }, "Ofrecerle otra fecha por WhatsApp"), irA("Ver contrato", `#contratos/${c.id}`));
-    const enSuEnlace = nadiePaga() ? " Los cobros están apagados: en su enlace todavía no puede pagar." : "";
+    const enSuEnlace = nadiePaga() ? " Los cobros están apagados y en su enlace todavía no puede pagar." : "";
     for (const c of porFecha.filter(porPagar)) {
       const falta = `${dinero(c.anticipo, c.moneda)} para apartar el ${fechaCorta(c.fecha)}.`;
       if (delSitio(c)) pon(`${c.nombre} quiso reservar en el sitio y no ha pagado.`, `${falta} Lo pidió ${elDia(c.creado)}.${c.caducada ? " Su enlace ya no sirve para pagar." : enSuEnlace}${avisoClave(c)}`, h("a", { class: "enlace", ...escribirle(c, pendienteDe(c)) }, "Escribirle por WhatsApp"), irA("Ver los datos", `#contratos/${c.id}`));
@@ -522,7 +522,7 @@
     return [
       h("ul", { class: "filas" }, lista.slice(0, 6).map(fila)),
       lista.length > 6 && h("details", { class: "mas" }, h("summary", {}, "Ver más propinas"), h("ul", { class: "filas" }, lista.slice(6).map(fila)), cuantas > lista.length && h("p", { class: "nota" }, "En Stripe están los pagos anteriores, sin nombre ni mensaje.")),
-      todo && h("p", { class: "nota" }, `Desde el principio: ${todo} en ${cuantas} ${cuantas === 1 ? "propina" : "propinas"}.`),
+      todo && h("p", { class: "nota" }, `En total, ${todo} en ${cuantas} ${cuantas === 1 ? "propina" : "propinas"}.`),
     ];
   };
 
@@ -640,7 +640,7 @@
   }
 
   /* Lo que ya se sabe de un contrato, para hacerle otra cotización sin escribirlo de nuevo. */
-  const otraVez = (c) => ({ nombre: c.nombre, correo: c.correo, telefono: c.telefono, lugar: c.lugar, hora: c.hora || "", detalle: c.detalle || "", total: String(c.total / 100), moneda: c.moneda, idioma: c.idioma, porcentaje: String(Math.round((c.anticipo * 100) / c.total)), fecha: c.fecha > D.hoy && !motivoDe(c.fecha) && !vendida(c.fecha) ? c.fecha : "" });
+  const otraVez = (c) => ({ nombre: c.nombre, correo: c.correo, telefono: c.telefono, lugar: c.lugar, hora: c.hora || "", detalle: c.detalle || "", total: c.origen === "sitio" ? "" : String(c.total / 100), moneda: c.moneda, idioma: c.idioma, porcentaje: String(Math.round((c.anticipo * 100) / c.total)), fecha: c.fecha > D.hoy && !motivoDe(c.fecha) && !vendida(c.fecha) ? c.fecha : "" });
   function fichaContrato(c) {
     const [estado, tono] = estadoDe(c), saldo = saldoDe(c), porCobrar = debe(c), [delAnticipo, delSaldo] = movimientos(c).map(despues);
     const par = (a, b) => b && h("div", {}, h("dt", {}, a), h("dd", {}, b));
@@ -817,6 +817,8 @@
           if (campos.length) return revisar(campos.map((k) => [e[k], k === "porcentaje" ? "Con ese porcentaje queda una parte demasiado chica para cobrarla." : "Revisa este dato."]));
           return resultadoSinBorrar("nueva", explicar(falla));
         }
+        // Ya se le contestó: la propuesta de la que salió deja de estar por atender.
+        if (b.de) await api("POST", "propuesta", { id: b.de, atendida: true }).catch(() => {});
         await traerDatos().catch(() => {});
         if (!D) return;
         recien = D.cotizaciones.find((c) => c.id === r.id) || { ...envio, id: r.id, url: r.url, anticipo: Math.round((total * p) / 100), estado: "pendiente" };
@@ -969,10 +971,10 @@
             ...viaje.map((x) => [x, /^[0-7]?$/.test(x.value.trim()) ? "" : "De 0 a 7."])])) return;
           guardar("conciertos", $("button[type=submit]", e.currentTarget), () => api("POST", "concierto", { ...v, antes, despues }), (r) => {
             repintar("calendario");
-            const son = (lista) => enLista(lista.map((x) => conFormato(x, { day: "numeric", month: "long" })));
+            const son = (lista) => enLista(lista.map((x) => `el ${conFormato(x, { day: "numeric", month: "long" })}`));
             return { texto: [`${v.lugar} ya se anuncia en el sitio. Ese día aparece ocupado para quien quiera contratar.`,
-              r.viaje.length && `También quedó bloqueado por viaje: ${son(r.viaje)}.`,
-              r.ocupados.length && `Ya estaba bloqueado o apartado, y se quedó igual: ${son(r.ocupados)}.`].filter(Boolean).join(" ") };
+              r.viaje.length && `Por viaje también ${r.viaje.length === 1 ? "se bloqueó" : "se bloquearon"} ${son(r.viaje)}.`,
+              r.ocupados.length && `${mayuscula(son(r.ocupados))} ya ${r.ocupados.length === 1 ? "estaba bloqueado o apartado y se quedó" : "estaban bloqueados o apartados y se quedaron"} igual.`].filter(Boolean).join(" ") };
           });
         } },
           h("div", { class: "par" }, campo({ id: "p-fecha", etiqueta: "Fecha", type: "date", min: D.hoy }), campo({ id: "p-hora", etiqueta: "Hora", type: "time" })),

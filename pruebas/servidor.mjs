@@ -2066,7 +2066,7 @@ await grupo("pantalla del panel: lo que dice coincide con lo que pasó", async (
   await crear(20, { nombre: "Fer" });
   env.STRIPE_SECRET_KEY = LLAVE.real;
   const apagado = await hoy();
-  es("cobros apagados", [apagado.includes("Los cobros están apagados: en su enlace todavía no puede pagar."), apagado.includes("Recordar por WhatsApp"), apagado.includes("Puede pagarlo hasta")], [true, false, false]);
+  es("cobros apagados", [apagado.includes("Los cobros están apagados y en su enlace todavía no puede pagar."), apagado.includes("Recordar por WhatsApp"), apagado.includes("Puede pagarlo hasta")], [true, false, false]);
 });
 
 await grupo("pantalla del panel: propinas, viaje y enlace del cuestionario", async () => {
@@ -2086,7 +2086,7 @@ await grupo("pantalla del panel: propinas, viaje y enlace del cuestionario", asy
   es("días de viaje de 0 a 7", [p.texto("#p-antes-falla"), p.texto("#p-despues-falla")], ["De 0 a 7.", null]);
   p.escribir({ "p-antes": "2" });
   await p.tocar("#b-conciertos form", "submit");
-  es("dice qué días bloqueó y cuál se quedó igual", /^Bar ya se anuncia en el sitio\..*También quedó bloqueado por viaje: .* y .*\. Ya estaba bloqueado o apartado, y se quedó igual: .*\.$/.test(p.texto("#b-conciertos .resultado")));
+  es("dice qué días bloqueó y cuál se quedó igual", /^Bar ya se anuncia en el sitio\..*Por viaje también se bloquearon el .* y el .*\. El .* ya estaba bloqueado o apartado y se quedó igual\.$/.test(p.texto("#b-conciertos .resultado")));
   await p.tocar("#b-conciertos .con-quitar button");
   es("al quitarla recuerda los días de viaje", p.texto("#b-conciertos .resultado").includes("Los días de viaje siguen bloqueados"));
 
