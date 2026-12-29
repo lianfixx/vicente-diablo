@@ -284,7 +284,7 @@
       if (porPagar()) partes.push(cobra);
     } else if (estado === "liquidada") partes.push(detalle(), cuenta(), aviso(t("liquidadaT"), pasada ? t("liquidadaPaso") : t("liquidadaP", { fecha: fechaLarga(c.fecha) }), botonWhatsapp("boton-claro")));
     // Se canceló a última hora y el resto todavía se debe.
-    else if (estado === "cancelada" && porPagar()) partes.push(detalle(), aviso(t("canceladaT"), t("debeP", { monto: dinero(c.saldo, c.moneda) }), porPagar(), botonWhatsapp("boton-claro")), cobra);
+    else if (estado === "cancelada" && porPagar()) partes.push(detalle(), aviso(t("pactoCancelado"), t("debeP", { monto: dinero(c.saldo, c.moneda) }), porPagar(), botonWhatsapp("boton-claro")), cobra);
     // Ya había pagado: lo que quiere saber es qué pasa con su dinero.
     else if (estado === "cancelada" && (c.pagado > 0 || c.devuelto > 0)) {
       const de = (clave, importe) => importe > 0 && t(clave, { monto: dinero(importe, c.moneda) });

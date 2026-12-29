@@ -92,12 +92,15 @@
       decir(error.codigo === "ritmo" ? "prop.error.ritmo" : "prop.error"); falla.scrollIntoView({ block: "center" });
     }
   });
-  $("#p-otra").addEventListener("click", () => {
+  const otra = () => {
     mandada = null; listo.hidden = true; forma.hidden = false;
     // Quien escribe es la misma persona: se quedan su nombre y sus datos de contacto.
-    ["empresa", "ciudad", "cuando", "cancion", "uso", "espacio", "presupuesto", "mas"].forEach((n) => { campo(n).value = ""; });
-    campo("empresa").focus();
-  });
+    ["empresa", "ciudad", "cuando", "mas", ...DATOS].forEach((n) => { campo(n).value = ""; });
+    campo("factura").checked = false;
+  };
+  $("#p-otra").addEventListener("click", () => { otra(); campo("empresa").focus(); });
+  // Los demás botones que llevan al formulario también lo vuelven a abrir.
+  $$("a[href='#propuesta']").forEach((a) => a.addEventListener("click", () => { if (!listo.hidden) otra(); }));
 
   /* ---------- Enlaces de la página ---------- */
   elegir(VD.consulta.get("para"));

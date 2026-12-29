@@ -25,6 +25,8 @@ export const onRequestPost = manejar(async (contexto) => {
     return json({ ok: true });
   }
   if (c.estado !== "cancelada" && ((estado && estado !== c.estado) || (fecha && fecha !== c.fecha))) throw new Falla("estado", 409);
+  // Otro dispositivo la canceló y dejó el saldo por cobrar: desde una pantalla vieja no se perdona sin verlo.
+  if (c.estado === "cancelada" && c.por_cobrar === 1 && saldo === "anular" && estado && estado !== "cancelada") throw new Falla("estado", 409);
   // Pagó el saldo y el aviso de Stripe no ha llegado: que quien cancela vea primero que ya está todo pagado.
   if ((await revisarSaldo(env, c, fondo)).saldo_pagado !== c.saldo_pagado) throw new Falla("estado", 409);
   const cobrar = saldo === "cobrar";

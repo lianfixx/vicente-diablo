@@ -220,6 +220,8 @@ export async function facturarSaldo(env, c, origen, fondo) {
       "UPDATE cotizaciones SET factura_fallo = ? WHERE id = ? AND factura_fallo IS NULL AND factura_url IS NULL AND saldo_pagado IS NULL AND (estado = 'apartada' OR por_cobrar = 1) RETURNING *",
     ).bind(ahoraISO(), c.id).first().catch(() => null);
     if (nueva) contar(env, fondo, noticias.factura(nueva));
+    // Stripe repite un día entero la respuesta de una clave, también si fue un error: con otra hora, el siguiente intento es nuevo.
+    else await env.DB.prepare("UPDATE cotizaciones SET factura_fallo = ? WHERE id = ? AND factura_fallo IS NOT NULL AND factura_url IS NULL").bind(ahoraISO(), c.id).run().catch(() => {});
     throw e;
   }
 }
@@ -282,7 +284,7 @@ async function crearFactura(env, c, origen) {
     // En qué idioma le escribe Stripe. Si no se puede guardar, la factura sale igual.
     await stripe(env, "POST", `/v1/customers/${c.cliente}`, { preferred_locales: [idiomaDeStripe(c.idioma)] }).catch((e) => console.error(e.message));
     f = await stripe(env, "POST", "/v1/invoices", parametrosFactura(env, c, origen, vence), {
-      idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || "primera"}-${(await huella(descripcionDe(c))).slice(0, 12)}`,
+      idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || c.factura_fallo || "primera"}-${(await huella(descripcionDe(c))).slice(0, 12)}`,
     });
     await env.DB.prepare(`UPDATE cotizaciones SET factura_vence = ? WHERE ${MISMO}`).bind(vence, ...mismo(c)).run();
   }
@@ -374,7 +376,12 @@ export async function saldarFuera(env, c) {
 export async function consultarSaldo(env, c, fondo) {
   if (!debeSaldo(c) || !c.factura) return { c, factura: null };
   const factura = await facturaVigente(env, c.factura);
-  if (factura?.status !== "paid") return { c, factura };
+  // La anularon a mano en Stripe: ese enlace ya no cobra. Sin él, el panel puede mandar otra.
+  if (!factura || factura.status === "void") {
+    const suelta = await env.DB.prepare("UPDATE cotizaciones SET factura_url = NULL WHERE id = ? AND factura = ? AND saldo_pagado IS NULL RETURNING *").bind(c.id, c.factura).first();
+    return { c: suelta || c, factura };
+  }
+  if (factura.status !== "paid") return { c, factura };
   await saldoPagado(env, conMarca(factura, c), fondo);
   return { c: await leerCotizacion(env, c.id), factura };
 }

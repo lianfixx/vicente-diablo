@@ -79,7 +79,7 @@ window.VD_TEXTOS = {
     "gracias.mensaje.enviar": "Mandar mensaje", "gracias.mensaje.listo": "Listo. Vicente lo va a leer.",
     "gracias.mensaje.falta": "Escribe algo antes de mandarlo.",
     "gracias.mensaje.error": "No se pudo mandar. Inténtalo otra vez.",
-    "gracias.mensaje.nota": "Solo lo lee él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, escribe por WhatsApp.",
+    "gracias.mensaje.nota": "Solo lo leen él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, escribe por WhatsApp.",
     "gracias.anticipo.t": "Listo, la fecha es tuya.",
     "gracias.anticipo.p": "Recibimos {monto}. Te llega el recibo por correo, y después el enlace para pagar el saldo, con su fecha.",
     "gracias.completo.t": "Listo, la fecha es tuya.", "gracias.completo.p": "Recibimos {monto}. Todo está pagado. Te llega el recibo por correo.",

@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 2026-12-29 · Segunda revisión: arreglos después de publicar
+- Agente: Claude Code
+- Solicitud: Emi, 29/12/2026: que funcione absolutamente todo y publicarlo cuando esté listo.
+- Cómo se hizo: otra revisión independiente (seis revisores y tres que comprobaron cada hallazgo), en parte sobre la versión recién publicada. Se corrigió lo que seguía en pie.
+- Panel: al cancelar una cotización sin pagar vuelve a decir qué pasó. Un dispositivo con la pantalla vieja ya no revive un contrato que otro canceló ni perdona un saldo que se dejó por cobrar. «Nueva cotización» empieza vacía. Una temporada en Europa queda como agregada. Si la factura del saldo se anula a mano en Stripe, se puede mandar otra. Si alguien pide factura fiscal, dice qué datos pedirle.
+- Sitio: después de pagar, la portada ya no dice que ese día está ocupado. En `/contrataciones/`, los botones que llevan al formulario lo abren otra vez después de mandar una propuesta, y «Mandar otra» ya no conserva datos del evento anterior. Importes de la reserva parejos a la derecha, cotización centrada en tableta y cuestionario sin desbordes con la letra al doble.
+- Condiciones de contratación: resumen en inglés, neerlandés y francés. El saldo se describe como enlace de pago, no como factura.
+- `README.md`: cómo regresar a la publicación anterior.
+- Archivos: `sitio/`, `functions/`, `herramientas/generar.py`, `pruebas/servidor.mjs`, `README.md`.
+- Verificación: `pruebas/servidor.mjs` (965, once nuevas), `pruebas/preguntas.mjs` (90), `pruebas/verificar.py` y `pruebas/navegador.js` contra la vista previa.
+- Pendiente: si una devolución falla en el banco del cliente, el panel no lo dice; se ve en Stripe. Es poco frecuente. Lo demás, en las entradas siguientes.
+
 ## 2026-12-29 · Publicación de la página para negocios y los cobros
 - Agente: Claude Code
 - Solicitud: Emi, 29/12/2026: dejar todo hecho, conectado y funcionando; publicarlo cuando esté listo.

@@ -299,6 +299,10 @@ html:has(body.cuestionario) { scroll-padding: 5rem 0 calc(6rem + env(safe-area-i
   .dia, .semana { font-size: min(1em, 5vw); }
   .precios :is(thead th, .vista) { font-size: min(1em, 4vw); overflow-wrap: anywhere; }
   .precios input { padding-inline: .2rem; font-size: min(1em, 4.6vw); }
+  .pasos > div { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .cuestionario .pasos button { padding-inline: .25rem; font-size: min(1em, 5vw); }
+  .cuestionario .avance > :first-child, .cuestionario :is(.tabla-titulo, .tabla dl > div, .con-quitar) { flex-wrap: wrap; }
+  .cuestionario main { overflow-wrap: anywhere; }
 }
 /* Con cuatro respuestas, una debajo de otra y del mismo ancho. */
 #confirmar .acciones:has(> :nth-child(4)) { display: grid; grid-template-columns: minmax(0, 1fr); }
