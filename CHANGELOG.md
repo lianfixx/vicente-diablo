@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 2026-12-29 · Publicación de la página para negocios y los cobros
+- Agente: Claude Code
+- Solicitud: Emi, 29/12/2026: dejar todo hecho, conectado y funcionando; publicarlo cuando esté listo.
+- Publicación: PR 14 (ef3ec6e) en https://vicente-diablo.pages.dev, desde `publicar-cloudflare.yml`. Los 87 archivos publicados son iguales a los de `main`. Se aplicaron las migraciones `0003_operacion.sql` y `0004_propuestas.sql`. Los cobros reales siguen apagados.
+- El enlace del cuestionario que ya existía abre las preguntas nuevas y vence el 23/02/2027. No había respuestas anteriores.
+- Archivos: `CHANGELOG.md`.
+- Verificación: `pruebas/navegador.js` contra la vista previa → aprobado (326). Ahí se pagaron con la tarjeta de prueba de Stripe una reserva y dos propinas. En producción, 21 direcciones con la respuesta esperada, cinco pantallas sin errores ni desbordes, y una propuesta de prueba que llegó a la base y se borró. Los datos de prueba del día también se quitaron de la vista previa. No se probó en Safari, en teléfonos físicos ni con dinero real.
+- Pendiente: lo de la entrada siguiente.
+
 ## 2026-12-29 · Página para negocios, cobros completos y cuestionario
 - Agente: Claude Code
 - Solicitud: Emi, 29/12/2026: auditar todo; que funcione cada botón; dejar todo listo para operar; configurar Stripe; títulos y redacción sin aspecto de plantilla y sin dos puntos de más; un cuestionario para Vicente completo y claro; que se vea bien en cualquier pantalla, simétrico y limpio; y una página más profesional para casinos, antros, bares, festivales y disqueras. Autoriza publicar cuando esté listo.
