@@ -25,7 +25,7 @@
 - Contrato y cotización modelo: trío, enfermedad o accidente, saldo sin pagar, espera y descarga, transmisiones y uso de voz e imagen con inteligencia artificial.
 - Se quitó `sitio/images/vicente-live-celular.webp`, que ya no se usaba.
 - Archivos: `sitio/`, `functions/`, `datos/0003_operacion.sql`, `datos/0004_propuestas.sql`, `herramientas/`, `documentos/`, `pruebas/`, `.github/workflows/publicar-cloudflare.yml`, `README.md`.
-- Verificación: `pruebas/servidor.mjs` (953), `pruebas/preguntas.mjs` (90), `pruebas/verificar.py` y `pruebas/navegador.js` en local, con Stripe simulado. Seis revisiones independientes (botones, textos, pantallas, servidor, legal y operación), con sus hallazgos corregidos. Medido en 13 anchos, de 320 a 1920 px, y en los 4 idiomas. No se probó en Safari ni en teléfonos físicos, ni un cobro con dinero real.
+- Verificación: `pruebas/servidor.mjs` (953), `pruebas/preguntas.mjs` (90), `pruebas/verificar.py` y `pruebas/navegador.js` en local y contra la vista previa. Ahí se pagó una reserva con la tarjeta de prueba de Stripe, de punta a punta: anticipo, fecha apartada, contrato y botón del saldo. Seis revisiones independientes (botones, textos, pantallas, servidor, legal y operación), con sus hallazgos corregidos. Medido en 13 anchos, de 320 a 1920 px, y en los 4 idiomas. No se probó en Safari ni en teléfonos físicos, ni un cobro con dinero real.
 - Pendiente: que Stripe confirme por escrito que acepta cobrar por encargo del músico, o una cuenta a nombre de Vicente; sus respuestas, sus precios, su domicilio y quién pone el sonido; y encender los cobros. Las noches fijas necesitan otro modelo de contrato.
 
 ## 2026-12-25 · Cuenta de Stripe activa y permisos de Cloudflare

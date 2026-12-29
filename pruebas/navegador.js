@@ -473,9 +473,12 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
   if (estado.reserva && !process.env.VD_SIN_PAGO && process.env.VD_RESERVA) grupo("Reserva real de prueba", async (ok) => {
     const p = await nueva({ locale: "fr-FR" });
     await p.ir("/");
+    // Europa solo cobra en línea en temporada; en la costa se cobra siempre, aquí en euros.
+    await p.locator("#contratar .zonas label").first().click();
     for (let i = 0; i < 4; i++) await p.click("#mes-despues");
     await p.locator(".calendario button:not([aria-disabled])").nth(9).click();
-    await p.fill("#r-lugar", "Lyon"); await p.fill("#r-nombre", "Prueba Automática"); await p.fill("#r-telefono", "+33 6 12 34 56 78"); await p.fill("#r-correo", "prueba@example.com"); await p.check("#r-acepto");
+    ok(/MX/.test(await p.innerText("#trato-pesos")), "si paga en euros algo en México, ve también el total en pesos");
+    await p.fill("#r-lugar", "Mazunte"); await p.fill("#r-nombre", "Prueba Automática"); await p.fill("#r-telefono", "+33 6 12 34 56 78"); await p.fill("#r-correo", "prueba@example.com"); await p.check("#r-acepto");
     const hoyPaga = (await p.textContent("#trato-hoy")).replace(/[^\d]/g, "");
     await Promise.all([p.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 }), p.click("#r-pagar")]);
     ok((await textoStripe(p)).replace(/[^\d€]/g, "").includes(hoyPaga), `la reserva abre Stripe con la mitad (${hoyPaga} €)`);
