@@ -1,6 +1,6 @@
 # Contrato de prestación de servicios artísticos
 
-> Plantilla · versión del 22 de diciembre de 2026. Es opcional: para contratar basta con que el cliente
+> Plantilla · versión del 29 de diciembre de 2026. Es opcional: para contratar basta con que el cliente
 > acepte la cotización en línea y pague el anticipo. Se usa cuando el evento es grande o el cliente pide
 > un contrato firmado, junto con la cotización y el rider. Los campos entre corchetes se llenan para
 > cada evento. No llenar con datos reales dentro de este repositorio: es público.
@@ -23,7 +23,7 @@ que forma parte de este contrato.
 ## Cláusulas
 
 **Primera. Objeto.** El Artista realizará una presentación musical en vivo en formato
-[solo / dúo / banda de __ integrantes], con [__] horas de música distribuidas en [__] sets y
+[solo / dúo / trío / banda de __ integrantes], con [__] horas de música distribuidas en [__] sets y
 descansos de [__] minutos.
 
 **Segunda. Fecha, lugar y horario.** El [día] de [mes] de [año], en [dirección completa], con inicio a
@@ -41,7 +41,9 @@ línea. La fecha queda apartada cuando el Contratante acepta la cotización y se
 sigue disponible para otras personas. b) Saldo de $[______], que el Contratante recibe por correo como
 factura de Stripe con vencimiento 7 días antes del evento o, si ya falta menos, al día siguiente del
 anticipo. Los pagos los cobra Sistemas Digitales, que administra el sitio y los cobros por encargo del
-Artista; lo que el Contratante le pague a Sistemas Digitales cuenta como pagado al Artista.
+Artista; lo que el Contratante le pague a Sistemas Digitales cuenta como pagado al Artista. Mientras el saldo
+no se pague, el Artista puede no presentarse; si por eso no se realiza el evento, se considera
+cancelado por el Contratante.
 
 **Quinta. Tiempo extra.** Cada hora adicional pedida durante el evento cuesta $[______], se paga
 en ese momento y depende de la disponibilidad del Artista y de los horarios que permita la autoridad.
@@ -49,7 +51,8 @@ en ese momento y depende de la disponibilidad del Artista y de los horarios que 
 **Sexta. Obligaciones del Contratante.** Proporcionar: a) un área segura, plana y protegida de la
 lluvia de al menos [__] × [__] m; b) corriente eléctrica adecuada, aterrizada, a menos de 10 m del
 escenario; c) acceso para carga y descarga; d) lo previsto en el rider anexo; e) los permisos del
-recinto y de la autoridad para música en vivo.
+recinto y de la autoridad para música en vivo; f) agua, un espacio con sombra y baño para esperar y
+dónde estacionarse cerca para descargar.
 
 **Séptima. Sonido.** [El Artista lleva equipo de sonido para hasta [__] personas / El Contratante
 proporciona el equipo indicado en el rider técnico]. El Contratante responde de los daños que su
@@ -65,8 +68,9 @@ evento: el Contratante o el recinto, salvo pacto distinto por escrito. Las obras
 siguen siendo de su exclusiva titularidad.
 
 **Décima. Grabación e imagen.** Los asistentes pueden grabar para uso personal. La grabación profesional
-o el uso comercial de la imagen o la música del Artista requieren su autorización por escrito. El
-Artista puede grabar fragmentos de su presentación y publicarlos sin mostrar en primer plano a los
+o el uso comercial de la imagen o la música del Artista requieren su autorización por escrito y pueden tener un costo aparte, igual que una transmisión en
+vivo. Nadie puede imitar la voz o la imagen del Artista con inteligencia artificial sin su
+autorización por escrito. El Artista puede grabar fragmentos de su presentación y publicarlos sin mostrar en primer plano a los
 invitados, salvo que lo autoricen.
 
 **Décima primera. Seguridad.** El Artista puede suspender la presentación si hay riesgo para las
@@ -94,8 +98,8 @@ c) Las penas no exceden el precio contratado y no se aplican en los supuestos de
 cuarta.
 
 **Décima cuarta. Caso fortuito y fuerza mayor.** Ninguna parte responde por incumplimientos causados por
-huracanes, tormentas, cortes generales de energía, disposiciones de autoridad u otros hechos
-imprevisibles o inevitables. La fecha se reprograma dentro de los seis meses siguientes o, a elección
+huracanes, tormentas, cortes generales de energía, disposiciones de autoridad, enfermedad o accidente
+comprobados del Artista u otros hechos imprevisibles o inevitables. La fecha se reprograma dentro de los seis meses siguientes o, a elección
 del Contratante, se devuelve lo pagado, descontando solo los gastos ya realizados y comprobados con
 terceros. Si ya se tocó más de la mitad del tiempo contratado, el servicio se considera prestado.
 

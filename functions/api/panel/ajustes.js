@@ -1,10 +1,10 @@
 /*
- * POST /api/panel/ajustes {correo?, propina?, tarifas?} · correo público, propinas sugeridas y precios para reservar
+ * POST /api/panel/ajustes {correo?, domicilio?, propina?, tarifas?} · correo y domicilio públicos, propinas sugeridas y precios para reservar
  * en línea (en centavos). `tarifas: null` los quita: la gente vuelve a preguntar por WhatsApp.
  */
 import { PROPINA, leerAjustes, sugeridos, sugeridosValidos, guardarAjuste } from "../../_estado.js";
 import { tarifasValidas } from "../../_tarifas.js";
-import { json, manejar, leerJSON, limpiarCorreo, correoValido, esObjeto, Falla } from "../../_util.js";
+import { json, manejar, leerJSON, limpiarCorreo, correoValido, esObjeto, texto, Falla } from "../../_util.js";
 
 export const onRequestPost = manejar(async ({ request, env }) => {
   const d = await leerJSON(request);
@@ -14,6 +14,11 @@ export const onRequestPost = manejar(async ({ request, env }) => {
     const correo = limpiarCorreo(d.correo);
     if (typeof d.correo !== "string" || (correo && !correoValido(correo))) campos.push("correo");
     else cambios.push(guardarAjuste(env, "correo", correo));
+  }
+  if (d.domicilio !== undefined) {
+    const domicilio = texto(d.domicilio, 300);
+    if (typeof d.domicilio !== "string" || (domicilio && domicilio.length < 15)) campos.push("domicilio");
+    else cambios.push(guardarAjuste(env, "domicilio", domicilio));
   }
   if (d.propina !== undefined) {
     const bien = esObjeto(d.propina) && Object.keys(d.propina).length > 0

@@ -1,4 +1,4 @@
-/* Vicente Diablo · datos públicos: contacto, canciones y videos. Fechas, cantidades, precios y correo se cambian en /panel/.
+/* Vicente Diablo · datos públicos: contacto y canciones. Fechas, cantidades, precios y correo se cambian en /panel/.
    «muestra» es el avance oficial de 30 segundos que publica Apple; «spotify» solo donde se conoce el enlace exacto; «con», quien la firma con él. */
 window.VD_DATOS = {
   whatsapp: "529541257547",
@@ -11,10 +11,5 @@ window.VD_DATOS = {
     { titulo: "Chacahua", anio: "2022", con: ["LaChilanBalam"], imagen: "/images/disco-chacahua.webp", muestra: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/43/3c/e2/433ce257-bf49-4b23-6b99-2d38b1f74b39/mzaf_15640715652853179974.plus.aac.p.m4a", apple: "https://music.apple.com/mx/album/chacahua-feat-vicente-diablo/1636781927?i=1636781930", spotify: "https://open.spotify.com/track/5RUdErTWiUkVYovC3EgVMS" },
     { titulo: "Acompañándome", anio: "2023", imagen: "/images/disco-acompanandome.webp", muestra: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/f0/da/4d/f0da4d91-9e4b-8772-6736-a6fe87edfabb/mzaf_3639287154909464568.plus.aac.p.m4a", apple: "https://music.apple.com/mx/album/acompa%C3%B1%C3%A1ndome/1716535902?i=1716535903", spotify: "https://open.spotify.com/track/66HvHJwrvl911i8CBeVYoS" },
     { titulo: "El Corrido de Moncada", anio: "2022", imagen: "/images/disco-moncada.webp", muestra: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/fb/b4/0e/fbb40e89-b7fe-d423-948b-7d7420892ec7/mzaf_7612117600492104128.plus.aac.p.m4a", apple: "https://music.apple.com/mx/album/el-corrido-de-moncada/1636782188?i=1636782189", spotify: "https://open.spotify.com/track/2OKFuSTaKffuVVNPI2hy2I" },
-  ],
-  videos: [
-    { titulo: "Medley, Diablo con Manteca", youtube: "jdfA8uPL8L0", imagen: "/images/video-manteca.webp" },
-    { titulo: "México Canta, 2022", youtube: "G_RwJUJnFCU", imagen: "/images/video-mexico-canta.webp" },
-    { titulo: "Acompañándome", youtube: "h0qap2QFMLE", imagen: "/images/video-acompanandome.webp" },
   ],
 };

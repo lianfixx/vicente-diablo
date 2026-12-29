@@ -76,7 +76,7 @@
     poner("data-t-alt", (e, s) => e.setAttribute("alt", s));
     // Las legales se quedan en español: solo existen en ese idioma.
     const titulo = $("#propina") ? t("titulo.portada") : $("[data-gracias]") ? `${t("gracias.titulo")} · Vicente Diablo`
-      : $("[data-prensa]") ? `${t("pie.prensa")} · Vicente Diablo`
+      : $("#propuesta") ? t("neg.pestana")
       : $("[data-t='nf.t']") ? `${t("nf.t").replace(/\.$/, "")} · Vicente Diablo` : "";
     if (titulo) document.title = titulo;
     $$("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
@@ -96,6 +96,7 @@
     const cambiar = () => { idioma = nuevo; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
     if (document.startViewTransition && !quieto.matches) document.startViewTransition(cambiar); else cambiar();
   }
+  $$(".menu a").forEach((a) => { if (a.pathname === location.pathname && !a.hash) a.setAttribute("aria-current", "page"); });
   $$("[data-idioma]").forEach((b) => b.addEventListener("click", () => ponerIdioma(b.dataset.idioma)));
   if (delEnlace) guardar("vd-idioma", idioma);
   if (caja) new ResizeObserver(moverGota).observe(caja);
@@ -110,7 +111,7 @@
   const estado = {
     abierto: null, // sin respuesta todavía: se intenta el pago; solo «false» manda a WhatsApp
     propina: { mxn: { sugeridos: [10000, 20000, 50000, 100000], minimo: 6000, maximo: 1000000 }, usd: SUGERIDOS, eur: SUGERIDOS },
-    conciertos: [], ocupadas: [], correo: "", reserva: null, leido: false,
+    conciertos: [], ocupadas: [], comprometidas: [], temporada: [], correo: "", domicilio: "", reserva: null, leido: false,
   };
   /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
   const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
@@ -121,6 +122,7 @@
     } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
     const correo = $("#pie-correo");
     if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
+    if (estado.domicilio) { $$("[data-domicilio]").forEach((e) => { e.textContent = estado.domicilio; }); $$("[data-sin-domicilio]").forEach((e) => { e.hidden = true; }); }
     // Sin precios no hay reserva en línea: un tropiezo de la red se vuelve a intentar.
     if (!estado.leido) { if (intento < 2) setTimeout(() => consultar(intento + 1), 3000); else estado.leido = true; }
     pintar();
@@ -289,7 +291,7 @@
       new IntersectionObserver(ver("boton")).observe(dar);
       new IntersectionObserver(ver("contratar"), { rootMargin: "0px 0px -35%" }).observe($("#contratar"));
       new IntersectionObserver(ver("pie")).observe($(".pie"));
-      const enlaces = $$(".menu a"), seccion = new IntersectionObserver((es) => es.forEach((x) => {
+      const enlaces = $$(".menu a").filter((l) => l.hash && $(l.hash)), seccion = new IntersectionObserver((es) => es.forEach((x) => {
         const a = enlaces.find((l) => l.hash === `#${x.target.id}`);
         if (x.isIntersecting) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
       }), { rootMargin: "-45% 0px -50%" });
@@ -361,6 +363,7 @@
       $("#g-titulo").textContent = t(`gracias.${g.caso}.t`, { monto });
       $("#g-texto").textContent = t(`gracias.${g.caso}.p`, { monto });
       forma2.hidden = g.caso !== "propina" || g.mandado;
+      $("#g-whatsapp").hidden = g.caso !== "conflicto";
       const c = $("#g-cotizacion"); c.hidden = !g.datos?.cotizacion;
       if (g.datos?.cotizacion) c.href = `/cotizacion/?c=${encodeURIComponent(g.datos.cotizacion)}`;
       if (!falla.hidden) avisar(falla.dataset.clave);
@@ -422,7 +425,7 @@
 
   /* ---------- Cabecera ---------- */
   // Al bajar se va el logo y, en celular, el idioma se encoge a su botón; al subir o tocarlo se abre otra vez.
-  if (document.body.matches(".portada, .roja")) {
+  if (document.body.matches(".portada, .roja, .escenario")) {
     let antes = scrollY;
     const deslizar = () => {
       const y = Math.max(0, scrollY), paso = y - antes;

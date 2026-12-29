@@ -19,11 +19,12 @@
       datos: "Tus datos los cuida Vicente García Torres, en Puerto Escondido, Oaxaca, y se usan para tu contratación y tu pago. Para limitar su uso, escribe por {whatsapp}.",
       acepto: "Acepto las {terminos} y leí el {privacidad}.", terminos: "condiciones de contratación", privacidad: "aviso de privacidad",
       pagar: "Pagar anticipo de {monto}", pagarTotal: "Pagar {monto}", abriendo: "Abriendo el pago…",
-      cobra: "Cobra Sistemas Digitales por encargo de Vicente. El pago se hace en Stripe.",
+      cobra: "Contratas a Vicente García Torres, con domicilio en {domicilio}. Cobra Sistemas Digitales por su encargo y el pago se hace en Stripe.",
       apartadaT: "La fecha está apartada", apartadaP: "Recibimos el anticipo de {monto}.", pagarSaldo: "Pagar el saldo de {monto}",
-      saldoPorCorreo: "El enlace para pagar el saldo te llega por correo.", saldoVence: "El saldo vence el {fecha}.",
+      saldoPorCorreo: "El enlace para pagar el saldo te llega por correo.",
       liquidadaT: "Todo está pagado", liquidadaP: "Vicente toca en tu evento el {fecha}.", liquidadaPaso: "Gracias por tener su música en tu evento.",
-      canceladaT: "Esta cotización se canceló", canceladaP: "Si todavía quieres que Vicente toque en tu evento, escríbenos y hacemos otra.",
+      pactoCancelado: "Esta presentación se canceló", devolverP: "Te corresponde una devolución de {monto}. Llega a la misma tarjeta o cuenta con la que pagaste.", compensarP: "Además te tocan {monto} porque canceló Vicente.", devueltoP: "Ya se te devolvieron {monto}. Tu banco puede tardar unos días en mostrarlos.", conservaP: "Habías pagado {monto}. Si tienes alguna duda sobre ese dinero, escríbenos.",
+      canceladaT: "Esta cotización se canceló", debeP: "Queda por pagar un saldo de {monto}.", canceladaP: "Si todavía quieres que Vicente toque en tu evento, escríbenos y hacemos otra.",
       ocupadaT: "Esa fecha ya no está libre", ocupadaP: "No se te cobró nada. Escríbenos y buscamos otra.",
       confirmandoT: "Ya recibimos tu pago", confirmandoP: "Estamos confirmando la fecha. Vuelve a abrir este enlace en unos minutos.",
       conflictoT: "Recibimos tu pago, pero la fecha no quedó apartada", conflictoP: "Escríbenos para elegir otra fecha o para devolverte lo que pagaste.",
@@ -43,15 +44,16 @@
       cambiar: "Change the day, the place or the currency", vale: "This price is good until {fecha}.", cancelar5: "Cancel within the first five business days and you get everything back.", cancelar: "With more than 30 days to go you can move the date or get back what you paid, minus costs already paid to third parties; from 30 to 8 days you lose the deposit; with 7 days or less you pay in full.",
       fecha: "Date", lugar: "Place", hora: "Time", incluye: "Includes",
       total: "Total", hoy: "You pay today", hoyParte: "You pay today, {parte}%", saldo: "Balance", saldoFecha: "Balance, due by {fecha}",
-      pagado: "Deposit paid", correo: "Your email", correoAyuda: "Your receipt and the invoice for the balance go here.", correoAyudaTotal: "Your receipt goes here.",
+      pagado: "Deposit paid", correo: "Your email", correoAyuda: "Your receipt and the link to pay the balance go here. If you need a tax invoice, ask before you pay.", correoAyudaTotal: "Your receipt goes here. If you need a tax invoice, ask before you pay.",
       datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, looks after your details. They are used for your booking and your payment. To limit how they are used, message him on {whatsapp}.",
       acepto: "I accept the {terminos} and have read the {privacidad} (both in Spanish).", terminos: "booking terms", privacidad: "privacy notice",
       pagar: "Pay the {monto} deposit", pagarTotal: "Pay {monto}", abriendo: "Opening the payment page…",
-      cobra: "Sistemas Digitales collects the payment on Vicente’s behalf. You pay on Stripe.",
+      cobra: "You’re booking Vicente García Torres, {domicilio}. Sistemas Digitales collects the payment on his behalf and you pay on Stripe.",
       apartadaT: "The date is yours", apartadaP: "We received your {monto} deposit.", pagarSaldo: "Pay the {monto} balance",
-      saldoPorCorreo: "The invoice for the balance will reach you by email.", saldoVence: "The balance is due by {fecha}.",
+      saldoPorCorreo: "The link to pay the balance will reach you by email.",
       liquidadaT: "Everything is paid", liquidadaP: "Vicente plays for you on {fecha}.", liquidadaPaso: "Thank you for having his music at your event.",
-      canceladaT: "This quote was cancelled", canceladaP: "If you’d still like Vicente to play at your event, message us and we’ll make a new one.",
+      pactoCancelado: "This performance was canceled", devolverP: "You’re owed a refund of {monto}. It goes back to the card or account you paid with.", compensarP: "You’re also owed {monto} because Vicente canceled.", devueltoP: "{monto} has already been refunded. Your bank may take a few days to show it.", conservaP: "You had paid {monto}. If you have any questions about it, message us.",
+      canceladaT: "This quote was canceled", debeP: "There’s still a balance of {monto} to pay.", canceladaP: "If you’d still like Vicente to play at your event, message us and we’ll make a new one.",
       ocupadaT: "That date is no longer free", ocupadaP: "You haven’t been charged. Message us and we’ll look for another one.",
       confirmandoT: "We’ve received your payment", confirmandoP: "We’re confirming the date. Open this link again in a few minutes.",
       conflictoT: "We received your payment, but the date couldn’t be held", conflictoP: "Message us to choose another date or to get your money back.",
@@ -62,24 +64,25 @@
       noT: "We couldn’t find this quote", noP: "Check that the link is complete. If it still doesn’t open, message us and we’ll send it again.",
       errorT: "The quote couldn’t be opened", errorP: "It may be your connection. Nothing has been lost.", reintentar: "Try again",
       whatsapp: "Message on WhatsApp", mensaje: "Hi Vicente. I’m writing about the booking for {fecha}, under the name {nombre}.", mensajeCorto: "Hi Vicente. I can’t open my quote.",
-      eCorreo: "Enter a valid email, such as name@email.com.", eAcepto: "Tick the box to continue to payment.",
+      eCorreo: "Enter a valid email, such as name@email.com.", eAcepto: "Check the box to continue to payment.",
       ePago: "The payment page couldn’t be opened. You haven’t been charged. Try again or message us on WhatsApp.", eRitmo: "There were several attempts in a row. Wait a few minutes and try again.", eDatos: "Check your email and try again.",
     },
     nl: {
       saltar: "Naar de inhoud", foto: "Vicente Diablo lacht terwijl hij gitaar speelt",
       titulo: "Offerte voor {nombre}", pacto: "{nombre}, dit is de afspraak", falta: "De datum ligt nog niet vast. Controleer de gegevens en betaal hieronder om hem vast te leggen.",
-      cambiar: "De dag, de plaats of de munt wijzigen", vale: "Deze prijs geldt tot en met {fecha}.", cancelar5: "Annuleer je binnen de eerste vijf werkdagen, dan krijg je alles terug.", cancelar: "Meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug, min kosten die al aan derden zijn betaald; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.",
+      cambiar: "De dag, de plaats of de valuta wijzigen", vale: "Deze prijs geldt tot en met {fecha}.", cancelar5: "Annuleer je binnen de eerste vijf werkdagen, dan krijg je alles terug.", cancelar: "Meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug, min kosten die al aan derden zijn betaald; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.",
       fecha: "Datum", lugar: "Plaats", hora: "Tijd", incluye: "Inclusief",
       total: "Totaal", hoy: "Je betaalt nu", hoyParte: "Je betaalt nu {parte}%", saldo: "Restbedrag", saldoFecha: "Restbedrag, uiterlijk {fecha}",
-      pagado: "Aanbetaling voldaan", correo: "Je e-mailadres", correoAyuda: "Hier ontvang je het betaalbewijs en de factuur voor het restbedrag.", correoAyudaTotal: "Hier ontvang je het betaalbewijs.",
+      pagado: "Aanbetaling voldaan", correo: "Je e-mailadres", correoAyuda: "Hier ontvang je het betaalbewijs en de link om het restbedrag te betalen. Heb je een factuur nodig, vraag erom voor je betaalt.", correoAyudaTotal: "Hier ontvang je het betaalbewijs. Heb je een factuur nodig, vraag erom voor je betaalt.",
       datos: "Vicente García Torres, in Puerto Escondido, Oaxaca, beheert je gegevens. Ze worden gebruikt voor je boeking en je betaling. Wil je het gebruik beperken? Schrijf via {whatsapp}.",
       acepto: "Ik ga akkoord met de {terminos} en heb de {privacidad} gelezen (beide in het Spaans).", terminos: "boekingsvoorwaarden", privacidad: "privacyverklaring",
       pagar: "Aanbetaling van {monto} betalen", pagarTotal: "{monto} betalen", abriendo: "Betaalpagina wordt geopend…",
-      cobra: "Sistemas Digitales int de betaling namens Vicente. Je betaalt bij Stripe.",
+      cobra: "Je boekt Vicente García Torres, {domicilio}. Sistemas Digitales int de betaling namens hem en je betaalt bij Stripe.",
       apartadaT: "De datum is van jou", apartadaP: "We hebben je aanbetaling van {monto} ontvangen.", pagarSaldo: "Restbedrag van {monto} betalen",
-      saldoPorCorreo: "De factuur voor het restbedrag krijg je per e-mail.", saldoVence: "Betaal het restbedrag uiterlijk {fecha}.",
+      saldoPorCorreo: "De link om het restbedrag te betalen krijg je per e-mail.",
       liquidadaT: "Alles is betaald", liquidadaP: "Vicente speelt bij jou op {fecha}.", liquidadaPaso: "Bedankt dat hij bij je mocht spelen.",
-      canceladaT: "Deze offerte is geannuleerd", canceladaP: "Wil je Vicente nog steeds laten spelen? Schrijf ons, dan maken we een nieuwe.",
+      pactoCancelado: "Dit optreden gaat niet door", devolverP: "Je krijgt {monto} terug, op de kaart of rekening waarmee je hebt betaald.", compensarP: "Je krijgt ook nog {monto} omdat Vicente heeft afgezegd.", devueltoP: "{monto} is al terugbetaald. Het kan een paar dagen duren voordat je bank het laat zien.", conservaP: "Je had {monto} betaald. Heb je daar een vraag over, schrijf ons dan.",
+      canceladaT: "Deze offerte is geannuleerd", debeP: "Er staat nog een restbedrag van {monto} open.", canceladaP: "Wil je Vicente nog steeds laten spelen? Schrijf ons, dan maken we een nieuwe.",
       ocupadaT: "Deze datum is niet meer vrij", ocupadaP: "Er is niets afgeschreven. Schrijf ons, dan zoeken we een andere.",
       confirmandoT: "We hebben je betaling ontvangen", confirmandoP: "We bevestigen de datum. Open deze link over een paar minuten opnieuw.",
       conflictoT: "We hebben je betaling ontvangen, maar de datum kon niet worden vastgelegd", conflictoP: "Schrijf ons om een andere datum te kiezen of je geld terug te krijgen.",
@@ -99,15 +102,16 @@
       cambiar: "Changer le jour, le lieu ou la devise", vale: "Ce prix est valable jusqu’au {fecha}.", cancelar5: "Si tu annules dans les cinq premiers jours ouvrés, on te rend tout.", cancelar: "À plus de 30 jours, tu changes la date ou on te rembourse, moins les frais déjà payés à des tiers ; entre 30 et 8 jours, tu perds l’acompte ; à 7 jours ou moins, tu paies tout.",
       fecha: "Date", lugar: "Lieu", hora: "Heure", incluye: "Compris",
       total: "Total", hoy: "Tu paies aujourd’hui", hoyParte: "Tu paies aujourd’hui, {parte} %", saldo: "Solde", saldoFecha: "Solde, au plus tard le {fecha}",
-      pagado: "Acompte payé", correo: "Ton e-mail", correoAyuda: "Tu y recevras le reçu et la facture du solde.", correoAyudaTotal: "Tu y recevras le reçu.",
+      pagado: "Acompte payé", correo: "Ton e-mail", correoAyuda: "Tu y recevras le reçu et le lien pour payer le solde. S’il te faut une facture, demande-la avant de payer.", correoAyudaTotal: "Tu y recevras le reçu. S’il te faut une facture, demande-la avant de payer.",
       datos: "Tes données sont confiées à Vicente García Torres, à Puerto Escondido, Oaxaca, et servent à ta réservation et à ton paiement. Pour en limiter l’usage, écris sur {whatsapp}.",
       acepto: "J’accepte les {terminos} et j’ai lu la {privacidad} (en espagnol).", terminos: "conditions de réservation", privacidad: "politique de confidentialité",
       pagar: "Payer l’acompte de {monto}", pagarTotal: "Payer {monto}", abriendo: "Ouverture de la page de paiement…",
-      cobra: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Tu paies sur Stripe.",
+      cobra: "Tu réserves Vicente García Torres, {domicilio}. Sistemas Digitales encaisse le paiement pour son compte et tu paies sur Stripe.",
       apartadaT: "La date est réservée", apartadaP: "Nous avons reçu ton acompte de {monto}.", pagarSaldo: "Payer le solde de {monto}",
-      saldoPorCorreo: "La facture du solde t’arrivera par e-mail.", saldoVence: "Le solde est à payer au plus tard le {fecha}.",
+      saldoPorCorreo: "Le lien pour payer le solde t’arrivera par e-mail.",
       liquidadaT: "Tout est payé", liquidadaP: "Vicente joue pour toi le {fecha}.", liquidadaPaso: "Merci d’avoir accueilli sa musique.",
-      canceladaT: "Ce devis a été annulé", canceladaP: "Si tu veux toujours que Vicente joue chez toi, écris-nous et nous en ferons un autre.",
+      pactoCancelado: "Ce concert est annulé", devolverP: "Tu as droit à un remboursement de {monto}, sur la carte ou le compte avec lequel tu as payé.", compensarP: "Tu as aussi droit à {monto} parce que c’est Vicente qui a annulé.", devueltoP: "{monto} t’ont déjà été remboursés. Ta banque peut mettre quelques jours à l’afficher.", conservaP: "Tu avais payé {monto}. Si tu as une question à ce sujet, écris-nous.",
+      canceladaT: "Ce devis a été annulé", debeP: "Il reste un solde de {monto} à payer.", canceladaP: "Si tu veux toujours que Vicente joue chez toi, écris-nous et nous en ferons un autre.",
       ocupadaT: "Cette date n’est plus libre", ocupadaP: "Rien ne t’a été débité. Écris-nous et nous en chercherons une autre.",
       confirmandoT: "Nous avons reçu ton paiement", confirmandoP: "Nous confirmons la date. Rouvre ce lien dans quelques minutes.",
       conflictoT: "Nous avons reçu ton paiement, mais la date n’a pas pu être réservée", conflictoP: "Écris-nous pour choisir une autre date ou être remboursé.",
@@ -263,7 +267,8 @@
     const pasada = esFecha(c.fecha) && c.fecha < hoyMexico();
     const estado = forzado || (c.estado === "pendiente" ? (yaPago ? "confirmando" : pasada ? "pasada" : c.ocupada ? "ocupada" : c.abierto ? "pagar" : c.caducada ? (c.origen === "sitio" ? "caducada" : "vencida") : "cerrado") : c.estado);
     const factura = /^\/api\/saldo\?/.test(c.factura_url || "") ? c.factura_url : ""; // lleva a la factura vigente en Stripe
-    const cobra = h("p", { class: "nota pie" }, t("cobra"));
+    const porPagar = () => (c.saldo > 0 && factura ? h("a", { class: "boton-dar", href: factura }, t("pagarSaldo", { monto: dinero(c.saldo, c.moneda) })) : null);
+    const cobra = h("p", { class: "nota pie" }, t("cobra", { domicilio: c.domicilio || "Puerto Escondido, Oaxaca, México" }));
     // Quien ya eligió o pagó ve un trato; «cotización» solo mientras no se puede pagar.
     const titulo = t(/^(pagar|apartada|liquidada)$/.test(estado) ? "pacto" : "titulo", { nombre: c.nombre });
     const partes = [h("h1", {}, titulo)];
@@ -274,11 +279,17 @@
       esFecha(c.vale) && h("p", { class: "nota vale" }, t("vale", { fecha: fechaLarga(c.vale) })),
       c.origen === "sitio" && h("p", { class: "cambiar" }, h("a", { href: "/#contratar" }, t("cambiar"))), formulario(), cobra);
     else if (estado === "apartada") {
-      partes.push(detalle(), cuenta(), aviso(t("apartadaT"), t("apartadaP", { monto: dinero(c.anticipo, c.moneda) }) + (c.saldo > 0 && !factura ? ` ${t("saldoPorCorreo")}` : ""),
-        c.saldo > 0 && factura ? h("a", { class: "boton-dar", href: factura }, t("pagarSaldo", { monto: dinero(c.saldo, c.moneda) })) : null));
-      if (c.saldo > 0 && factura) partes.push(cobra);
-    } else if (estado === "liquidada") partes.push(detalle(), cuenta(), aviso(t("liquidadaT"), pasada ? t("liquidadaPaso") : t("liquidadaP", { fecha: fechaLarga(c.fecha) })));
-    else partes.push(detalle(), aviso(t(`${estado}T`), t(`${estado}P`, { fecha: fechaLarga(c.vale) }), botonWhatsapp()));
+      partes.push(detalle(), cuenta(), aviso(t("apartadaT"), t("apartadaP", { monto: dinero(c.anticipo, c.moneda) }) + (c.saldo > 0 && !factura && !c.fuera ? ` ${t("saldoPorCorreo")}` : ""),
+        porPagar(), botonWhatsapp("boton-claro")));
+      if (porPagar()) partes.push(cobra);
+    } else if (estado === "liquidada") partes.push(detalle(), cuenta(), aviso(t("liquidadaT"), pasada ? t("liquidadaPaso") : t("liquidadaP", { fecha: fechaLarga(c.fecha) }), botonWhatsapp("boton-claro")));
+    // Se canceló a última hora y el resto todavía se debe.
+    else if (estado === "cancelada" && porPagar()) partes.push(detalle(), aviso(t("canceladaT"), t("debeP", { monto: dinero(c.saldo, c.moneda) }), porPagar(), botonWhatsapp("boton-claro")), cobra);
+    // Ya había pagado: lo que quiere saber es qué pasa con su dinero.
+    else if (estado === "cancelada" && (c.pagado > 0 || c.devuelto > 0)) {
+      const de = (clave, importe) => importe > 0 && t(clave, { monto: dinero(importe, c.moneda) });
+      partes.push(detalle(), aviso(t("pactoCancelado"), [de("devueltoP", c.devuelto), de("devolverP", c.por_devolver), de("compensarP", c.compensar)].filter(Boolean).join(" ") || de("conservaP", c.pagado), botonWhatsapp("boton-claro")));
+    } else partes.push(detalle(), aviso(t(`${estado}T`), t(`${estado}P`, { fecha: fechaLarga(c.vale) }), botonWhatsapp()));
     if (estado === "cerrado") partes.splice(2, 0, cuenta());
 
     hoja.replaceChildren(...partes.filter(Boolean)); intento = null;

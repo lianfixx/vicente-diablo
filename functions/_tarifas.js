@@ -6,13 +6,16 @@
  */
 import { modo } from "./_estado.js";
 import { COBRO_MINIMO, TOTAL_MAXIMO } from "./_cotizacion.js";
+import { VIAJE } from "./_agenda.js";
 import { esObjeto, hoyMexico, sumarDias } from "./_util.js";
 
 /** Moneda en que se escribe el precio de cada zona. */
 const BASE = { costa: "mxn", mexico: "mxn", europa: "eur" };
 export const REGIONES = Object.keys(BASE);
-export const FORMATOS = ["solo", "duo", "banda"];
+export const FORMATOS = ["solo", "duo", "trio", "banda"];
 export const MONEDAS = ["mxn", "usd", "eur"];
+/** Quién pone el sonido: va en el precio, Vicente lo lleva aparte o lo pone quien contrata. */
+const SONIDOS = ["incluido", "aparte", "cliente"];
 
 /** Porcentaje que se paga al reservar. */
 const ANTICIPO = 50;
@@ -28,13 +31,14 @@ const REDONDEO = 1000;
 
 /** Precios de prueba, no son de Vicente: solo valen con llave de prueba y como ejemplo en el panel. */
 export const PRUEBA = {
-  formatos: { solo: { horas: 2, musicos: 1 }, duo: { horas: 2, musicos: 2 }, banda: { horas: 3, musicos: 4 } },
+  formatos: { solo: { horas: 2, musicos: 1 }, duo: { horas: 2, musicos: 2 }, trio: { horas: 2, musicos: 3 }, banda: { horas: 3, musicos: 4 } },
   precios: {
-    costa: { solo: 600000, duo: 950000, banda: 1800000 },
-    mexico: { solo: 900000, duo: 1400000, banda: 2600000 },
-    europa: { solo: 60000, duo: 95000, banda: 180000 },
+    costa: { solo: 600000, duo: 950000, trio: 1350000, banda: 1800000 },
+    mexico: { solo: 900000, duo: 1400000, trio: 1950000, banda: 2600000 },
+    europa: { solo: 60000, duo: 95000, trio: 135000, banda: 180000 },
   },
   cambio: { usd: 1800, eur: 2100 },
+  sonido: "incluido",
 };
 
 export const anticipoDe = (total) => Math.round((total * ANTICIPO) / 100);
@@ -52,20 +56,33 @@ export function precioEn({ precios, cambio }, region, formato, moneda) {
 }
 
 const entero = (n, minimo, maximo) => Number.isSafeInteger(n) && n >= minimo && n <= maximo;
+/** De media hora a doce, de media en media. */
+const horasBien = (h) => typeof h === "number" && entero(h * 2, 1, 24);
+const musicosBien = (n) => entero(n, 1, 15);
 
 /** Arma una tabla de zonas × formatos. */
 const tabla = (celda) => Object.fromEntries(REGIONES.map((r) => [r, Object.fromEntries(FORMATOS.map((f) => [f, celda(r, f)]))]));
 
-/** Copia limpia de unas tarifas completas y cobrables, o null si algo no vale. */
+/**
+ * Copia limpia de unas tarifas completas y cobrables, o null si algo no vale. Un formato sin precio en ninguna zona no se
+ * ofrece: no estorba para guardar, y lo que le falte se llena con lo de `PRUEBA` (así siguen valiendo las guardadas sin trío).
+ */
 export function tarifasValidas(v) {
-  if (!esObjeto(v)) return null;
+  if (!esObjeto(v) || !SONIDOS.includes(v.sonido)) return null;
+  const precio = (r, f) => v.precios?.[r]?.[f];
+  const seOfrece = (f) => REGIONES.some((r) => (precio(r, f) ?? null) !== null);
   const limpias = {
-    formatos: Object.fromEntries(FORMATOS.map((f) => [f, { horas: v.formatos?.[f]?.horas, musicos: v.formatos?.[f]?.musicos }])),
-    precios: tabla((r, f) => v.precios?.[r]?.[f]),
+    formatos: Object.fromEntries(FORMATOS.map((f) => {
+      const { horas, musicos } = v.formatos?.[f] || {};
+      if (seOfrece(f)) return [f, { horas, musicos }];
+      return [f, { horas: horasBien(horas) ? horas : PRUEBA.formatos[f].horas, musicos: musicosBien(musicos) ? musicos : PRUEBA.formatos[f].musicos }];
+    })),
+    precios: tabla((r, f) => (seOfrece(f) ? precio(r, f) : null)),
     cambio: { usd: v.cambio?.usd, eur: v.cambio?.eur },
+    sonido: v.sonido,
   };
   const { formatos, precios, cambio } = limpias;
-  if (!FORMATOS.every((f) => entero(formatos[f].horas, 1, 12) && entero(formatos[f].musicos, 1, 15))) return null;
+  if (!FORMATOS.every((f) => horasBien(formatos[f].horas) && musicosBien(formatos[f].musicos))) return null;
   if (!entero(cambio.usd, 500, 10000) || !entero(cambio.eur, 500, 10000)) return null;
   // Ni el anticipo ni el saldo pueden quedar fuera de lo que Stripe cobra, se pague en la moneda que se pague.
   const cobrable = (r, f) => MONEDAS.every((m) => entero(precioEn(limpias, r, f, m), 2 * COBRO_MINIMO[m], TOTAL_MAXIMO));
@@ -105,50 +122,67 @@ export function impedimento(env, ajustes, c, hoy = hoyMexico()) {
   if (!tarifas) return "cerrado";
   if (c.fecha < sumarDias(hoy, MINIMO_DIAS)) return "fecha_fuera";
   const incluye = tarifas.formatos[c.formato];
-  const igual = incluye?.horas === c.horas && incluye.musicos === c.musicos && precioEn(tarifas, c.region, c.formato, c.moneda) === c.total;
+  const igual = incluye?.horas === c.horas && incluye.musicos === c.musicos && tarifas.sonido === c.sonido && precioEn(tarifas, c.region, c.formato, c.moneda) === c.total;
   return igual ? null : "precio";
 }
 
-/** Lo que la portada necesita para reservar. */
-export const reservaPublica = (tarifas, hoy) => ({
+/**
+ * Lo que la portada necesita para reservar. `temporada` son los días en que Vicente está en Europa: si ninguno se puede
+ * apartar, no se publica ese precio y la zona sigue por WhatsApp.
+ */
+export const reservaPublica = (tarifas, hoy, temporada) => ({
   prueba: tarifas.prueba,
   minimoDias: MINIMO_DIAS,
   maximoDias: MAXIMO_DIAS,
   anticipo: ANTICIPO,
   hoy,
+  viaje: VIAJE,
   formatos: tarifas.formatos,
-  precios: tabla((r, f) => (tarifas.precios[r][f] === null ? null : Object.fromEntries(MONEDAS.map((m) => [m, precioEn(tarifas, r, f, m)])))),
+  sonido: tarifas.sonido,
+  precios: tabla((r, f) => (tarifas.precios[r][f] === null || (r === "europa" && !hayTemporada(temporada, hoy)) ? null
+    : Object.fromEntries(MONEDAS.map((m) => [m, precioEn(tarifas, r, f, m)])))),
 });
+
+const hayTemporada = (dias, hoy) => dias.some((f) => f >= sumarDias(hoy, MINIMO_DIAS) && f <= sumarDias(hoy, MAXIMO_DIAS));
 
 /* ---------- lo reservado, en palabras ---------- */
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+/** Las horas aceptan medias, y cada idioma las dice a su manera. */
 const DETALLE = {
   es: {
-    formato: { solo: "Vicente solo", duo: "Vicente a dúo", banda: "Vicente con banda" },
-    region: { costa: "en la Costa de Oaxaca", mexico: "en México", europa: "en Europa" },
-    musicos: ["músico", "músicos"], horas: ["hora", "horas"],
+    formato: { solo: "Vicente solo", duo: "Vicente a dúo", trio: "Vicente en trío", banda: "Vicente con banda" },
+    region: { costa: "en la costa de Oaxaca", mexico: "en México", europa: "en Europa" },
+    musicos: ["músico", "músicos"],
+    horas: (h) => (h < 1 ? "media hora" : `${cuantos(Math.trunc(h), "hora", "horas")}${h % 1 ? " y media" : ""}`),
+    sonido: { incluido: "El sonido lo lleva Vicente.", aparte: "El sonido lo pone quien contrata.", cliente: "El sonido lo pone quien contrata." },
   },
   en: {
-    formato: { solo: "Vicente solo", duo: "Vicente as a duo", banda: "Vicente with his band" },
+    formato: { solo: "Vicente solo", duo: "Vicente as a duo", trio: "Vicente as a trio", banda: "Vicente with his band" },
     region: { costa: "on the coast of Oaxaca", mexico: "in Mexico", europa: "in Europe" },
-    musicos: ["musician", "musicians"], horas: ["hour", "hours"],
+    musicos: ["musician", "musicians"],
+    horas: (h) => (h < 1 ? "half an hour" : cuantos(h, "hour", "hours")),
+    sonido: { incluido: "Vicente brings the sound system.", aparte: "The client provides the sound system.", cliente: "The client provides the sound system." },
   },
   nl: {
-    formato: { solo: "Vicente solo", duo: "Vicente als duo", banda: "Vicente met band" },
+    formato: { solo: "Vicente solo", duo: "Vicente als duo", trio: "Vicente als trio", banda: "Vicente met band" },
     region: { costa: "aan de kust van Oaxaca", mexico: "in Mexico", europa: "in Europa" },
-    musicos: ["muzikant", "muzikanten"], horas: ["uur", "uur"],
+    musicos: ["muzikant", "muzikanten"],
+    horas: (h) => ({ 0.5: "een half uur", 1.5: "anderhalf uur" }[h] || `${String(h).replace(".", ",")} uur`),
+    sonido: { incluido: "Vicente neemt het geluid mee.", aparte: "De opdrachtgever regelt het geluid.", cliente: "De opdrachtgever regelt het geluid." },
   },
   fr: {
-    formato: { solo: "Vicente en solo", duo: "Vicente en duo", banda: "Vicente avec son groupe" },
+    formato: { solo: "Vicente en solo", duo: "Vicente en duo", trio: "Vicente en trio", banda: "Vicente avec son groupe" },
     region: { costa: "sur la côte d’Oaxaca", mexico: "au Mexique", europa: "en Europe" },
-    musicos: ["musicien", "musiciens"], horas: ["heure", "heures"],
+    musicos: ["musicien", "musiciens"],
+    horas: (h) => (h < 1 ? "une demi-heure" : `${cuantos(Math.trunc(h), "heure", "heures")}${h % 1 ? " et demie" : ""}`),
+    sonido: { incluido: "Vicente apporte la sono.", aparte: "La sono est fournie par la personne qui l’engage.", cliente: "La sono est fournie par la personne qui l’engage." },
   },
 };
 
-/** «Vicente con banda (4 músicos), 3 horas, en la Costa de Oaxaca.» Sin zona si el contrato se cambió de lugar. */
-export function describir(idioma, { region, formato, horas, musicos }) {
+/** «Vicente con banda (4 músicos), 3 horas, en la costa de Oaxaca. El sonido lo lleva Vicente.» Sin zona si el contrato se cambió de lugar. */
+export function describir(idioma, { region, formato, horas, musicos, sonido }) {
   const t = DETALLE[idioma];
-  const gente = musicos > 1 ? ` (${cuantos(musicos, ...t.musicos)})` : "";
-  return `${[`${t.formato[formato]}${gente}`, cuantos(horas, ...t.horas), t.region[region]].filter(Boolean).join(", ")}.`;
+  const gente = formato === "banda" && musicos > 1 ? ` (${cuantos(musicos, ...t.musicos)})` : "";
+  return [`${[`${t.formato[formato]}${gente}`, t.horas(horas), t.region[region]].filter(Boolean).join(", ")}.`, t.sonido[sonido]].filter(Boolean).join(" ");
 }

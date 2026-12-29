@@ -1,19 +1,31 @@
 /*
- * Prueba de las funciones del servidor, sin red ni llaves de verdad: node pruebas/servidor.mjs (Node 22.13 o posterior)
+ * Prueba de las funciones del servidor, sin red ni llaves de verdad: node pruebas/servidor.mjs (Node 22.15 o posterior)
  *
  * D1 se imita con node:sqlite y el esquema real de datos/. Stripe se imita en memoria: sesiones, facturas,
  * claves de idempotencia y fallos a pedido. Las solicitudes pasan por el enrutador de abajo, que aplica
  * el _middleware del panel igual que Cloudflare Pages. La pantalla del panel corre sobre una página imitada.
+ * Los avisos al teléfono no salen: se anotan en `AVISOS`.
  */
 import { DatabaseSync } from "node:sqlite";
-import { createHmac } from "node:crypto";
+import { createHmac, createECDH, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { hoyMexico, sumarDias, fechaReal, texto, parrafo, limpiarCorreo, correoValido } from "../functions/_util.js";
-import { vencimiento } from "../functions/_cotizacion.js";
-import { red } from "../functions/_ritmo.js";
-import { PRUEBA, precioEn, tarifasValidas } from "../functions/_tarifas.js";
+
+/* Lo que se habría avisado a los teléfonos. Se registra antes de cargar las funciones, por eso se cargan con import(). */
+const AVISOS = globalThis.AVISOS = [];
+registerHooks({
+  resolve: (nombre, contexto, seguir) => (nombre === "./_avisos.js" && contexto.parentURL?.endsWith("/functions/_noticias.js")
+    ? { url: `data:text/javascript,${encodeURIComponent("export const avisar = async (env, aviso) => { globalThis.AVISOS.push(aviso); };")}`, shortCircuit: true }
+    : seguir(nombre, contexto)),
+});
+const { hoyMexico, sumarDias, fechaReal, texto, parrafo, limpiarCorreo, correoValido } = await import("../functions/_util.js");
+const { vencimiento } = await import("../functions/_cotizacion.js");
+const { red } = await import("../functions/_ritmo.js");
+const { PRUEBA, precioEn, tarifasValidas, describir } = await import("../functions/_tarifas.js");
+const { alCancelar, sumarHabiles } = await import("../functions/_cancelacion.js");
+const { avisar, cifrar } = await import("../functions/_avisos.js");
 
 const RAIZ = dirname(import.meta.dirname);
 const ORIGEN = "https://ejemplo.test";
@@ -58,14 +70,26 @@ class D1 {
 }
 
 /* ---------- Stripe ---------- */
-const S = { sesiones: new Map(), facturas: new Map(), clientes: new Map(), claves: new Map(), llamadas: [], n: 0, falla: null, pausa: null, correoMalo: null, activa: true };
-function reiniciarStripe() { S.sesiones.clear(); S.facturas.clear(); S.clientes.clear(); S.claves.clear(); S.llamadas = []; S.falla = S.pausa = S.correoMalo = null; S.activa = true; }
+const S = { sesiones: new Map(), facturas: new Map(), clientes: new Map(), claves: new Map(), llamadas: [], n: 0, falla: null, prohibe: null, pausa: null, correoMalo: null, activa: true, deposita: true, destinos: [] };
+function reiniciarStripe() { AVISOS.length = 0; S.prohibe = null; S.deposita = true; S.destinos = []; S.sesiones.clear(); S.facturas.clear(); S.clientes.clear(); S.claves.clear(); S.llamadas = []; S.falla = S.pausa = S.correoMalo = null; S.activa = true; PUSH.recibidos = []; PUSH.contesta = null; }
 class E extends Error { constructor(estado, mensaje) { super(mensaje); this.estado = estado; } }
 
 function atender(metodo, ruta, p) {
   const metadata = () => Object.fromEntries([...p].filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v]));
   let m;
-  if (metodo === "GET" && ruta === "/v1/account") return { id: "acct_prueba", charges_enabled: S.activa };
+  if (metodo === "GET" && ruta === "/v1/account") return { id: "acct_prueba", charges_enabled: S.activa, payouts_enabled: S.deposita };
+  if (metodo === "GET" && ruta === "/v1/webhook_endpoints") return { data: S.destinos };
+  if (metodo === "GET" && ruta === "/v1/checkout/sessions") {
+    const lista = [...S.sesiones.values()].reverse().sort((a, b) => b.created - a.created)
+      .filter((s) => (!p.has("payment_intent") || s.payment_intent === p.get("payment_intent")) && (!p.has("status") || s.status === p.get("status")) && s.created >= Number(p.get("created[gte]") || 0));
+    const desde = p.has("starting_after") ? lista.findIndex((s) => s.id === p.get("starting_after")) + 1 : 0, limite = Number(p.get("limit") || 10);
+    return { data: lista.slice(desde, desde + limite), has_more: lista.length > desde + limite };
+  }
+  if (metodo === "GET" && ruta === "/v1/invoice_payments") {
+    return { data: [...S.facturas.values()].filter((f) => f.pago && (f.pago === p.get("payment[payment_intent]") || f.id === p.get("invoice"))).map((f) => ({ invoice: f.id, payment: { type: "payment_intent", payment_intent: f.pago } })) };
+  }
+  if (metodo === "POST" && ruta === "/v1/customers") { const id = `cus_${++S.n}`; S.clientes.set(id, p.get("email")); return { id }; }
+  if (metodo === "DELETE" && (m = /^\/v1\/customers\/(\w+)$/.exec(ruta))) { if (!S.clientes.delete(m[1])) throw new E(404, "No such customer"); return { id: m[1], deleted: true }; }
   if (metodo === "POST" && ruta === "/v1/checkout/sessions") {
     // La API vigente rechaza payment_method_types en Checkout.
     if ([...p.keys()].some((k) => k.startsWith("payment_method_types"))) throw new E(400, "Received unknown parameter: payment_method_types");
@@ -90,6 +114,7 @@ function atender(metodo, ruta, p) {
     const f = {
       id: `in_${++S.n}`, status: "draft", customer: p.get("customer"), currency: p.get("currency"), due_date: Number(p.get("due_date")), metadata: metadata(),
       lines: { data: [] }, hosted_invoice_url: null, enviada: 0, impuesto: p.get("automatic_tax[enabled]"), description: p.get("description"),
+      footer: p.get("footer"), statement_descriptor: p.get("statement_descriptor"),
     };
     S.facturas.set(f.id, f);
     return f;
@@ -106,14 +131,22 @@ function atender(metodo, ruta, p) {
     if (metodo === "DELETE") { if (f.status !== "draft") throw new E(400, "Not a draft"); S.facturas.delete(f.id); return { id: f.id, deleted: true }; }
     if (m[2] === "finalize") { if (f.status !== "draft") throw new E(400, "Already finalized"); f.status = "open"; f.hosted_invoice_url = `https://invoice.stripe.com/${f.id}`; }
     if (m[2] === "send") { if (f.status !== "open") throw new E(400, "Not open"); f.enviada++; }
+    if (m[2] === "pay") { if (!/open|uncollectible/.test(f.status) || p.get("paid_out_of_band") !== "true") throw new E(400, "Not payable"); f.status = "paid"; f.paid_out_of_band = true; }
     if (m[2] === "void") { if (f.status !== "open") throw new E(400, "Not open"); f.status = "void"; }
     if (!m[2] && metodo === "POST") f.due_date = Number(p.get("due_date"));
     return f;
   }
   throw new E(404, `Ruta sin imitar: ${metodo} ${ruta}`);
 }
-globalThis.fetch = async (url, { method, headers, body }) => {
+/** Servicios de avisos de los teléfonos: `contesta(url)` da el estado con que responden. */
+const PUSH = { recibidos: [], contesta: null };
+globalThis.fetch = async (url, { method, headers, body, redirect }) => {
   const u = new URL(url);
+  if (/^(fcm\.googleapis\.com|web\.push\.apple\.com)$/.test(u.hostname)) {
+    const estado = PUSH.contesta?.(url) ?? 201;
+    PUSH.recibidos.push({ url, metodo: method, cabeceras: headers, cuerpo: body, desvio: redirect });
+    return new Response(null, { status: estado });
+  }
   if (u.origin !== "https://api.stripe.com") throw new Error(`Llamada inesperada a ${u.origin}`);
   const p = new URLSearchParams(method === "GET" ? u.search : body);
   const llamada = { metodo: method, ruta: u.pathname, p, version: headers["Stripe-Version"], clave: headers["Idempotency-Key"] };
@@ -122,6 +155,7 @@ globalThis.fetch = async (url, { method, headers, body }) => {
   await S.pausa?.(llamada); // para acomodar solicitudes en un orden exacto
   const responder = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado });
   if (S.falla?.(llamada)) return responder({ error: { message: "Fallo simulado de Stripe" } }, 500);
+  if (S.prohibe?.(llamada)) return responder({ error: { message: "The provided key does not have the required permissions for this endpoint" } }, 403);
   if (S.correoMalo && p.get("customer_email") === S.correoMalo) return responder({ error: { message: "Invalid email address", code: "email_invalid", param: "customer_email" } }, 400);
   const previa = llamada.clave && S.claves.get(llamada.clave);
   if (previa) {
@@ -195,7 +229,13 @@ async function grupo(nombre, prueba) {
   try { await prueba(); } catch (e) { fallos++; console.log(`  ✗ ${nombre}: ${e.stack}`); }
   if (fallos === antes) console.log(`  ✓ ${nombre}`);
 }
-const entorno = (extra = {}) => ({ DB: new D1(), STRIPE_SECRET_KEY: LLAVE.prueba, STRIPE_WEBHOOK_SECRET: FIRMA, ...extra });
+/** Con la revisión del día ya hecha, para que no se mezcle con lo que se prueba; `porRevisar` la deja pendiente. */
+function entorno(extra = {}) {
+  const env = { DB: new D1(), STRIPE_SECRET_KEY: LLAVE.prueba, STRIPE_WEBHOOK_SECRET: FIRMA, ...extra };
+  env.DB.filas("INSERT INTO ajustes VALUES ('mantenimiento', ?)", hoyMexico());
+  return env;
+}
+const porRevisar = (env) => env.DB.filas("DELETE FROM ajustes WHERE clave = 'mantenimiento'");
 /** Deja entrar un dispositivo y devuelve una función para pedir como el panel. */
 async function panelDe(env, nombre = "Teléfono") {
   const { crearEnlace } = await import("../functions/_sesion.js");
@@ -278,21 +318,21 @@ await grupo("propina: parámetros e importes", async () => {
   es("versión de la API", version, "2026-11-18.endive");
   es("parámetros", ["mode", "submit_type", "locale", "allowed_payment_method_types[0]", "adaptive_pricing[enabled]", "integration_identifier", "metadata[sitio]", "metadata[tipo]",
     "payment_intent_data[metadata][sitio]", "payment_intent_data[statement_descriptor_suffix]", "line_items[0][price_data][tax_behavior]", "automatic_tax[enabled]"].map((k) => q.get(k)),
-  ["payment", "pay", "en", "card", "false", "vicente-diablo-propina", "vicente-diablo", "propina", "vicente-diablo", "VICENTE", "inclusive", null]);
+  ["payment", "pay", "en", "card", "false", "vicente-diablo-propina", "vicente-diablo", "propina", "vicente-diablo", "VICENTE DIABLO", "inclusive", null]);
   es("direcciones", [q.get("success_url"), q.get("cancel_url")], [`${ORIGEN}/gracias/?sesion={CHECKOUT_SESSION_ID}`, `${ORIGEN}/?importe=700&moneda=usd#donar`]);
-  es("aviso en dólares", [/Sistemas Digitales/, /Mexican bank/].map((x) => x.test(q.get("custom_text[submit][message]"))), [true, true]);
+  es("aviso en dólares", [/SISDIG VICENTE DIABLO/, /Mexican bank/].map((x) => x.test(q.get("custom_text[submit][message]"))), [true, true]);
   const euros = await p({ importe: 1500, moneda: "eur", idioma: "nl" });
   const { p: e } = S.llamadas.at(-1);
   es("en euros", [euros.estado, e.get("line_items[0][price_data][currency]"), e.get("line_items[0][price_data][unit_amount]"), e.get("cancel_url")], [200, "eur", "1500", `${ORIGEN}/?importe=1500&moneda=eur#donar`]);
-  for (const [idioma, frase] of [["es", "regresa y elige pesos: no se le puede cobrar en otra moneda."], ["en", "it can’t be charged in another currency."],
-    ["nl", "in een andere munt afschrijven kan niet."], ["fr", "elle ne peut pas être débitée dans une autre monnaie."]]) {
+  for (const [idioma, frase] of [["es", "regresa y elige pesos, porque no se le puede cobrar en otra moneda."], ["en", "choose pesos. It can’t be charged in another currency."],
+    ["nl", "want in een andere valuta afschrijven kan niet."], ["fr", "choisis les pesos. Elle ne peut pas être débitée dans une autre devise."]]) {
     await p({ importe: 1500, moneda: "eur", idioma });
     es(`aviso en euros, en ${idioma}`, S.llamadas.at(-1).p.get("custom_text[submit][message]").endsWith(frase));
   }
   await p({ importe: 6000, moneda: "mxn", idioma: "xx" });
-  es("aviso en pesos, en español", S.llamadas.at(-1).p.get("custom_text[submit][message]"), "En tu estado de cuenta aparece Sistemas Digitales, a veces abreviado.");
-  for (const [idioma, frase] of [["en", "Your statement will show Sistemas Digitales, sometimes shortened."], ["nl", "Op je afschrift staat Sistemas Digitales, soms afgekort."],
-    ["fr", "Ton relevé indique Sistemas Digitales, parfois en abrégé."]]) {
+  es("aviso en pesos, en español", S.llamadas.at(-1).p.get("custom_text[submit][message]"), "Cobra Sistemas Digitales por encargo de Vicente. En tu estado de cuenta aparece como SISDIG VICENTE DIABLO.");
+  for (const [idioma, frase] of [["en", "Sistemas Digitales collects the payment on Vicente’s behalf. Your statement will show SISDIG VICENTE DIABLO."], ["nl", "Sistemas Digitales int de betaling namens Vicente. Op je afschrift staat SISDIG VICENTE DIABLO."],
+    ["fr", "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Ton relevé indiquera SISDIG VICENTE DIABLO."]]) {
     await p({ importe: 6000, moneda: "mxn", idioma });
     es(`aviso en ${idioma}`, S.llamadas.at(-1).p.get("custom_text[submit][message]"), frase);
   }
@@ -317,7 +357,7 @@ await grupo("ritmo: un bar comparte red, un abuso no", async () => {
   es("otra red sigue", (await p("203.0.113.10")).estado, 200);
   es("limpia ventanas viejas", env.DB.filas("SELECT * FROM ritmo WHERE clave = 'vieja'").length, 0);
   es("no guarda la IP", JSON.stringify(env.DB.filas("SELECT * FROM ritmo")).includes("203.0.113"), false);
-  for (const [ruta, datos, tope] of [["/api/mensaje", { mensaje: "x" }, 60], ["/api/cotizacion", { c: "x" }, 10], ["/api/reserva", {}, 6], ["/api/panel/entrar", { token: "x" }, 10]]) {
+  for (const [ruta, datos, tope] of [["/api/mensaje", { mensaje: "x" }, 60], ["/api/cotizacion", { c: "x" }, 10], ["/api/reserva", {}, 6], ["/api/propuesta", {}, 6], ["/api/panel/entrar", { token: "x" }, 10]]) {
     const r = [];
     for (let i = 0; i <= tope; i++) r.push((await pedir(env, "POST", ruta, { datos })).estado);
     es(`${ruta}: pasan ${tope} y la siguiente no`, [r.slice(0, tope).includes(429), r[tope]], [false, 429]);
@@ -346,6 +386,10 @@ await grupo("gracias y mensaje", async () => {
   es("mensaje a otro negocio", (await pedir(env, "POST", "/api/mensaje", { datos: { sesion: "cs_test_ajena00000", mensaje: "x" } })).estado, 404);
   await pagado(env, S.sesiones.get("cs_test_ajena00000"));
   es("webhook de otro negocio se ignora", env.DB.filas("SELECT * FROM propinas").length, 1);
+  // El aviso de Stripe se retrasa y la página de gracias no llegó a contarla: el mensaje la registra y avisa.
+  const otra = (await pedir(env, "POST", "/api/propina", { datos: { importe: 20000, moneda: "mxn" } })).d.url.split("/").pop();
+  pagar(otra); AVISOS.length = 0;
+  es("el mensaje también registra y avisa", [(await pedir(env, "POST", "/api/mensaje", { datos: { sesion: otra, mensaje: "Hola" } })).estado, AVISOS.map((x) => x.tipo)], [200, ["propina"]]);
   S.llamadas = [];
   es("id inventado", [(await pedir(env, "GET", "/api/gracias?sesion=../refunds")).estado, (await pedir(env, "GET", "/api/gracias")).estado, S.llamadas.length], [404, 404, 0]);
   es("id inexistente", (await pedir(env, "GET", "/api/gracias?sesion=cs_test_noexiste00")).estado, 404);
@@ -386,7 +430,8 @@ await grupo("cotización completa: crear, pagar, facturar y liquidar", async () 
   es("factura enviada", [f.status, f.enviada, f.lines.data, f.metadata.sitio, f.impuesto, c.factura_url], ["open", 1, [{ amount: 500000 }], "vicente-diablo", "true", f.hosted_invoice_url]);
   es("vence ese día, también en hora universal", new Date(f.due_date * 1000).toISOString(), `${sumarDias(FECHA, -7)}T23:00:00.000Z`);
   es("el botón del saldo no caduca", [(await ver()).factura_url, (await ver()).ocupada], [`/api/saldo?c=${id}`, false]);
-  es("pie de la factura", S.llamadas.find((l) => l.metodo === "POST" && l.ruta === "/v1/invoices").p.get("footer"), `En tu estado de cuenta aparece Sistemas Digitales, a veces abreviado. Condiciones: ${ORIGEN}/legal/terminos/`);
+  es("pie de la factura, con la dirección de su contrato", [f.footer, f.statement_descriptor],
+    [`Cobra Sistemas Digitales por encargo de Vicente. En tu estado de cuenta aparece como SISDIG VICENTE DIABLO. Tu contrato está en ${ORIGEN}/cotizacion/?c=${id} y las condiciones en ${ORIGEN}/legal/terminos/`, "SISDIG VICENTE DIABLO"]);
   es("fecha ocupada en la portada", (await pedir(env, "GET", "/api/estado")).d.ocupadas, [FECHA]);
   es("gracias del anticipo", (await pedir(env, "GET", `/api/gracias?sesion=${s3.id}`)).d, { tipo: "anticipo", pagado: true, importe: 500001, moneda: "mxn", mensaje: false, cotizacion: id, fecha: FECHA, estado: "apartada", saldo: 500000 });
   es("ya no se puede pagar", (await post({})).d, { error: "estado" });
@@ -552,7 +597,7 @@ await grupo("anticipo pagado sin webhook, conflicto y correo rechazado", async (
   // Se cancela justo entre leer la cotización y apartar la fecha: un pago, una sola fila.
   const m = await crear(6);
   const sm = pagar((await abrirPago(env, m, "192.0.2.37")).id);
-  env.DB.falla = (q) => { if (q.includes("SET estado = ?2, sesion")) { env.DB.falla = null; env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", m); } return false; };
+  env.DB.falla = (q) => { if (q.includes("SET estado = ?1, sesion")) { env.DB.falla = null; env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", m); } return false; };
   await pagado(env, sm); await gracias(sm);
   es("cancelada al apartar: sin pago doble", env.DB.filas("SELECT id, estado FROM cotizaciones WHERE pago = ?", sm.payment_intent), [{ id: m, estado: "conflicto" }]);
 
@@ -590,7 +635,7 @@ await grupo("un día que se ocupa cierra las otras páginas de pago", async () =
   es("bloquear cierra la página abierta", [sc.status, (await ver(c)).ocupada], ["expired", true]);
   // La fecha se ocupa justo mientras Stripe abre la página: no queda ninguna abierta.
   const d = await crear(2);
-  S.falla = (l) => { if (l.metodo === "POST" && l.ruta === "/v1/checkout/sessions") env.DB.filas("INSERT INTO bloqueos VALUES (?, '')", sumarDias(FECHA, 2)); return false; };
+  S.falla = (l) => { if (l.metodo === "POST" && l.ruta === "/v1/checkout/sessions") env.DB.filas("INSERT INTO bloqueos (fecha) VALUES (?)", sumarDias(FECHA, 2)); return false; };
   es("se ocupa al abrir el pago", (await pedir(env, "POST", "/api/cotizacion", { datos: { c: d, correo: "a@b.mx", acepto: true }, ip: "192.0.2.44" })).d, { error: "fecha_ocupada" });
   S.falla = null;
   es("no queda abierta", [...S.sesiones.values()].filter((s) => s.status === "open").length, 0);
@@ -703,23 +748,23 @@ await grupo("cancelar", async () => {
   const cancelar = (id) => panel("POST", "cancelar", { id });
   const a = await crear(0);
   S.llamadas = [];
-  es("sin pagos", [(await cancelar(a)).d, S.llamadas.length, estadoDe(env, a).estado], [{ ok: true, devolver: false }, 0, "cancelada"]);
+  es("sin pagos", [(await cancelar(a)).d, S.llamadas.length, estadoDe(env, a).estado], [{ ok: true, devolver: 0, compensar: 0, por_cobrar: false }, 0, "cancelada"]);
   const b = await crear(1);
   const sb = await abrirPago(env, b, "192.0.2.11");
-  es("cierra la página de pago", [(await cancelar(b)).d.devolver, sb.status], [false, "expired"]);
+  es("cierra la página de pago", [(await cancelar(b)).d.devolver, sb.status], [0, "expired"]);
   const c = await crear(2);
   const sc = await abrirPago(env, c, "192.0.2.12");
   await pagado(env, pagar(sc.id));
-  es("anula la factura y avisa que hay que devolver", [(await cancelar(c)).d, S.facturas.get(estadoDe(env, c).factura).status, estadoDe(env, c).estado], [{ ok: true, devolver: true }, "void", "cancelada"]);
+  es("anula la factura y avisa que hay que devolver", [(await cancelar(c)).d, S.facturas.get(estadoDe(env, c).factura).status, estadoDe(env, c).estado], [{ ok: true, devolver: 500_001, compensar: 0, por_cobrar: false }, "void", "cancelada"]);
   await pagado(env, sc);
   es("un webhook repetido no la revive", [estadoDe(env, c).estado, S.facturas.size], ["cancelada", 1]);
   es("la fecha queda libre", (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 2) })).estado, 200);
-  es("repetir es inofensivo", (await cancelar(c)).d, { ok: true, devolver: true });
+  es("repetir es inofensivo", (await cancelar(c)).d, { ok: true, devolver: 500_001, compensar: 0, por_cobrar: false });
   // Pagó justo antes de cancelar y el webhook llega después.
   const d = await crear(3);
   const sd = await abrirPago(env, d, "192.0.2.13");
   pagar(sd.id);
-  es("pago en camino", (await cancelar(d)).d.devolver, true);
+  es("pago en camino", (await cancelar(d)).d.devolver, 500_001);
   await pagado(env, sd); await pagado(env, sd);
   es("cancelada con pago: conflicto, sin factura", [estadoDe(env, d).estado, estadoDe(env, d).factura, S.facturas.size], ["conflicto", null, 1]);
   await cancelar(d);
@@ -780,7 +825,8 @@ await grupo("acceso: un solo uso, cookie, 401 y origen", async () => {
   es("en pruebas locales", local.cookie.startsWith("vd=") && !local.cookie.includes("Secure"));
 
   for (const [m, r] of [["GET", "datos"], ["POST", "cobros"], ["POST", "cotizacion"], ["POST", "cancelar"], ["POST", "factura"], ["POST", "bloqueo"], ["DELETE", "bloqueo"], ["POST", "concierto"], ["DELETE", "concierto"],
-    ["POST", "ajustes"], ["POST", "acceso"], ["DELETE", "dispositivo"], ["POST", "cuestionario"], ["DELETE", "cuestionario"], ["POST", "mover"], ["POST", "olvidar"], ["POST", "salir"]]) {
+    ["POST", "ajustes"], ["POST", "acceso"], ["DELETE", "dispositivo"], ["POST", "cuestionario"], ["DELETE", "cuestionario"], ["POST", "mover"], ["POST", "olvidar"], ["POST", "salir"],
+    ["POST", "propuesta"], ["DELETE", "propuesta"], ["GET", "avisos"], ["POST", "avisos"], ["DELETE", "avisos"]]) {
     const sin = await pedir(env, m, `/api/panel/${r}`);
     es(`${m} ${r} sin sesión`, [sin.estado, sin.d], [401, { error: "sesion" }]);
     if (m === "GET") continue;
@@ -888,9 +934,9 @@ await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestio
 
 /* ---------- reservas desde la portada ---------- */
 const TARIFAS = {
-  formatos: { solo: { horas: 1, musicos: 1 }, duo: { horas: 2, musicos: 2 }, banda: { horas: 3, musicos: 4 } },
-  precios: { costa: { solo: 700001, duo: null, banda: 2000000 }, mexico: { solo: null, duo: null, banda: null }, europa: { solo: 70000, duo: null, banda: null } },
-  cambio: { usd: 1850, eur: 2150 },
+  formatos: { solo: { horas: 1, musicos: 1 }, duo: { horas: 2, musicos: 2 }, trio: { horas: 2, musicos: 3 }, banda: { horas: 3, musicos: 4 } },
+  precios: { costa: { solo: 700001, duo: null, trio: null, banda: 2000000 }, mexico: { solo: null, duo: null, trio: null, banda: null }, europa: { solo: 70000, duo: null, trio: null, banda: null } },
+  cambio: { usd: 1850, eur: 2150 }, sonido: "cliente",
 };
 const con = (cambio) => { const t = structuredClone(TARIFAS); cambio(t); return t; };
 const CLAVE = "intento_de-prueba-0001";
@@ -928,18 +974,27 @@ await grupo("tarifas: conversión, redondeo y validación", async () => {
   es("las de prueba valen", tarifasValidas(PRUEBA), PRUEBA);
   es("quita lo que sobra", tarifasValidas({ ...con((t) => { t.formatos.solo.nota = "x"; t.precios.luna = {}; }), otra: 1 }), TARIFAS);
   const malas = {
-    "nada": null, "lista": [], "vacías": {}, "sin formatos": con((t) => { delete t.formatos; }), "falta un formato": con((t) => { delete t.formatos.duo; }),
-    "0 horas": con((t) => { t.formatos.solo.horas = 0; }), "13 horas": con((t) => { t.formatos.solo.horas = 13; }), "hora y media": con((t) => { t.formatos.solo.horas = 1.5; }),
-    "0 músicos": con((t) => { t.formatos.duo.musicos = 0; }), "16 músicos": con((t) => { t.formatos.duo.musicos = 16; }),
-    "falta un precio": con((t) => { delete t.precios.costa.duo; }), "falta una zona": con((t) => { delete t.precios.mexico; }), "precio en texto": con((t) => { t.precios.costa.solo = "600000"; }),
+    "nada": null, "lista": [], "vacías": {}, "sin formatos": con((t) => { delete t.formatos; }), "falta un formato que se ofrece": con((t) => { delete t.formatos.banda; }),
+    "0 horas": con((t) => { t.formatos.solo.horas = 0; }), "13 horas": con((t) => { t.formatos.solo.horas = 13; }), "un cuarto de hora": con((t) => { t.formatos.solo.horas = 1.25; }), "12 horas y media": con((t) => { t.formatos.solo.horas = 12.5; }), "horas en texto": con((t) => { t.formatos.solo.horas = "2"; }),
+    "0 músicos": con((t) => { t.formatos.banda.musicos = 0; }), "16 músicos": con((t) => { t.formatos.banda.musicos = 16; }), "músico y medio": con((t) => { t.formatos.banda.musicos = 1.5; }),
+    "falta un precio de lo que se ofrece": con((t) => { delete t.precios.mexico.banda; }), "falta una zona": con((t) => { delete t.precios.mexico; }), "precio en texto": con((t) => { t.precios.costa.solo = "600000"; }),
     "precio con decimales": con((t) => { t.precios.costa.solo = 600000.5; }), "precio negativo": con((t) => { t.precios.costa.solo = -600000; }), "precio 0": con((t) => { t.precios.costa.solo = 0; }),
     "menos de lo que se cobra": con((t) => { t.precios.costa.solo = 1999; }), "más del tope": con((t) => { t.precios.costa.solo = 50_000_001; }),
     "en pesos no se podría cobrar": con((t) => { t.precios.europa.solo = 150; t.cambio.eur = 500; }), "en pesos pasa del tope de Stripe": con((t) => { t.precios.europa.solo = 50_000_000; }),
-    "ningún precio": con((t) => { t.precios.costa = t.precios.europa = { solo: null, duo: null, banda: null }; }),
+    "ningún precio": con((t) => { t.precios.costa = t.precios.europa = { solo: null, duo: null, trio: null, banda: null }; }),
     "sin cambio": con((t) => { delete t.cambio.usd; }), "dólar a 4.99": con((t) => { t.cambio.usd = 499; }), "euro a 100.01": con((t) => { t.cambio.eur = 10001; }), "cambio con decimales": con((t) => { t.cambio.eur = 2150.5; }),
   };
   es("no valen", Object.entries(malas).filter(([, t]) => tarifasValidas(t) !== null).map(([que]) => que), []);
-  es("los límites sí", [con((t) => { t.precios.costa.solo = 2000; }), con((t) => { t.precios.costa.solo = 50_000_000; }), con((t) => { t.formatos.solo = { horas: 12, musicos: 15 }; }), con((t) => { t.cambio = { usd: 500, eur: 10000 }; })].map((t) => tarifasValidas(t) !== null), Array(4).fill(true));
+  es("los límites sí", [con((t) => { t.precios.costa.solo = 2000; }), con((t) => { t.precios.costa.solo = 50_000_000; }), con((t) => { t.formatos.solo = { horas: 12, musicos: 15 }; }), con((t) => { t.formatos.solo.horas = 0.5; }), con((t) => { t.cambio = { usd: 500, eur: 10000 }; })].map((t) => tarifasValidas(t) !== null), Array(5).fill(true));
+  // Lo que no se ofrece no estorba para guardar, y las guardadas antes de que hubiera trío siguen valiendo.
+  const antiguas = con((t) => { delete t.formatos.trio; for (const z of Object.values(t.precios)) delete z.trio; });
+  es("sin trío, como se guardaban antes", tarifasValidas(antiguas), TARIFAS);
+  es("un formato que no se ofrece, con las horas mal o sin nada", [con((t) => { t.formatos.duo = { horas: 0, musicos: null }; }), con((t) => { delete t.formatos.duo; delete t.precios.costa.duo; delete t.precios.mexico.duo; delete t.precios.europa.duo; })].map((t) => tarifasValidas(t)?.formatos.duo), Array(2).fill({ horas: 2, musicos: 2 }));
+  const palabras = (idioma, horas, formato = "trio", musicos = 3) => describir(idioma, { region: "costa", formato, horas, musicos });
+  es("trío y medias horas, en español", [0.5, 1, 1.5, 2.5].map((h) => palabras("es", h)), ["media hora", "1 hora", "1 hora y media", "2 horas y media"].map((h) => `Vicente en trío, ${h}, en la costa de Oaxaca.`));
+  es("en inglés", [0.5, 1, 1.5].map((h) => palabras("en", h)), ["half an hour", "1 hour", "1.5 hours"].map((h) => `Vicente as a trio, ${h}, on the coast of Oaxaca.`));
+  es("en neerlandés", [0.5, 1, 1.5, 2.5].map((h) => palabras("nl", h)), ["een half uur", "1 uur", "anderhalf uur", "2,5 uur"].map((h) => `Vicente als trio, ${h}, aan de kust van Oaxaca.`));
+  es("en francés", [0.5, 1, 1.5, 2.5].map((h) => palabras("fr", h)), ["une demi-heure", "1 heure", "1 heure et demie", "2 heures et demie"].map((h) => `Vicente en trio, ${h}, sur la côte d’Oaxaca.`));
 });
 
 await grupo("tarifas: el panel las guarda y las quita, la portada las muestra", async () => {
@@ -951,13 +1006,15 @@ await grupo("tarifas: el panel las guarda y las quita, la portada las muestra", 
   es("sin guardar: ejemplo en el panel", [(await ajustes()).tarifas, (await ajustes()).tarifas_prueba], [null, PRUEBA]);
   const p = await reserva();
   es("con llave de prueba, los de prueba", [p.prueba, p.minimoDias, p.maximoDias, p.anticipo, p.hoy, p.formatos], [true, 15, 540, 50, hoyMexico(), PRUEBA.formatos]);
-  es("en las tres monedas", [p.precios.costa.solo, p.precios.europa.solo], [{ mxn: 600000, usd: 34000, eur: 29000 }, { mxn: 1260000, usd: 70000, eur: 60000 }]);
+  es("en las tres monedas, con trío; Europa no se publica sin temporada", [p.precios.costa.solo, p.precios.costa.trio.mxn, p.precios.mexico.trio.mxn, p.precios.europa], [{ mxn: 600000, usd: 34000, eur: 29000 }, 1350000, 1950000, { solo: null, duo: null, trio: null, banda: null }]);
+  await panel("POST", "bloqueo", { desde: FECHA, abierto: "europa" });
+  es("con temporada, sí", [(await reserva()).precios.europa.solo, (await reserva()).precios.europa.trio.eur], [{ mxn: 1260000, usd: 70000, eur: 60000 }, 135000]);
   es("guarda", [await guardar(TARIFAS), (await ajustes()).tarifas], [[200, { ok: true }], TARIFAS]);
   const g = await reserva();
   es("la portada usa los guardados", [g.prueba, g.formatos.solo, g.precios], [false, { horas: 1, musicos: 1 }, {
-    costa: { solo: { mxn: 700001, usd: 38000, eur: 33000 }, duo: null, banda: { mxn: 2000000, usd: 109000, eur: 94000 } },
-    mexico: { solo: null, duo: null, banda: null },
-    europa: { solo: { mxn: 1505000, usd: 82000, eur: 70000 }, duo: null, banda: null },
+    costa: { solo: { mxn: 700001, usd: 38000, eur: 33000 }, duo: null, trio: null, banda: { mxn: 2000000, usd: 109000, eur: 94000 } },
+    mexico: { solo: null, duo: null, trio: null, banda: null },
+    europa: { solo: { mxn: 1505000, usd: 82000, eur: 70000 }, duo: null, trio: null, banda: null },
   }]);
   es("mal: dice cuál y no cambia nada", [await guardar(con((t) => { t.cambio.usd = 0; })), await guardar([]), await guardar("x"), await guardar(false), (await ajustes()).tarifas],
     [...Array(4).fill([422, { error: "datos", campos: ["tarifas"] }]), TARIFAS]);
@@ -985,7 +1042,7 @@ await grupo("reserva completa: pagar el 50 %, factura y panel", async () => {
   const c = estadoDe(env, r.d.id);
   es("la fila", [c.origen, c.estado, c.nombre, c.correo, c.telefono, c.fecha, c.hora, c.lugar, c.moneda, c.total, c.anticipo, c.idioma, c.clave, c.sesion === s.id, Boolean(c.aceptado)],
     ["sitio", "pendiente", "Ana López", "ana@ejemplo.com", "+52 (954) 123-4567", FECHA, "20:00", "Mazunte, Oaxaca", "mxn", 1800000, 900000, "es", CLAVE, true, true]);
-  es("detalle", c.detalle, "Vicente con banda (4 músicos), 3 horas, en la Costa de Oaxaca.");
+  es("detalle", c.detalle, "Vicente con banda (4 músicos), 3 horas, en la costa de Oaxaca. El sonido lo lleva Vicente.");
   const visto = (await pedir(env, "GET", `/api/cotizacion?c=${r.d.id}`)).d;
   es("el cliente la ve, sin correo ni teléfono", [visto.total, visto.saldo, visto.abierto, visto.ocupada, /telefono|correo|954|ejemplo|clave/.test(JSON.stringify(visto))], [1800000, 900000, true, false, false]);
   const enPanel = (await panel("GET", "datos")).d.cotizaciones[0];
@@ -1000,25 +1057,27 @@ await grupo("reserva completa: pagar el 50 %, factura y panel", async () => {
   es("un pago doble conserva teléfono y origen", env.DB.filas("SELECT telefono, origen, estado, clave FROM cotizaciones WHERE pago = 'pi_doble_reserva'"), [{ telefono: "+52 (954) 123-4567", origen: "sitio", estado: "conflicto", clave: null }]);
   es("la del panel no cambia", ((id) => [estadoDe(env, id).origen, estadoDe(env, id).telefono, estadoDe(env, id).clave])((await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 1) })).d.id), ["panel", "", null]);
 
-  // Otras monedas, idiomas y formatos.
+  // Otras monedas, idiomas y formatos. Europa, en días de temporada.
   let n = 10;
+  await panel("POST", "bloqueo", { desde: sumarDias(FECHA, 12), abierto: "europa" });
+  await panel("POST", "bloqueo", { desde: sumarDias(FECHA, 14), abierto: "europa" });
   for (const [idioma, extra, detalle] of [
-    ["en", { formato: "duo", moneda: "usd", total: 53000 }, "Vicente as a duo (2 musicians), 2 hours, on the coast of Oaxaca."],
-    ["nl", { region: "europa", formato: "banda", moneda: "eur", total: 180000 }, "Vicente met band (4 muzikanten), 3 uur, in Europa."],
-    ["fr", { region: "mexico", formato: "banda", moneda: "eur", total: 124000 }, "Vicente avec son groupe (4 musiciens), 3 heures, au Mexique."],
-    ["xx", { region: "europa", formato: "solo", moneda: "mxn", total: 1260000 }, "Vicente solo, 2 horas, en Europa."],
+    ["en", { formato: "duo", moneda: "usd", total: 53000 }, "Vicente as a duo, 2 hours, on the coast of Oaxaca. Vicente brings the sound system."],
+    ["nl", { region: "europa", formato: "banda", moneda: "eur", total: 180000 }, "Vicente met band (4 muzikanten), 3 uur, in Europa. Vicente neemt het geluid mee."],
+    ["fr", { region: "mexico", formato: "banda", moneda: "eur", total: 124000, fecha: sumarDias(FECHA, 40) }, "Vicente avec son groupe (4 musiciens), 3 heures, au Mexique. Vicente apporte la sono."],
+    ["xx", { region: "europa", formato: "solo", moneda: "mxn", total: 1260000 }, "Vicente solo, 2 horas, en Europa. El sonido lo lleva Vicente."],
   ]) {
-    const x = await reservar(env, { idioma, ...extra, fecha: sumarDias(FECHA, ++n), clave: undefined, hora: undefined });
+    const x = await reservar(env, { idioma, fecha: sumarDias(FECHA, ++n), ...extra, clave: undefined, hora: undefined });
     const f = estadoDe(env, x.d.id);
     es(`detalle en ${idioma}`, [f.detalle, f.hora, paginaDe(x).amount_total, paginaDe(x).currency], [detalle, "", extra.total / 2, extra.moneda]);
   }
   const { cotizaciones } = (await panel("GET", "datos")).d;
   es("en el panel, el detalle se lee en español", ["en", "nl", "fr"].map((i) => cotizaciones.find((c) => c.idioma === i).detalle),
-    ["Vicente a dúo (2 músicos), 2 horas, en la Costa de Oaxaca.", "Vicente con banda (4 músicos), 3 horas, en Europa.", "Vicente con banda (4 músicos), 3 horas, en México."]);
+    ["Vicente a dúo, 2 horas, en la costa de Oaxaca. El sonido lo lleva Vicente.", "Vicente con banda (4 músicos), 3 horas, en Europa. El sonido lo lleva Vicente.", "Vicente con banda (4 músicos), 3 horas, en México. El sonido lo lleva Vicente."]);
   es("y el de las cotizaciones del panel no cambia", cotizaciones.find((c) => c.origen === "panel").detalle, COTIZACION.detalle);
   await panel("POST", "ajustes", { tarifas: TARIFAS });
   const impar = await reservar(env, { formato: "solo", total: 700001, fecha: sumarDias(FECHA, 20), clave: undefined });
-  es("total impar: anticipo hacia arriba, y una hora en singular", [paginaDe(impar).amount_total, estadoDe(env, impar.d.id).detalle], [350001, "Vicente solo, 1 hora, en la Costa de Oaxaca."]);
+  es("total impar: anticipo hacia arriba, y una hora en singular", [paginaDe(impar).amount_total, estadoDe(env, impar.d.id).detalle], [350001, "Vicente solo, 1 hora, en la costa de Oaxaca. El sonido lo pone quien contrata."]);
 });
 
 await grupo("reserva: datos, trampa, precio, fechas y cobros cerrados", async () => {
@@ -1028,13 +1087,13 @@ await grupo("reserva: datos, trampa, precio, fechas y cobros cerrados", async ()
   S.llamadas = [];
   es("todo mal", (await pedir(env, "POST", "/api/reserva", { datos: {} })).d, { error: "datos", campos: ["region", "formato", "moneda", "fecha", "lugar", "nombre", "correo", "telefono", "acepto"] });
   for (const [x, esperado] of [
-    [{ region: "constructor" }, "region"], [{ region: ["costa"] }, "region"], [{ formato: "trio" }, "formato"], [{ moneda: "gbp" }, "moneda"], [{ fecha: "2027-02-30" }, "fecha"], [{ hora: "25:00" }, "hora"],
+    [{ region: "constructor" }, "region"], [{ region: ["costa"] }, "region"], [{ formato: "cuarteto" }, "formato"], [{ moneda: "gbp" }, "moneda"], [{ fecha: "2027-02-30" }, "fecha"], [{ hora: "25:00" }, "hora"],
     [{ lugar: "x" }, "lugar"], [{ nombre: " A " }, "nombre"], [{ correo: "ana@gmail" }, "correo"], [{ acepto: "true" }, "acepto"],
     [{ telefono: "954 123" }, "telefono"], [{ telefono: "" }, "telefono"], [{ telefono: 9541234567 }, "telefono"], [{ telefono: "1234567890123456" }, "telefono"], [{ telefono: `${" -".repeat(15)}9541234567` }, "telefono"],
   ]) es(`rechaza ${JSON.stringify(x)}`, await campos(x), [esperado]);
   es("trampa para robots", [(await reservar(env, { sitio: "http://spam.test" })).d, (await reservar(env, { sitio: "x" })).estado], [{ error: "solicitud" }, 400]);
-  for (const total of [1799999, 0, "1800000", undefined, null]) es(`precio distinto (${total})`, await campos({ total }), { error: "precio", total: 1800000, horas: 3, musicos: 4 });
-  es("el precio de otra moneda", await campos({ moneda: "usd" }), { error: "precio", total: 100000, horas: 3, musicos: 4 });
+  for (const total of [1799999, 0, "1800000", undefined, null]) es(`precio distinto (${total})`, await campos({ total }), { error: "precio", total: 1800000, horas: 3, musicos: 4, sonido: "incluido" });
+  es("el precio de otra moneda", await campos({ moneda: "usd" }), { error: "precio", total: 100000, horas: 3, musicos: 4, sonido: "incluido" });
   const hoy = hoyMexico();
   es("fechas fuera de rango", [await campos({ fecha: sumarDias(hoy, 14) }), await campos({ fecha: sumarDias(hoy, 541) }), await campos({ fecha: "2020-01-01" })], Array(3).fill({ error: "fecha_fuera" }));
   es("nada de eso llega a Stripe ni crea filas", [S.llamadas.length, filasDe(env).length], [0, 0]);
@@ -1042,10 +1101,10 @@ await grupo("reserva: datos, trampa, precio, fechas y cobros cerrados", async ()
 
   // El precio cambia con la página abierta.
   await panel("POST", "ajustes", { tarifas: TARIFAS });
-  es("precio nuevo", await campos({}), { error: "precio", total: 2000000, horas: 3, musicos: 4 });
+  es("precio nuevo", await campos({}), { error: "precio", total: 2000000, horas: 3, musicos: 4, sonido: "cliente" });
   await panel("POST", "ajustes", { tarifas: con((t) => { t.formatos.banda = { horas: 1, musicos: 2 }; }) });
   es("mismo precio, pero menos horas o músicos de los que vio", [await campos({ total: 2000000, horas: 3 }), await campos({ total: 2000000, horas: 1, musicos: 4 }), await campos({ total: 2000000, horas: null })],
-    Array(3).fill({ error: "precio", total: 2000000, horas: 1, musicos: 2 }));
+    Array(3).fill({ error: "precio", total: 2000000, horas: 1, musicos: 2, sonido: "cliente" }));
   const igual = await reservar(env, { total: 2000000, horas: 1, musicos: 2, fecha: sumarDias(FECHA, 9), clave: undefined });
   es("lo que vio es lo que se guarda", [igual.estado, ((c) => [c.region, c.formato, c.horas, c.musicos])(estadoDe(env, igual.d.id))], [200, ["costa", "banda", 1, 2]]);
   await panel("POST", "ajustes", { tarifas: TARIFAS });
@@ -1081,7 +1140,7 @@ await grupo("reserva: datos, trampa, precio, fechas y cobros cerrados", async ()
   }
   const real = entorno({ STRIPE_SECRET_KEY: LLAVE.real });
   real.DB.filas("INSERT INTO ajustes VALUES ('cobros', 'si'), ('tarifas', ?)", JSON.stringify(TARIFAS));
-  es("llave real con precios: el de prueba no pasa y el guardado sí", [(await reservar(real)).d, paginaDe(await reservar(real, { total: 2000000 })).amount_total], [{ error: "precio", total: 2000000, horas: 3, musicos: 4 }, 1000000]);
+  es("llave real con precios: el de prueba no pasa y el guardado sí", [(await reservar(real)).d, paginaDe(await reservar(real, { total: 2000000 })).amount_total], [{ error: "precio", total: 2000000, horas: 3, musicos: 4, sonido: "cliente" }, 1000000]);
   env.DB.falla = () => true;
   es("sin base", (await reservar(env)).d, { error: "cerrado" });
 });
@@ -1107,7 +1166,7 @@ await grupo("reserva: la clave repetida es un solo intento", async () => {
   const corregida = await reservar(env, { fecha: otroDia, formato: "solo", moneda: "usd", total: 34000, nombre: "Ana L.", telefono: "9541234567", idioma: "en" });
   const c = estadoDe(env, id);
   es("volver y corregir cambia la misma fila", [corregida.d.id === id, filasDe(env).length, c.fecha, c.total, c.anticipo, c.moneda, c.nombre, c.telefono, c.idioma, c.detalle, sana(id)],
-    [true, 1, otroDia, 34000, 17000, "usd", "Ana L.", "9541234567", "en", "Vicente solo, 2 hours, on the coast of Oaxaca.", SANA]);
+    [true, 1, otroDia, 34000, 17000, "usd", "Ana L.", "9541234567", "en", "Vicente solo, 2 hours, on the coast of Oaxaca. Vicente brings the sound system.", SANA]);
   es("otra clave es otra reserva", [(await reservar(env, { clave: "otro-intento-distinto" })).d.id !== id, filasDe(env).length], [true, 2]);
   es("sin clave, o con una que no vale, también", [(await reservar(env, { clave: undefined })).estado, (await reservar(env, { clave: "corta" })).estado, (await reservar(env, { clave: { a: 1 } })).estado, filasDe(env).length], [200, 200, 200, 5]);
   env.DB.filas("DELETE FROM cotizaciones WHERE id <> ?", id);
@@ -1191,9 +1250,15 @@ await grupo("migración sobre una base con datos", async () => {
     id, haceDias(5), fecha, estado, extra.sesion ?? null, extra.pago ?? null);
   const [p, q] = ["p".repeat(22), "q".repeat(22)];
   alta(p, FECHA, "pendiente"); alta(q, sumarDias(FECHA, 1), "apartada", { sesion: "cs_test_vieja00001", pago: "pi_vieja" }); alta("r".repeat(22), sumarDias(FECHA, 1), "pendiente");
-  const antes = filasDe(env);
+  const antes = filasDe(env), FECHA_VIEJA = sumarDias(FECHA, 9);
+  env.DB.filas("INSERT INTO bloqueos (fecha, motivo) VALUES (?, 'Familia')", FECHA_VIEJA);
+  env.DB.filas("INSERT INTO propinas (id, creado, importe, moneda) VALUES ('cs_test_antigua0001', ?, 5000, 'mxn')", haceDias(9));
   resto.forEach((f) => env.DB.migrar(f));
-  es("conserva todo y completa lo nuevo", filasDe(env), antes.map((f) => ({ ...f, telefono: "", origen: "panel", clave: null, region: "", formato: "", horas: 0, musicos: 0 })));
+  es("conserva todo y completa lo nuevo", filasDe(env), antes.map((f) => ({ ...f, telefono: "", origen: "panel", clave: null, region: "", formato: "", horas: 0, musicos: 0,
+    devuelto: 0, disputa: null, disputa_estado: null, disputa_vence: null, saldo_pago: null, saldo_devuelto: 0, saldo_disputa: null, saldo_disputa_estado: null, saldo_disputa_vence: null,
+    devuelto_el: null, sonido: "", condiciones: null, recordado: null, factura_fallo: null, por_cobrar: 0, cancelo: "", por_devolver: 0, compensar: 0 })));
+  es("los días bloqueados siguen cerrados para todos, y las propinas, completas", [env.DB.filas("SELECT * FROM bloqueos"), env.DB.filas("SELECT importe, pago, devuelto, disputa FROM propinas")],
+    [[{ fecha: FECHA_VIEJA, motivo: "Familia", abierto: "" }], [{ importe: 5000, pago: null, devuelto: 0, disputa: null }]]);
   const panel = await panelDe(env);
   es("el panel las muestra", (await panel("GET", "datos")).d.cotizaciones.map((c) => [c.origen, c.telefono]), Array(3).fill(["panel", ""]));
   await pagado(env, pagar((await abrirPago(env, p)).id));
@@ -1337,6 +1402,7 @@ class Nodo {
   setAttribute(k, v) { this.atributos[k] = String(v); if (k === "hidden") this.hidden = true; }
   getAttribute(k) { return this.atributos[k] ?? null; }
   removeAttribute(k) { delete this.atributos[k]; }
+  after(...n) { for (const x of n) x.padre = this.padre; this.padre.hijos.splice(this.padre.hijos.indexOf(this) + 1, 0, ...n); }
   get id() { return this.atributos.id || ""; }
   get dataset() { return { foco: this.atributos["data-foco"] }; }
   get classList() { return { add() {}, remove() {} }; }
@@ -1369,39 +1435,50 @@ class Nodo {
     this[`on${type}`]?.();
     for (let x = this; x; x = x.padre) for (const f of x.oidos[type] || []) f({ type, target: this, currentTarget: x, preventDefault() {} });
   }
+  get form() { let x = this.padre; while (x && x.tag !== "form") x = x.padre; return x; }
+  dispatchEvent(e) { this.emitir(e.type); }
   focus() {} scrollIntoView() {} showModal() { this.abierto = true; } close() { this.abierto = false; this.onclose?.(); }
 }
-const PANEL_JS = ["const window = globalThis;", ...["preguntas", "panel"].map((f) => readFileSync(join(RAIZ, `sitio/assets/js/${f}.js`), "utf8"))].join("\n"); // el mismo orden que en la página
-/** Abre un apartado del panel con los datos de la API. */
-async function pantalla(env, panel, hash) {
+const [PREGUNTAS_JS, SOLO_PANEL_JS] = ["preguntas", "panel"].map((f) => readFileSync(join(RAIZ, `sitio/assets/js/${f}.js`), "utf8"));
+const PANEL_JS = ["const window = globalThis;", PREGUNTAS_JS, "Object.assign(window, lee);", SOLO_PANEL_JS].join("\n"); // el mismo orden que en la página
+/** Abre un apartado del panel con los datos de la API. `lee` cambia funciones de preguntas.js y `navegador` es el aparato desde el que se abre. */
+async function pantalla(env, panel, hash, lee = {}, navegador = navigator) {
   const documento = new Nodo("document");
   for (const id of ["contenido", "menu", "voz", "confirmar", "confirmar-titulo", "confirmar-texto", "confirmar-si", "confirmar-no"]) { const n = new Nodo(); n.setAttribute("id", id); documento.append(n); }
   Object.assign(documento, { createElement: (t) => new Nodo(t), getElementById: (id) => documento.querySelector(`#${id}`), body: new Nodo("body"), activeElement: null });
   let pendientes = 0;
-  const red = { corta: null, lecturas: 0 }; // «GET» o «escribir»: esa solicitud sí llega al servidor, pero su respuesta se pierde
+  const red = { corta: null, lecturas: 0, enviado: [] }; // «GET» o «escribir»: esa solicitud sí llega al servidor, pero su respuesta se pierde
   const buscar = async (ruta, { method, body }) => {
     pendientes++; red.lecturas += method === "GET" ? 1 : 0;
+    if (method !== "GET") red.enviado.push({ metodo: method, ruta, datos: JSON.parse(body) });
     try {
       const r = await pedir(env, method, ruta, { datos: body && JSON.parse(body), cookie: panel.cookie });
       if (red.corta === (method === "GET" ? "GET" : "escribir")) throw new TypeError("Failed to fetch"); 
       return { ok: r.estado < 400, status: r.estado, json: async () => r.d };
     } finally { pendientes--; }
   };
+  const lugar = { hash, pathname: "/panel/", origin: ORIGEN }, oyentes = {};
   const calma = async () => { for (let quieto = 0; quieto < 10; quieto = pendientes ? 0 : quieto + 1) await new Promise((r) => setImmediate(r)); };
-  new Function("document", "location", "history", "fetch", "addEventListener", "scrollTo", "scrollY", "CSS", PANEL_JS)(
-    documento, { hash, pathname: "/panel/", origin: ORIGEN }, { replaceState() {} }, buscar, () => {}, () => {}, 0, { escape: (x) => x });
+  new Function("document", "location", "history", "fetch", "addEventListener", "scrollTo", "scrollY", "CSS", "lee", "navigator", PANEL_JS)(
+    documento, lugar, { replaceState() {} }, buscar, (t, f) => { oyentes[t] = f; }, () => {}, 0, { escape: (x) => x }, lee, navegador);
   await calma();
   const $ = (s) => documento.querySelector(s);
   return {
-    $, red, texto: (s) => $(s)?.hidden === false ? $(s).textContent : null,
+    $, red, lugar, texto: (s) => $(s)?.hidden === false ? $(s).textContent : null,
     escribir(campos) { for (const [id, v] of Object.entries(campos)) { $(`#${id}`).value = v; $(`#${id}`).emitir("input"); } },
-    async tocar(s, tipo = "click") { $(s).emitir(tipo); await calma(); },
+    async tocar(s, tipo = "click") { (typeof s === "string" ? $(s) : s).emitir(tipo); await calma(); },
+    async ir(nuevo) { lugar.hash = nuevo; oyentes.hashchange(); await calma(); },
     async volver() { documento.emitir("visibilitychange"); await calma(); },
     /** Toca algo que pide confirmar y contesta; devuelve lo que se le advirtió. */
-    async confirmar(s, tipo = "click", si = true) {
+    async confirmar(s, tipo = "click", si = true) { // `si` también puede decir qué botones, en orden
       await this.tocar(s, tipo);
       if (!$("#confirmar").abierto) throw new Error(`${s} no pidió confirmar`);
       const texto = `${$("#confirmar-titulo").textContent} ${$("#confirmar-texto").textContent}`;
+      if (typeof si === "string") { // «vicente otra»: quién canceló y qué botón del segundo aviso
+        const dichos = [texto];
+        for (const boton of si.split(" ")) { await this.tocar(`#confirmar-${boton}`); dichos.push($("#confirmar-texto").textContent); }
+        return dichos.slice(0, -1).join(" ");
+      }
       await this.tocar(si ? "#confirmar-si" : "#confirmar-no");
       return texto;
     },
@@ -1413,12 +1490,12 @@ await grupo("pantalla del panel: cuestionario", async () => {
   const panel = await panelDe(env);
   const token = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
   const contesta = (cambios) => pedir(env, "PUT", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${token}` }, datos: { cambios, terminado: true } });
-  await contesta({ formatos: { ops: ["Solo"] }, precio_costa: { Solo: "6000", Banda: "9000", mas: "2" }, trato: { ok: false, dato: ["Lo que se le mostró."], texto: "La mitad me parece mucho" } });
+  await contesta({ formatos: { ops: ["Solo"] }, horas: { solo: "2 horas" }, precio_costa: { solo: "6000", banda: "9000" }, trato: { ok: false, dato: ["Lo que se le mostró."], texto: "La mitad me parece mucho" } });
   const avisa = async () => (await pantalla(env, panel, "#hoy")).$("#contenido").textContent.includes("Vicente no ha dicho que sí al trato");
   es("avisa que no aceptó el trato", await avisa(), true);
   const leido = (await pantalla(env, panel, "#ajustes")).$("#contenido").textContent;
   es("sus respuestas, con lo que se le mostró y sin precios de lo que no ofrece",
-    ["Solo: 6000 pesos", "¿Cuántas horas tocas por ese precio? 2", "Lo que se le mostró.", "La mitad me parece mucho", "9000"].map((t) => leido.includes(t)), [true, true, true, true, false]);
+    ["Solo, $6,000", "Solo, 2 horas", "Lo que se le mostró.", "La mitad me parece mucho", "$9,000"].map((t) => leido.includes(t)), [true, true, true, true, false]);
   await contesta({ trato: { ok: true, dato: ["Lo que se le mostró."] } });
   es("al aceptarlo deja de avisar", await avisa(), false);
 });
@@ -1435,6 +1512,7 @@ await grupo("pantalla del panel: reservas del sitio", async () => {
   await pagado(env, pagar(paginaDe(ana2).id));
   // Tom: 10 dígitos, en inglés y en dólares. Sanne: con clave de país.
   const tom = await reservar(env, { clave: undefined, fecha: dia(1), idioma: "en", moneda: "usd", total: 100000, nombre: "Tom", telefono: "(212) 555-0142" });
+  await panel("POST", "bloqueo", { desde: dia(2), abierto: "europa" });
   const sanne = await reservar(env, { clave: undefined, fecha: dia(2), idioma: "nl", region: "europa", moneda: "eur", total: 180000, nombre: "Sanne", telefono: "+31 6 12345678" });
   const eva = await reservar(env, { clave: undefined, fecha: dia(3), nombre: "Eva", telefono: "9541112233" });
   let p = await pantalla(env, panel, "#contratos");
@@ -1442,7 +1520,7 @@ await grupo("pantalla del panel: reservas del sitio", async () => {
   es("a otra persona sí se le ofrece otra", ficha(p, beto.d.id), ["Desde el sitio · sin pagarEsa fecha ya no está libre", "Ofrecerle otra fecha por WhatsApp", "/529540000000"]);
   const avisa = (id) => p.$(`#c-${id}`).textContent.includes("no trae la clave de país");
   es("avisa si la clave de México puede no ser la suya", [ficha(p, tom.d.id)[2], avisa(tom.d.id), ficha(p, sanne.d.id)[2], avisa(sanne.d.id), ficha(p, eva.d.id)[2], avisa(eva.d.id)], ["/522125550142", true, "/31612345678", false, "/529541112233", false]);
-  es("qué incluye, en español", [...p.$(`#c-${sanne.d.id}`).querySelectorAll("dd")].map((x) => x.textContent).includes("Vicente con banda (4 músicos), 3 horas, en Europa."));
+  es("qué incluye, en español", [...p.$(`#c-${sanne.d.id}`).querySelectorAll("dd")].map((x) => x.textContent).includes("Vicente con banda (4 músicos), 3 horas, en Europa. El sonido lo lleva Vicente."));
   es("su enlace sirve", mensaje(p, eva.d.id).endsWith(`/cotizacion/?c=${eva.d.id}`));
   p = await pantalla(env, panel, "#hoy");
   es("también en Por atender", [p.$("#b-atencion").textContent.match(/no trae la clave de país/g)?.length, /dos compromisos/.test(p.$("#b-atencion").textContent)], [1, false]);
@@ -1460,14 +1538,16 @@ await grupo("pantalla del panel: precios y cantidades", async () => {
   const env = entorno({ STRIPE_SECRET_KEY: LLAVE.real });
   const panel = await panelDe(env);
   const p = await pantalla(env, panel, "#ajustes");
-  const guardar = async (cambio) => { p.escribir({ "horas-solo": "2", "musicos-solo": "1", "costa-solo": "6000", "cambio-usd": cambio, "cambio-eur": "21" }); await p.tocar("#b-tarifas form", "submit"); return [p.texto("#cambio-usd-falla"), p.texto("#b-tarifas .resultado")]; };
+  const guardar = async (cambio) => { p.escribir({ "horas-solo": "2", "musicos-solo": "1", "costa-solo": "6000", "cambio-usd": cambio, "cambio-eur": "21", sonido: "incluido" }); await p.tocar("#b-tarifas form", "submit"); return [p.texto("#cambio-usd-falla"), p.texto("#b-tarifas .resultado")]; };
   const guardado = async () => (await panel("GET", "datos")).d.ajustes.tarifas?.cambio.usd;
   const LISTO = "Precios guardados. Falta encender los cobros para que la gente reserve en el sitio.";
   for (const [escrito, centavos] of [["18.4523", 1845], ["18,45", 1845], ["$ 18.5", 1850], ["19", 1900]]) es(`cambio «${escrito}»`, [await guardar(escrito), await guardado()], [[null, LISTO], centavos]);
   es("no se entiende: dice cómo escribirlo y quita el aviso anterior", await guardar("18.4.5"), ["Escribe solo la cantidad, por ejemplo 18.45.", null]);
   es("fuera de rango: dice el rango", [await guardar("1845"), await guardar("4.99"), await guardado()], [["Va de 5 a 100 pesos.", null], ["Va de 5 a 100 pesos.", null], 1900]);
   await guardar("18.45");
-  await p.tocar("#b-cobros button");
+  const pregunta = await p.confirmar("[data-foco=cobros]", "click", false);
+  es("antes de encender dice lo que falta y pide confirmar", [/^¿Encender los cobros\?/.test(pregunta), pregunta.includes("Vicente no ha mandado el cuestionario."), pregunta.includes("No has guardado sus precios"), (await panel("GET", "datos")).d.cobros], [true, true, false, false]);
+  await p.confirmar("[data-foco=cobros]");
   es("al encender los cobros ya no dice que falta encenderlos", [/^Cobros encendidos/.test(p.texto("#b-cobros .resultado")), p.texto("#b-tarifas .resultado"), p.texto("#precios-como").startsWith("Con estos precios la gente reserva")], [true, null, true]);
   await p.tocar("#b-cantidades form", "submit");
   es("propinas guardadas", p.texto("#b-cantidades .resultado"), "Guardado. El sitio ya sugiere estas cantidades.");
@@ -1541,6 +1621,8 @@ await grupo("panel: borrar los datos de una persona", async () => {
   es("cancelado con dinero por devolver: no", await olvidar({ contrato: c }), [409, "estado"]);
   env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoyMexico(), -1), b);
   env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoyMexico(), -2), c);
+  es("aunque la fecha pase, mientras no se le devuelva: no", await olvidar({ contrato: c }), [409, "estado"]);
+  await panel("POST", "cancelar", { id: c, resuelto: true });
   es("cuando la fecha pasó, los dos sí", [await olvidar({ contrato: b }), await olvidar({ contrato: c }), estadoDe(env, c).pago !== null], [200, 200, true]);
   // Se canceló, pero la persona alcanzó a pagar y el aviso no ha llegado.
   const e = await crear(3), se = await abrirPago(env, e, "192.0.2.122");
@@ -1711,8 +1793,15 @@ await grupo("contrato pagado: cambiar fecha, hora o lugar", async () => {
   es("liquidada: cambia sin tocar Stripe", [await mover(g, { fecha: dia(16) }), estadoDe(env, g).fecha, S.llamadas.filter((l) => l.ruta.startsWith("/v1/invoices")).length], [200, dia(16), 0]);
 
   es("pendiente o que no existe: no", [await mover(espera, { fecha: dia(20) }), (await panel("POST", "mover", { id: "A".repeat(22), fecha: dia(20), hora: "", lugar: "X" })).estado], [[409, "estado"], 404]);
+  // Se canceló y va a usar lo pagado en otra fecha: revive con su dinero. Si ya se le devolvió algo, no.
   await panel("POST", "cancelar", { id: g });
-  es("cancelada: no", await mover(g, { fecha: dia(21) }), [409, "estado"]);
+  es("cancelada y pagada: toma otra fecha", [await mover(g, { fecha: dia(21) }), estadoDe(env, g).estado, estadoDe(env, g).fecha, estadoDe(env, g).por_devolver], [200, "liquidada", dia(21), 0]);
+  await panel("POST", "cancelar", { id: g });
+  env.DB.filas("UPDATE cotizaciones SET devuelto = 1 WHERE id = ?", g);
+  es("si ya se le devolvió algo: no", await mover(g, { fecha: dia(22) }), [409, "estado"]);
+  const sinPago = await crear(23);
+  await panel("POST", "cancelar", { id: sinPago });
+  es("cancelada sin pagar: no", (await panel("POST", "mover", { id: sinPago, fecha: dia(24), hora: "", lugar: "Zipolite" })).estado, 409);
   // La cancelan mientras se cambia: no revive ni queda factura por cobrar.
   const h = await pagada(24);
   env.DB.falla = (q) => { if (q.startsWith("UPDATE cotizaciones SET fecha = ?1")) { env.DB.falla = null; env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", h); } return false; };
@@ -1748,7 +1837,7 @@ await grupo("pagos que el aviso de Stripe no contó y cambios desde dos disposit
   es("viéndolo ya pagado, sí", [await pedirle("cancelar", { id: a, estado: "liquidada" }), estadoDe(env, a).estado], [200, "cancelada"]);
   const b = await crear(1), sb = await abrir(b);
   pagar(sb.id);
-  es("cancelar: el anticipo que nadie había registrado queda a la vista", [(await panel("POST", "cancelar", { id: b, estado: "pendiente" })).d.devolver, estadoDe(env, b).estado, estadoDe(env, b).pago === sb.payment_intent], [true, "conflicto", true]);
+  es("cancelar: el anticipo que nadie había registrado queda a la vista", [(await panel("POST", "cancelar", { id: b, estado: "pendiente" })).d.devolver > 0, estadoDe(env, b).estado, estadoDe(env, b).pago === sb.payment_intent], [true, "conflicto", true]);
 
   const b2 = await crear(2), sb2 = await abrir(b2);
   pagar(sb2.id);
@@ -1788,12 +1877,12 @@ await grupo("pagos que el aviso de Stripe no contó y cambios desde dos disposit
   // Otro lugar: lo que incluye ya no nombra la zona anterior.
   const h = (await reservar(env, { clave: undefined, fecha: dia(14) }));
   await pagado(env, pagar(paginaDe(h).id));
-  const zona = estadoDe(env, h.d.id).detalle.includes("Costa de Oaxaca");
+  const zona = estadoDe(env, h.d.id).detalle.includes("costa de Oaxaca");
   await mover(h.d.id, { hora: "17:00" });
-  const igual = estadoDe(env, h.d.id).detalle.includes("Costa de Oaxaca");
+  const igual = estadoDe(env, h.d.id).detalle.includes("costa de Oaxaca");
   await mover(h.d.id, { lugar: "Roma Norte, Ciudad de México" });
   const visto = (await panel("GET", "datos")).d.cotizaciones.find((x) => x.id === h.d.id).detalle;
-  es("en otro lugar, el trato no nombra dos", [zona, igual, estadoDe(env, h.d.id).detalle, visto], [true, true, "Vicente con banda (4 músicos), 3 horas.", "Vicente con banda (4 músicos), 3 horas."]);
+  es("en otro lugar, el trato no nombra dos", [zona, igual, estadoDe(env, h.d.id).detalle, visto], [true, true, "Vicente con banda (4 músicos), 3 horas. El sonido lo lleva Vicente.", "Vicente con banda (4 músicos), 3 horas. El sonido lo lleva Vicente."]);
 
   // Borrar los datos: lo escrito a mano también puede traer nombres.
   const detalles = [];
@@ -1868,7 +1957,7 @@ await grupo("pantalla del panel: contratos pagados, vencidos y datos borrados", 
   p.escribir({ [`m-fecha-${id}`]: dia(3) });
   await p.confirmar(forma, "submit");
   S.falla = null;
-  es("si la factura no sale, lo dice y deja mandarla", [estadoDe(env, id).fecha, p.texto("#b-lista .resultado").includes("La factura nueva no salió: mándala desde aquí.Mandar la factura")], [dia(3), true]);
+  es("si la factura no sale, lo dice y deja mandarla", [estadoDe(env, id).fecha, p.texto("#b-lista .resultado").includes("La factura nueva no salió. Mándala desde aquí.Mandar la factura")], [dia(3), true]);
   await p.tocar(`#b-lista .resultado [data-foco=f-${id}]`);
   es("y sale", [p.texto("#b-lista .resultado"), Boolean(estadoDe(env, id).factura_url)], ["Se mandó la factura del saldo a Ana López. Le llega por correo.", true]);
 
@@ -1953,12 +2042,12 @@ await grupo("pantalla del panel: lo que dice coincide con lo que pasó", async (
   p = await pantalla(env, panel, "#contratos");
   p.escribir({ [`m-fecha-${dani}`]: dia(9) });
   es("no promete libre un día bloqueado", (await p.confirmar(`#c-${dani} form`, "submit")).includes("vuelve a estar libre"), false);
-  await p.confirmar(`[data-foco=x-${dani}]`);
+  await p.confirmar(`[data-foco=x-${dani}]`, "click", "si si");
   es("cancelado ya no dice cuándo vence su saldo", [estadoDe(env, dani).estado, / vence el | venció el /.test(p.$(`#c-${dani}`).textContent)], ["cancelada", false]);
 
   // Borrar los datos de quien no pagó no habla de su pago; de quien pagó, sí.
   await panel("POST", "cancelar", { id: beto });
-  env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoyMexico(), -1), dani);
+  env.DB.filas("UPDATE cotizaciones SET fecha = ?, por_devolver = 0 WHERE id = ?", sumarDias(hoyMexico(), -1), dani);
   p = await pantalla(env, panel, "#contratos");
   es("lo que queda en Stripe", [(await p.confirmar(`[data-foco=o-${beto}]`, "click", false)).includes("En Stripe quedan"), (await p.confirmar(`[data-foco=o-${dani}]`, "click", false)).includes("En Stripe quedan los datos de su pago.")], [false, true]);
 
@@ -2018,26 +2107,1113 @@ await grupo("pantalla del panel: propinas, viaje y enlace del cuestionario", asy
   es("si cambia algo después, avisa", [await avisa(), (await pantalla(env, panel, "#ajustes")).$("#b-cuestionario").textContent.includes("Cambió sus respuestas hoy.")], [true, true]);
 });
 
-await grupo("encender cobros con llave real", async () => {
+await grupo("encender cobros con llave real, y comprobar sin encender", async () => {
   const env = entorno({ STRIPE_SECRET_KEY: LLAVE.real });
   const panel = await panelDe(env);
   const abierto = async () => (await pedir(env, "GET", "/api/estado")).d.abierto;
+  const cobros = async (x) => { const r = await panel("POST", "cobros", x); return { estado: r.estado, ...r.d }; };
+  const mal = (r) => r.pasos.filter((p) => !p.bien).map((p) => p.texto);
+  const quedo = () => [S.clientes.size, S.facturas.size, abiertas().length];
+  S.destinos = [{ url: `${ORIGEN}/api/webhook`, status: "enabled", enabled_events: ["*"] }];
+
   S.falla = () => true;
-  es("si Stripe la rechaza, no enciende", [(await panel("POST", "cobros", { activo: true })).d, await abierto()], [{ error: "stripe", detalle: "Fallo simulado de Stripe" }, false]);
-  S.falla = (l) => l.ruta.startsWith("/v1/invoices");
-  es("sin permiso de facturas no enciende", [(await panel("POST", "cobros", { activo: true })).estado, await abierto(), S.sesiones.size], [409, false, 0]);
-  S.falla = null; S.activa = false;
-  es("con la cuenta sin activar no enciende", [(await panel("POST", "cobros", { activo: true })).d, await abierto(), S.sesiones.size], [{ error: "stripe", inactiva: true }, false, 0]);
+  const caido = await cobros({ activo: true });
+  es("si Stripe no responde, no enciende y dice por qué", [caido.estado, caido.error, caido.detalle, await abierto()], [409, "stripe", "No se pudo leer la cuenta. Stripe dijo «Fallo simulado de Stripe»", false]);
+  S.falla = null;
+  S.prohibe = (l) => l.metodo === "POST" && l.ruta === "/v1/invoices";
+  const sinFacturas = await cobros({ activo: true });
+  es("sin permiso de facturas no enciende, lo dice claro y no deja nada", [sinFacturas.estado, sinFacturas.detalle, mal(sinFacturas), await abierto(), quedo()],
+    [409, "La llave de Stripe no tiene permiso para hacer facturas.", ["La llave de Stripe no tiene permiso para hacer facturas."], false, [0, 0, 0]]);
+  S.prohibe = (l) => l.ruta === "/v1/customers";
+  es("sin permiso de clientes", mal(await cobros({ comprobar: true })), ["La llave de Stripe no tiene permiso para crear clientes."]);
+  S.prohibe = null; S.activa = false;
+  const inactiva = await cobros({ activo: true });
+  es("con la cuenta sin activar no enciende", [inactiva.error, inactiva.inactiva, "detalle" in inactiva, await abierto()], ["stripe", true, false, false]);
   S.activa = true;
-  es("enciende", [(await panel("POST", "cobros", { activo: true })).estado, await abierto()], [200, true]);
-  const [s] = S.sesiones.values();
-  es("la comprobación es de US$5 y queda cerrada", [s.amount_total, s.currency, s.status], [500, "usd", "expired"]);
-  es("apaga sin llamar a Stripe", [(await panel("POST", "cobros", { activo: false })).estado, await abierto()], [200, false]);
-  es("activo debe ser sí o no", (await panel("POST", "cobros", { activo: "si" })).estado, 422);
+
+  // Comprobar: lo mismo, sin tocar el ajuste.
+  S.llamadas = [];
+  const bien = await cobros({ comprobar: true });
+  es("comprobar no enciende", [bien.estado, bien.ok, bien.advertencias, mal(bien), bien.pasos.length, await abierto(), (await panel("GET", "datos")).d.cobros], [200, true, [], [], 9, false, false]);
+  es("todo lo que hizo lo deshizo", quedo(), [0, 0, 0]);
+  const pagina = S.llamadas.find((l) => l.metodo === "POST" && l.ruta === "/v1/checkout/sessions").p, factura = S.llamadas.find((l) => l.metodo === "POST" && l.ruta === "/v1/invoices").p;
+  const deVerdad = async () => { const otro = entorno(); await reservar(otro, { clave: undefined }); return [...S.llamadas.at(-1).p.keys()].sort(); };
+  es("abre una página con los mismos parámetros que un anticipo", [...pagina.keys()].sort(), await deVerdad());
+  es("la comprobación no se confunde con un pago ni le escribe a nadie", [pagina.get("metadata[tipo]"), factura.get("metadata[tipo]"), pagina.get("customer_email"), S.llamadas.some((l) => /\/(send|finalize)$/.test(l.ruta))], ["ensayo", "ensayo", "comprobacion@example.com", false]);
+
+  // Advertencias: se dicen y no impiden encender.
+  S.deposita = false; S.destinos[0].enabled_events = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "invoice.paid"];
+  const ojo = await cobros({ activo: true });
+  es("enciende con advertencias", [ojo.estado, ojo.cobros, await abierto(), ojo.advertencias], [200, true, true, [
+    "Stripe todavía no puede mandar el dinero al banco. Revisa en Stripe los datos de la cuenta bancaria.",
+    "Al webhook de Stripe le faltan estos eventos para avisar de todo. charge.refunded, charge.dispute.created, charge.dispute.updated, charge.dispute.closed."]]);
+  S.deposita = true; S.destinos[0].status = "disabled";
+  es("webhook apagado o de otro sitio", (await cobros({ comprobar: true })).advertencias, [`En Stripe no hay un webhook encendido para ${ORIGEN}/api/webhook. Sin él, los pagos se registran tarde.`]);
+  S.prohibe = (l) => l.ruta === "/v1/webhook_endpoints";
+  const ciega = await cobros({ comprobar: true });
+  es("si la llave no deja leer los webhooks, no se inventa", [ciega.ok, ciega.advertencias], [true, ["No se pudo revisar si Stripe avisa de todos los pagos, porque la llave no tiene permiso para leer sus webhooks."]]);
+  es("comprobar no apaga", await abierto(), true);
+  S.prohibe = null; S.llamadas = [];
+  es("apaga sin llamar a Stripe", [(await cobros({ activo: false })).estado, S.llamadas.length, await abierto()], [200, 0, false]);
+  es("activo debe ser sí o no", [(await cobros({ activo: "si" })).estado, (await cobros({ comprobar: "si" })).estado, (await cobros({})).estado], [422, 422, 422]);
   env.STRIPE_WEBHOOK_SECRET = "";
-  es("sin firma del webhook no enciende", (await panel("POST", "cobros", { activo: true })).estado, 409);
+  es("sin firma del webhook no enciende", [(await cobros({ activo: true })).estado, mal(await cobros({ comprobar: true }))], [409, ["Falta la firma del webhook, así que los pagos no se registrarían."]]);
   env.STRIPE_SECRET_KEY = "";
-  es("sin llave no enciende", [(await panel("POST", "cobros", { activo: true })).estado, (await panel("GET", "datos")).d.modo], [409, "sin_llave"]);
+  es("sin llave no enciende", [(await cobros({ activo: true })).estado, mal(await cobros({ comprobar: true })), (await panel("GET", "datos")).d.modo], [409, ["Falta la llave de Stripe."], "sin_llave"]);
+});
+
+/* ---------- agenda: viajes y temporada en Europa ---------- */
+await grupo("agenda: la portada y el servidor dicen lo mismo", async () => {
+  const { fechaCerrada } = await import("../functions/_agenda.js");
+  const hoy = hoyMexico(), dia = (n) => sumarDias(hoy, n);
+  let semilla = 7;
+  const azar = (n) => { semilla = (semilla * 48271) % 2147483647; return semilla % n; };
+  const distintos = [];
+  let cerrados = 0, libres = 0;
+  for (let vuelta = 0; vuelta < 60; vuelta++) {
+    const env = entorno();
+    for (let i = 0; i < 8; i++) {
+      const [f, zona] = [dia(20 + azar(24)), ["costa", "mexico", "europa", ""][azar(4)]];
+      env.DB.filas("INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, estado, region, origen) VALUES (?, '', 'X', ?, 'X', 'X', 'mxn', 2, 1, ?, ?, ?)",
+        `x${i}`, f, ["apartada", "liquidada", "pendiente", "cancelada", "conflicto"][azar(5)], zona, zona ? "sitio" : "panel");
+    }
+    for (let i = 0; i < 9; i++) env.DB.filas("INSERT OR IGNORE INTO bloqueos VALUES (?, '', ?)", dia(20 + azar(24)), azar(3) ? "europa" : "");
+    for (let i = 0; i < 2; i++) env.DB.filas("INSERT INTO conciertos (id, fecha, lugar, ciudad) VALUES (?, ?, 'X', 'X')", `k${i}`, dia(20 + azar(24)));
+    const e = (await pedir(env, "GET", "/api/estado")).d;
+    // La cuenta que hace la portada con lo que recibe.
+    const libre = (f, zona) => !e.ocupadas.includes(f) && e.temporada.includes(f) === (zona === "europa")
+      && ![...Array(e.reserva.viaje[zona])].some((_, i) => [-(i + 1), i + 1].some((n) => e.comprometidas.includes(sumarDias(f, n))));
+    if (e.temporada.some((f) => e.ocupadas.includes(f))) distintos.push(["temporada dentro de ocupadas", vuelta]);
+    for (let n = 18; n < 46; n++) for (const zona of ["costa", "mexico", "europa"]) {
+      const [aqui, alla] = [libre(dia(n), zona), !(await fechaCerrada(env, dia(n), zona))];
+      if (aqui !== alla) distintos.push([vuelta, dia(n), zona, aqui, alla]);
+      if (alla) libres++; else cerrados++;
+    }
+  }
+  es("60 agendas al azar, día por día y zona por zona", [distintos.slice(0, 3), libres > 500, cerrados > 500], [[], true, true]);
+});
+
+const MEXICO = { region: "mexico", total: 2600000 };
+await grupo("agenda: una reserva en México cierra también los días de viaje", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const dia = (n) => sumarDias(FECHA, n);
+  const intento = async (x) => { const r = await reservar(env, { clave: undefined, ...x }); return r.estado === 200 ? 200 : r.d.error; };
+  const estado = async () => { const { ocupadas, comprometidas, temporada, reserva } = (await pedir(env, "GET", "/api/estado")).d; return { ocupadas, comprometidas, temporada, viaje: reserva.viaje }; };
+  const [ayer, manana] = [paginaDe(await reservar(env, { clave: undefined, fecha: dia(-1) })), paginaDe(await reservar(env, { clave: undefined, fecha: dia(2) }))];
+  const delPanel = await abrirPago(env, (await panel("POST", "cotizacion", { ...COTIZACION, fecha: dia(1) })).d.id, "192.0.2.90");
+  const mia = await reservar(env, { clave: undefined, ...MEXICO });
+  es("sin pagar no cierra nada", (await estado()).ocupadas, []);
+  await pagado(env, pagar(paginaDe(mia).id));
+  es("pagada: el día, el anterior y el siguiente", await estado(), { ocupadas: [dia(-1), FECHA, dia(1)], comprometidas: [FECHA], temporada: [], viaje: { costa: 0, mexico: 1, europa: 0 } });
+  es("cierra la página de quien estaba por pagar la víspera; la de dos días después y la del panel siguen", [ayer.status, manana.status, delPanel.status], ["expired", "open", "open"]);
+  es("en la costa: ni la víspera ni el día siguiente, y dos días después sí", [await intento({ fecha: dia(-1) }), await intento({ fecha: dia(1) }), await intento({ fecha: dia(2) })], ["fecha_ocupada", "fecha_ocupada", 200]);
+  es("en México tampoco a dos días: chocarían los viajes solo si toca el compromiso", [await intento({ ...MEXICO, fecha: dia(1) }), await intento({ ...MEXICO, fecha: dia(2) })], ["fecha_ocupada", 200]);
+  await pagado(env, pagar(delPanel.id));
+  es("la del panel se paga aunque sea día de viaje: Vicente ya decidió", filasDe(env).find((c) => c.sesion === delPanel.id).estado, "apartada");
+
+  // Para tocar en México hacen falta libres el día antes y el de después.
+  await panel("POST", "bloqueo", { desde: dia(10) });
+  await panel("POST", "concierto", { fecha: dia(20), lugar: "Bar", ciudad: "Zipolite" });
+  await pagado(env, pagar(paginaDe(await reservar(env, { clave: undefined, fecha: dia(30) })).id));
+  const junto = [];
+  for (const n of [9, 11, 19, 21, 29, 31]) junto.push(await intento({ ...MEXICO, fecha: dia(n) }), await intento({ fecha: dia(n) }));
+  es("junto a un bloqueo, un concierto o una reserva: México no, la costa sí", junto, Array(6).fill(["fecha_ocupada", 200]).flat());
+  es("con un día de por medio, sí", await intento({ ...MEXICO, fecha: dia(12) }), 200);
+});
+
+await grupo("agenda: la regla se aplica al guardar, al abrir el pago y al confirmar", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const dia = (n) => sumarDias(FECHA, n);
+  // Al guardar: el día se ocupa entre la revisión y el INSERT.
+  env.DB.falla = (q) => { if (q.includes("INSERT INTO cotizaciones")) { env.DB.falla = null; env.DB.filas("INSERT INTO bloqueos (fecha) VALUES (?)", dia(1)); } return false; };
+  es("se ocupa la víspera mientras se guarda", [(await reservar(env, { ...MEXICO })).d, filasDe(env).length, S.sesiones.size], [{ error: "fecha_ocupada" }, 0, 0]);
+  // Al abrir el pago: se ocupa mientras Stripe hace la página.
+  S.falla = (l) => { if (l.metodo === "POST" && l.ruta === "/v1/checkout/sessions") env.DB.filas("INSERT INTO bloqueos (fecha) VALUES (?)", dia(6)); return false; };
+  es("se ocupa mientras se abre la página", [(await reservar(env, { ...MEXICO, fecha: dia(5) })).d, abiertas().length], [{ error: "fecha_ocupada" }, 0]);
+  S.falla = null;
+  // Al confirmar: dos personas pagan casi a la vez días que no caben juntos, y la segunda página no alcanzó a cerrarse.
+  const [a, b] = [await reservar(env, { ...MEXICO, clave: undefined, fecha: dia(20) }), await reservar(env, { clave: undefined, fecha: dia(21), nombre: "Beto" })];
+  const [pa, pb] = [pagar(paginaDe(a).id), pagar(paginaDe(b).id)];
+  await pagado(env, pa); await pagado(env, pb);
+  es("la segunda queda en conflicto, no en dos lugares a la vez", [estadoDe(env, a.d.id).estado, estadoDe(env, b.d.id).estado], ["apartada", "conflicto"]);
+  es("avisa que se devuelva o se cambie", AVISOS.at(-1), { tipo: "conflicto", titulo: "Pagaron $9,000 MXN y la fecha no quedó apartada", texto: AVISOS.at(-1).texto, ruta: "#hoy" });
+  es("con el lugar y qué hacer", /en Mazunte, Oaxaca\. Ponle otra fecha a su contrato o devuelve el dinero en Stripe\.$/.test(AVISOS.at(-1).texto));
+  // Vicente sí puede aceptarla ese día: la regla de viaje no aplica a lo que decide en el panel.
+  es("desde el panel se le puede poner ese mismo día", [(await panel("POST", "mover", { id: b.d.id, fecha: dia(21), hora: "20:00", lugar: "Mazunte, Oaxaca" })).estado, estadoDe(env, b.d.id).estado], [200, "apartada"]);
+});
+
+await grupo("agenda: Europa solo se vende en temporada", async () => {
+  const env = entorno();
+  const panel = await panelDe(env);
+  const dia = (n) => sumarDias(FECHA, n);
+  const EUROPA = { region: "europa", moneda: "eur", total: 180000 };
+  const intento = async (x) => { const r = await reservar(env, { clave: undefined, ...x }); return r.estado === 200 ? 200 : r.d.error; };
+  const estado = async () => (await pedir(env, "GET", "/api/estado")).d;
+  es("sin temporada no se vende ni se publica el precio", [await intento(EUROPA), (await estado()).reserva.precios.europa.banda], ["fecha_ocupada", null]);
+  await panel("POST", "bloqueo", { desde: dia(4), motivo: "Familia" });
+  es("marcar la temporada no abre lo que ya estaba cerrado", (await panel("POST", "bloqueo", { desde: FECHA, hasta: dia(5), motivo: "Gira", abierto: "europa" })).d, { ok: true, dias: 5, cerrados: [dia(4)] });
+  const e = await estado();
+  es("la portada la recibe aparte de lo ocupado", [e.ocupadas, e.temporada, e.comprometidas, e.reserva.precios.europa.banda.eur], [[dia(4)], [FECHA, dia(1), dia(2), dia(3), dia(5)], [FECHA, dia(1), dia(2), dia(3), dia(4), dia(5)], 180000]);
+  es("allá sí; en la costa y en México no, ni la víspera del viaje", [await intento(EUROPA), await intento({}), await intento(MEXICO), await intento({ ...MEXICO, fecha: dia(-1) }), await intento({ fecha: dia(-1) }), await intento({ ...EUROPA, fecha: dia(-1) }), await intento({ ...EUROPA, fecha: dia(4) })],
+    [200, "fecha_ocupada", "fecha_ocupada", "fecha_ocupada", 200, "fecha_ocupada", "fecha_ocupada"]);
+  es("el panel cotiza cualquier día de la temporada", (await panel("POST", "cotizacion", COTIZACION)).estado, 200);
+  await pagado(env, pagar(paginaDe(await reservar(env, { ...EUROPA, clave: undefined, fecha: dia(2) })).id));
+  es("vendido ese día, sale de la temporada", [(await estado()).temporada, (await estado()).ocupadas], [[FECHA, dia(1), dia(3), dia(5)], [dia(2), dia(4)]]);
+
+  // Se quita un día o se cierra: quien estaba por pagar ahí ya no puede.
+  const [s1, s3] = [paginaDe(await reservar(env, { ...EUROPA, clave: undefined, fecha: dia(1) })), paginaDe(await reservar(env, { ...EUROPA, clave: undefined, fecha: dia(3) }))];
+  await panel("DELETE", "bloqueo", { fecha: dia(1) });
+  es("quitar el día cierra su página, no las demás", [s1.status, s3.status], ["expired", "open"]);
+  await panel("POST", "bloqueo", { desde: dia(3) });
+  es("cerrarlo para todos también, y no se queda con el motivo anterior", [s3.status, env.DB.filas("SELECT motivo, abierto FROM bloqueos WHERE fecha = ?", dia(3))], ["expired", [{ motivo: "", abierto: "" }]]);
+  es("solo se puede abrir para Europa", (await panel("POST", "bloqueo", { desde: dia(9), abierto: "costa" })).estado, 422);
+  // Un concierto con viaje en plena temporada: esos días ya no se venden allá.
+  const r = (await panel("POST", "concierto", { fecha: dia(0), lugar: "Paradiso", ciudad: "Ámsterdam", antes: 0, despues: 5 })).d;
+  es("los días de viaje de un concierto se cierran también en temporada", [r.viaje, r.ocupados, (await estado()).temporada], [[dia(1), dia(5)], [dia(2), dia(3), dia(4)], []]);
+  // Muy lejos o muy pronto no se puede apartar: tampoco se publica el precio.
+  env.DB.filas("DELETE FROM bloqueos");
+  await panel("POST", "bloqueo", { desde: sumarDias(hoyMexico(), 14), abierto: "europa" });
+  es("temporada fuera del plazo para reservar: sin precio", (await estado()).reserva.precios.europa.banda, null);
+});
+
+/* ---------- revisión diaria ---------- */
+const llamadasA = (ruta, metodo = "POST") => S.llamadas.filter((l) => l.metodo === metodo && (ruta instanceof RegExp ? ruta.test(l.ruta) : l.ruta === ruta)).length;
+/** Contratos del panel con el anticipo pagado; `vence` cambia el límite del saldo. */
+const contratos = (env, panel) => {
+  let n = 0;
+  return async (vence, extra = {}) => {
+    const { id } = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 2 * n), ...extra })).d;
+    await pagado(env, pagar((await abrirPago(env, id, `192.0.${3 + (n >> 7)}.${1 + (n++ & 127)}`)).id));
+    if (vence) env.DB.filas("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?", vence, id);
+    return id;
+  };
+};
+
+await grupo("revisión diaria: una vez al día, sin tardar ni fallar", async () => {
+  const env = entorno();
+  const visita = (x) => pedir(env, "GET", "/api/estado", x);
+  const revisiones = () => llamadasA("/v1/checkout/sessions", "GET");
+  await visita();
+  es("si ya se hizo hoy, no llama a Stripe", S.llamadas.length, 0);
+  porRevisar(env);
+  await Promise.all([visita(), visita(), visita()]);
+  await visita();
+  es("cuatro visitas, una revisión", revisiones(), 1);
+  env.DB.filas("UPDATE ajustes SET valor = ? WHERE clave = 'mantenimiento'", sumarDias(hoyMexico(), -1));
+  const panel = await panelDe(env);
+  await panel("GET", "datos"); await visita();
+  es("al día siguiente otra vez, y también la dispara el panel", revisiones(), 2);
+  // Stripe tarda: la portada responde sin esperarlo.
+  porRevisar(env);
+  let soltar;
+  const espera = new Promise((r) => { soltar = r; });
+  S.pausa = () => espera;
+  const r = await visita({ sinEsperar: true });
+  es("responde antes de que Stripe conteste", [r.estado, r.d.abierto], [200, true]);
+  soltar(); S.pausa = null;
+  await r.aparte;
+  porRevisar(env);
+  S.falla = () => true;
+  es("si Stripe falla, la portada ni se entera", [(await visita()).estado, (await panel("GET", "datos")).estado], [200, 200]);
+  S.falla = null;
+  porRevisar(env);
+  env.DB.falla = (q) => q.includes("'mantenimiento'");
+  es("si falla la base, tampoco", (await visita()).estado, 200);
+  env.DB.falla = null; env.STRIPE_SECRET_KEY = "";
+  await visita();
+  es("sin llave no gasta el día", env.DB.filas("SELECT * FROM ajustes WHERE clave = 'mantenimiento'"), []);
+});
+
+await grupo("revisión diaria: recuerda el saldo 14 y 3 días antes, y el día que vence", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), nuevo = contratos(env, panel), hoy = hoyMexico();
+  const id = await nuevo(), f = S.facturas.get(estadoDe(env, id).factura);
+  const correos = async (...faltan) => {
+    const salen = [];
+    for (const n of faltan) {
+      env.DB.filas("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?", sumarDias(hoy, n), id);
+      porRevisar(env); S.claves.clear();
+      const antes = f.enviada;
+      await pedir(env, "GET", "/api/estado");
+      salen.push(f.enviada - antes);
+    }
+    return salen;
+  };
+  es("la factura salió con sus días contados", estadoDe(env, id).recordado, 53);
+  es("un correo en cada momento, y nada en los demás días", await correos(20, 15, 14, 13, 4, 3, 2, 1, 0, 0), [0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  es("vencida ya no se manda otra vez", await correos(-1, -5), [0, 0]);
+  env.DB.filas("UPDATE cotizaciones SET recordado = 10 WHERE id = ?", id);
+  es("si salió hace poco, no repite el de 14 días", await correos(9, 3), [0, 1]);
+  env.DB.filas("UPDATE cotizaciones SET recordado = NULL WHERE id = ?", id);
+  es("si la revisión se saltó días, lo manda una vez en cuanto puede", await correos(11, 10, 2, 1), [1, 0, 1, 0]);
+  // Falla: no se da por hecho.
+  env.DB.filas("UPDATE cotizaciones SET recordado = 20 WHERE id = ?", id);
+  S.falla = (l) => l.ruta.endsWith("/send");
+  es("si Stripe no lo manda, queda para mañana", [await correos(14), estadoDe(env, id).recordado], [[0], 20]);
+  S.falla = null;
+  es("y mañana sale", await correos(13), [1]);
+  // Ya pagó y el aviso no llegó: se registra en vez de cobrarle otra vez.
+  Object.assign(f, { status: "paid" });
+  es("a quien ya pagó no se le escribe", [await correos(3), estadoDe(env, id).estado], [[0], "liquidada"]);
+  // Dos visitas del mismo día no lo mandan dos veces, aunque una revisión se repitiera.
+  const otro = await nuevo(sumarDias(hoy, 3)), g = S.facturas.get(estadoDe(env, otro).factura);
+  porRevisar(env);
+  await Promise.all([pedir(env, "GET", "/api/estado"), panel("GET", "datos"), pedir(env, "GET", "/api/estado")]);
+  es("tres visitas a la vez, un correo", g.enviada, 2);
+  const cancelado = await nuevo(sumarDias(hoy, 3)), k = S.facturas.get(estadoDe(env, cancelado).factura);
+  await panel("POST", "cancelar", { id: cancelado });
+  porRevisar(env);
+  await pedir(env, "GET", "/api/estado");
+  es("uno cancelado no recibe nada", k.enviada, 1);
+});
+
+await grupo("revisión diaria: registra lo que Stripe cobró y el webhook no contó", async () => {
+  const env = entorno();
+  const propina = async () => pagar((await pedir(env, "POST", "/api/propina", { datos: { importe: 20000, moneda: "mxn" }, ip: `198.18.0.${++redes & 255}` })).d.url.split("/").pop());
+  const p = await propina(), r = await reservar(env, { clave: undefined });
+  pagar(paginaDe(r).id);
+  const vieja = await propina(), ajena = await propina(), abierta = await reservar(env, { clave: undefined, fecha: sumarDias(FECHA, 3) });
+  vieja.created -= 5 * 86_400; ajena.metadata = {};
+  porRevisar(env); AVISOS.length = 0;
+  await pedir(env, "GET", "/api/estado");
+  const c = estadoDe(env, r.d.id);
+  es("la propina, con su pago", env.DB.filas("SELECT id, importe, pago FROM propinas"), [{ id: p.id, importe: 20000, pago: p.payment_intent }]);
+  es("la reserva, con su factura; lo que no se pagó sigue igual", [c.estado, S.facturas.get(c.factura).enviada, estadoDe(env, abierta.d.id).estado], ["apartada", 1, "pendiente"]);
+  es("avisa de las dos", AVISOS.map((a) => a.tipo).sort(), ["apartada", "propina"]);
+  porRevisar(env); S.llamadas = [];
+  await pedir(env, "GET", "/api/estado");
+  es("lo registrado no se vuelve a tocar", [S.llamadas.map((l) => `${l.metodo} ${l.ruta}`), AVISOS.length], [["GET /v1/checkout/sessions"], 2]);
+  // Muchos pagos de otros negocios de la cuenta: pasa de hoja, con tope.
+  for (let i = 0; i < 450; i++) S.sesiones.set(`cs_test_ajena${i}`, { id: `cs_test_ajena${i}`, status: "complete", payment_status: "paid", created: Math.floor(Date.now() / 1000) + 5, metadata: {}, payment_intent: `pi_ajena${i}` });
+  porRevisar(env); S.llamadas = [];
+  await pedir(env, "GET", "/api/estado");
+  es("tres hojas como máximo", [S.llamadas.length, S.llamadas.at(-1).p.get("starting_after")], [3, "cs_test_ajena250"]);
+});
+
+await grupo("revisión diaria: saldos vencidos y tope de llamadas", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), nuevo = contratos(env, panel), hoy = hoyMexico(), ayer = sumarDias(hoy, -1);
+  const [a, b] = [await nuevo(ayer), await nuevo(ayer)];
+  S.facturas.get(estadoDe(env, b).factura).status = "paid";
+  porRevisar(env); AVISOS.length = 0;
+  await pedir(env, "GET", "/api/estado"); await pedir(env, "GET", "/api/estado");
+  es("registra la que ya se pagó y avisa una vez de la que no", [estadoDe(env, a).estado, estadoDe(env, b).estado, AVISOS.map((x) => x.tipo), AVISOS.at(-1).titulo], ["apartada", "liquidada", ["saldo", "vencido"], "Venció un saldo de $5,000 MXN"]);
+  es("dice de cuándo y de dónde es", /^Es del .+ en Mazunte, Oaxaca y se tenía que pagar el /.test(AVISOS.at(-1).texto));
+  env.DB.filas("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?", sumarDias(hoy, -15), a);
+  porRevisar(env); AVISOS.length = 0;
+  await pedir(env, "GET", "/api/estado");
+  es("a las dos semanas deja de avisar", AVISOS, []);
+  env.DB.filas("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?", ayer, a);
+  S.falla = (l) => l.ruta.startsWith("/v1/invoices");
+  porRevisar(env);
+  await pedir(env, "GET", "/api/estado");
+  es("si Stripe no responde, no acusa a nadie", AVISOS, []);
+  S.falla = null;
+  // El peor día: muchos por recordar, muchos vencidos, muchos sin registrar y muchas reservas viejas por borrar.
+  for (let i = 0; i < 10; i++) { await nuevo(sumarDias(hoy, 3)); await nuevo(ayer); }
+  for (let i = 0; i < 12; i++) {
+    const r = await reservar(env, { clave: undefined, fecha: sumarDias(FECHA, 100 + i) });
+    if (i < 5) pagar(paginaDe(r).id);
+    else env.DB.filas("UPDATE cotizaciones SET creado = ?1, aceptado = ?1 WHERE id = ?2", haceDias(40), r.d.id);
+  }
+  for (const [quien, ver] of [["la portada", () => pedir(env, "GET", "/api/estado")], ["el panel", () => panel("GET", "datos")]]) {
+    porRevisar(env); S.llamadas = []; S.claves.clear(); AVISOS.length = 0;
+    await ver();
+    es(`${quien} no pasa de las 50 llamadas que permite Cloudflare`, [S.llamadas.length <= 50, S.llamadas.length > 15], [true, true]);
+  }
+  for (let i = 0; i < 4; i++) { porRevisar(env); await pedir(env, "GET", "/api/estado"); }
+  es("lo que no alcanzó se termina en los días siguientes", env.DB.filas("SELECT COUNT(*) AS n FROM cotizaciones WHERE origen = 'sitio' AND (estado = 'pendiente' OR factura_url IS NULL)")[0].n, 0);
+});
+
+/* ---------- domicilio, precios sin guardar y anticipos devueltos ---------- */
+await grupo("domicilio de Vicente: se guarda, se publica y se quita", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), donde = "Calle Ejemplo 12, Centro, 71980 Puerto Escondido, Oaxaca";
+  const publico = async () => (await pedir(env, "GET", "/api/estado")).d.domicilio;
+  const { id } = (await panel("POST", "cotizacion", COTIZACION)).d;
+  es("sin domicilio no se inventa", [(await publico()) || "", (await pedir(env, "GET", `/api/cotizacion?c=${id}`)).d.domicilio || ""], ["", ""]);
+  es("muy corto: no", (await panel("POST", "ajustes", { domicilio: "Centro" })).estado, 422);
+  es("se guarda y lo ve quien va a pagar", [(await panel("POST", "ajustes", { domicilio: donde })).estado, await publico(), (await pedir(env, "GET", `/api/cotizacion?c=${id}`)).d.domicilio], [200, donde, donde]);
+  es("en el panel sigue escrito: guardar el correo no lo borra", (await pantalla(env, panel, "#ajustes")).$("#domicilio").value, donde);
+  es("se quita", [(await panel("POST", "ajustes", { domicilio: "" })).estado, (await publico()) || ""], [200, ""]);
+});
+
+await grupo("pantalla del panel: los precios sin guardar siguen ahí", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), p = await pantalla(env, panel, "#ajustes");
+  p.escribir({ "horas-solo": "2", "musicos-solo": "1", "costa-solo": "8100", "cambio-usd": "18.5", "cambio-eur": "21", sonido: "incluido" });
+  await p.ir("#contratos"); await p.ir("#ajustes");
+  es("al volver de otra pestaña", ["horas-solo", "costa-solo", "sonido"].map((id) => p.$(`#${id}`).value), ["2", "8100", "incluido"]);
+  await p.tocar("#b-tarifas form", "submit");
+  p.escribir({ "costa-solo": "9999" });
+  await p.tocar("#b-tarifas form", "submit");
+  await p.ir("#contratos"); await p.ir("#ajustes");
+  es("ya guardados, sale lo guardado", [p.$("#costa-solo").value.replace(/\D/g, ""), (await panel("GET", "datos")).d.ajustes.tarifas.precios.costa.solo], ["9999", 999900]);
+});
+
+await grupo("anticipo devuelto: ni otra fecha ni cobro del saldo", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), nuevo = contratos(env, panel);
+  const id = await nuevo();
+  const mover = async (fecha) => { const r = await panel("POST", "mover", { id, fecha, hora: "", lugar: "Zipolite" }); return [r.estado, r.d.error]; };
+  const c = filasDe(env).find((x) => x.id === id);
+  await evento(env, "charge.refunded", { id: "ch_9", object: "charge", payment_intent: c.pago, amount_refunded: c.anticipo, currency: c.moneda, metadata: {} });
+  es("con todo el anticipo devuelto no cambia de fecha", await mover(sumarDias(FECHA, 3)), [409, "devuelto"]);
+  env.DB.filas("UPDATE cotizaciones SET devuelto = 0, disputa_estado = 'lost' WHERE id = ?", id);
+  es("ni si el banco se lo regresó", await mover(sumarDias(FECHA, 3)), [409, "devuelto"]);
+  env.DB.filas("UPDATE cotizaciones SET estado = 'conflicto', disputa_estado = NULL WHERE id = ?", id);
+  await evento(env, "charge.refunded", { id: "ch_9", object: "charge", payment_intent: c.pago, amount_refunded: c.anticipo, currency: c.moneda, metadata: {} });
+  es("un pago sin fecha, ya devuelto completo, deja de pedir que lo devuelvan", filasDe(env).find((x) => x.id === id).estado, "cancelada");
+});
+
+/* ---------- devoluciones y reclamaciones ---------- */
+await grupo("devoluciones y reclamaciones del banco", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), nuevo = contratos(env, panel), hoy = hoyMexico();
+  const cobrar = async (importe) => { const s = pagar((await pedir(env, "POST", "/api/propina", { datos: { importe, moneda: "mxn" }, ip: `198.19.0.${++redes & 255}` })).d.url.split("/").pop()); await pagado(env, s); return s; };
+  const cargo = (pago, devuelto, extra = {}) => evento(env, "charge.refunded", { id: "ch_1", object: "charge", payment_intent: pago, amount_refunded: devuelto, currency: "mxn", metadata: {}, ...extra });
+  const vence = Math.floor(Date.parse(`${sumarDias(hoy, 9)}T23:59:59Z`) / 1000);
+  const disputa = (tipo, pago, status, extra = {}) => evento(env, `charge.dispute.${tipo}`, { id: "du_1", object: "dispute", amount: 20000, currency: "mxn", charge: "ch_1", payment_intent: pago, status, evidence_details: { due_by: status.endsWith("needs_response") ? vence : null }, ...extra });
+  const propinas = async () => (await panel("GET", "datos")).d.propinas;
+  const deBase = (s) => env.DB.filas("SELECT devuelto, disputa, disputa_estado, disputa_vence FROM propinas WHERE id = ?", s.id)[0];
+
+  const [p, q] = [await cobrar(50000), await cobrar(20000)];
+  AVISOS.length = 0;
+  es("devolución parcial y luego completa; repetida o atrasada no cambia nada", [(await cargo(p.payment_intent, 10000)).estado, (await cargo(p.payment_intent, 50000)).estado, (await cargo(p.payment_intent, 50000)).estado, (await cargo(p.payment_intent, 10000)).estado, deBase(p).devuelto], [200, 200, 200, 200, 50000]);
+  es("avisa solo de lo nuevo, con el importe", AVISOS.map((a) => [a.tipo, a.titulo]), [["devolucion", "Devuelto $100 MXN"], ["devolucion", "Devuelto $500 MXN"]]);
+  es("los totales restan lo devuelto", ((x) => [x.total.mxn, x.mes.mxn, x.hoy.mxn, x.cuantas])(await propinas()), [20000, 20000, 20000, 2]);
+
+  AVISOS.length = 0;
+  await disputa("created", q.payment_intent, "needs_response");
+  es("reclamación: qué es y hasta cuándo se contesta", deBase(q), { devuelto: 0, disputa: "du_1", disputa_estado: "needs_response", disputa_vence: sumarDias(hoy, 9) });
+  await disputa("updated", q.payment_intent, "needs_response"); await disputa("updated", q.payment_intent, "under_review"); await disputa("created", q.payment_intent, "needs_response");
+  es("repetida o en desorden, no regresa", [deBase(q).disputa_estado, deBase(q).disputa_vence], ["under_review", null]);
+  es("se avisa una vez, y contestada ya no", AVISOS.map((a) => [a.tipo, a.titulo, / Contesta en Stripe antes del /.test(a.texto)]), [["disputa", "Un banco reclama $200 MXN", true]]);
+  await disputa("closed", q.payment_intent, "lost"); await disputa("updated", q.payment_intent, "under_review");
+  es("perdida: se avisa, ya no cuenta y no se reabre sola", [deBase(q).disputa_estado, AVISOS.length, AVISOS.at(-1).titulo, (await propinas()).total.mxn], ["lost", 2, "El banco le devolvió el dinero a quien pagó", 0]);
+  await disputa("updated", q.payment_intent, "appeal_needs_response");
+  es("salvo que haya apelación", deBase(q).disputa_estado, "appeal_needs_response");
+  await disputa("closed", q.payment_intent, "won");
+  es("y si se gana, vuelve a contar", [deBase(q).disputa_estado, (await propinas()).total.mxn], ["won", 20000]);
+  // Una consulta del banco que después se vuelve reclamación.
+  const r = await cobrar(20000);
+  for (const estado of ["warning_needs_response", "warning_under_review", "needs_response"]) await disputa("updated", r.payment_intent, estado, { id: "du_2" });
+  es("una consulta que pasa a reclamación", [deBase(r).disputa_estado, deBase(r).disputa_vence], ["needs_response", sumarDias(hoy, 9)]);
+
+  // Contrato: el anticipo y el saldo son pagos distintos.
+  const id = await nuevo(), c = estadoDe(env, id), f = S.facturas.get(c.factura);
+  Object.assign(f, { status: "paid", pago: "pi_del_saldo" });
+  await evento(env, "invoice.paid", f);
+  AVISOS.length = 0;
+  await cargo(c.pago, 7000); await disputa("created", "pi_del_saldo", "needs_response", { id: "du_3", amount: 500000 }); await cargo("pi_del_saldo", 9000);
+  const k = estadoDe(env, id);
+  es("cada quien con lo suyo", [k.devuelto, k.disputa, k.saldo_pago, k.saldo_devuelto, k.saldo_disputa, k.saldo_disputa_estado, k.estado], [7000, null, "pi_del_saldo", 9000, "du_3", "needs_response", "liquidada"]);
+  es("el aviso dice de qué contrato", [AVISOS.map((a) => a.titulo), AVISOS.every((a) => a.texto.includes("Mazunte, Oaxaca") && !a.texto.includes("Ana"))], [["Devuelto $70 MXN", "Un banco reclama $5,000 MXN", "Devuelto $90 MXN"], true]);
+  S.llamadas = [];
+  await cargo("pi_del_saldo", 9500);
+  es("ya relacionado, no vuelve a preguntar", S.llamadas.length, 0);
+
+  // Las propinas guardadas antes de tener `pago`, y lo que no es de este sitio.
+  env.DB.filas("UPDATE propinas SET pago = NULL WHERE id = ?", p.id);
+  env.DB.filas("UPDATE propinas SET devuelto = 0");
+  await cargo(p.payment_intent, 100);
+  es("una propina de antes se reconoce por su página de pago", env.DB.filas("SELECT pago, devuelto FROM propinas WHERE id = ?", p.id)[0], { pago: p.payment_intent, devuelto: 100 });
+  const antes = JSON.stringify([filasDe(env), env.DB.filas("SELECT * FROM propinas")]);
+  AVISOS.length = 0;
+  es("de otro negocio, o sin pago: se recibe y se ignora", [(await cargo("pi_ajeno", 500)).estado, (await disputa("created", "pi_ajeno", "needs_response")).estado, (await disputa("created", null, "needs_response")).estado, JSON.stringify([filasDe(env), env.DB.filas("SELECT * FROM propinas")]) === antes, AVISOS.length], [200, 200, 200, true, 0]);
+  S.falla = (l) => l.ruta === "/v1/invoice_payments";
+  es("si Stripe no responde, se le pide que repita", (await cargo("pi_ajeno", 500)).estado, 500);
+  S.falla = null; S.prohibe = (l) => l.ruta === "/v1/invoice_payments";
+  es("sin permiso no sirve repetir", (await cargo("pi_ajeno", 500)).estado, 200);
+  S.prohibe = null;
+  const pronto = pagar(paginaDe(await reservar(env, { clave: undefined, fecha: sumarDias(FECHA, 77) })).id);
+  es("antes que el aviso del pago: que repita", [(await cargo(pronto.payment_intent, 500)).estado, (await pagado(env, pronto)).estado, (await cargo(pronto.payment_intent, 500)).estado, filasDe(env).find((x) => x.sesion === pronto.id).devuelto], [500, 200, 200, 500]);
+
+  // En la pantalla.
+  env.DB.filas("UPDATE propinas SET disputa_estado = NULL, disputa = NULL, devuelto = 0, devuelto_el = NULL");
+  await panel("GET", "datos");
+  let v = await pantalla(env, panel, "#hoy");
+  const atender = () => v.$("#b-atencion").textContent, ligas = () => v.$("#b-atencion").querySelectorAll("a").map((x) => x.atributos.href);
+  es("por atender: la reclamación con su límite y la devolución", [/Un banco reclama este pago\.Es el saldo de Ana López, para el .+\. Contesta en Stripe antes del /.test(atender()), atender().includes("Devuelto $70\u00a0MXN."), atender().includes("Devuelto $95\u00a0MXN.")], [true, true, true]);
+  es("con el enlace directo a cada pago", [ligas().includes("https://dashboard.stripe.com/test/payments/pi_del_saldo"), ligas().includes(`https://dashboard.stripe.com/test/payments/${c.pago}`)], [true, true]);
+  es("el enlace a Stripe es para ver la cuenta, no «el saldo real»", [v.$("#b-recibido a").textContent, v.$("#b-recibido a").atributos.href], ["Ver toda la cuenta en Stripe", "https://dashboard.stripe.com/test/balance/overview"]);
+  es("lo que entró descuenta lo devuelto", v.$("#b-recibido").querySelectorAll("tr")[2].querySelector(".monto").textContent, "$18,830.01\u00a0MXN");
+  env.DB.filas("UPDATE cotizaciones SET devuelto_el = ?, saldo_disputa_estado = 'under_review'", haceDias(16));
+  v = await pantalla(env, panel, "#hoy");
+  es("lo contestado y lo de hace dos semanas ya no está por atender", [atender().includes("Un banco reclama"), atender().includes("Devuelto")], [false, false]);
+  v = await pantalla(env, panel, "#contratos");
+  es("en el contrato se queda", [/pagado \(hoy\), devuelto \$70/.test(v.$(`#c-${id}`).textContent), /devuelto \$95\u00a0MXN, el banco revisa la reclamación/.test(v.$(`#c-${id}`).textContent)], [true, true]);
+});
+
+/* ---------- avisos al teléfono ---------- */
+await grupo("avisos al teléfono: uno por cada hecho nuevo", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), nuevo = contratos(env, panel);
+  const tomar = () => AVISOS.splice(0);
+  const s = pagar((await pedir(env, "POST", "/api/propina", { datos: { importe: 1550, moneda: "usd" } })).d.url.split("/").pop());
+  await Promise.all([pagado(env, s), pedir(env, "GET", `/api/gracias?sesion=${s.id}`), pagado(env, s)]);
+  const [propina, ...mas] = tomar();
+  es("propina: una vez, con su importe", [propina.tipo, propina.titulo, propina.ruta, mas], ["propina", "Propina de US$15.50", "#hoy", []]);
+  const r = await reservar(env), pr = pagar(paginaDe(r).id);
+  await Promise.all([pagado(env, pr), pedir(env, "GET", `/api/gracias?sesion=${pr.id}`)]);
+  await pagado(env, pr);
+  const [apartada, ...otras] = tomar();
+  es("fecha apartada desde el sitio", [apartada.tipo, apartada.titulo.startsWith("Apartaron el "), apartada.texto, apartada.ruta, otras], ["apartada", true, "Pagaron $9,000 MXN para que toques en Mazunte, Oaxaca a las 20:00.", "#hoy", []]);
+  await pagado(env, { ...pr, id: "cs_test_dobleaviso1", payment_intent: "pi_doble_aviso" }); await pagado(env, { ...pr, id: "cs_test_dobleaviso1", payment_intent: "pi_doble_aviso" });
+  es("pago doble", tomar().map((a) => [a.tipo, a.titulo]), [["conflicto", "Pagaron dos veces $9,000 MXN"]]);
+  const id = await nuevo(null, { fecha: sumarDias(FECHA, 50) });
+  es("anticipo de una cotización", tomar().map((a) => [a.tipo, a.ruta]), [["apartada", "#contratos"]]);
+  const f = S.facturas.get(estadoDe(env, id).factura);
+  f.status = "paid";
+  await Promise.all([evento(env, "invoice.paid", f), evento(env, "invoice.paid", f)]);
+  es("saldo pagado", tomar().map((a) => [a.tipo, a.titulo]), [["saldo", "Pagaron el saldo de $5,000 MXN"]]);
+  // La factura no sale: se avisa al fallar, no en cada reintento de Stripe.
+  const otra = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 60) })).d.id, so = pagar((await abrirPago(env, otra, "192.0.2.99")).id);
+  S.falla = (l) => l.ruta === "/v1/invoices";
+  es("sin factura, Stripe reintenta", [(await pagado(env, so)).estado, (await pagado(env, so)).estado], [500, 500]);
+  es("factura que no salió, una vez", tomar().map((a) => a.tipo), ["apartada", "factura"]);
+  S.falla = null;
+  await pagado(env, so);
+  es("al salir se quita la marca", [tomar(), estadoDe(env, otra).factura_fallo, S.facturas.get(estadoDe(env, otra).factura).enviada], [[], null, 1]);
+});
+
+/* ---------- página de pago y facturas ---------- */
+await grupo("página de pago y facturas: marca, banco, contrato y condiciones", async () => {
+  const env = entorno();
+  const { CONDICIONES } = await import("../functions/_pago.js");
+  const r = await reservar(env, { idioma: "en" }), { p } = S.llamadas.at(-1);
+  const marca = (q) => Object.fromEntries([...q].filter(([k]) => k.startsWith("branding_settings")).map(([k, v]) => [k.slice(18, -1).replace("][", "."), v]));
+  const MARCA = { display_name: "Vicente Diablo", button_color: "#CC0033", background_color: "#FFFFFF", border_style: "rounded", "icon.type": "url", "icon.url": `${ORIGEN}/apple-touch-icon.png` };
+  es("la página lleva la cara del sitio", marca(p), MARCA);
+  es("en el banco y con la confirmación del banco", [p.get("payment_intent_data[statement_descriptor_suffix]"), p.get("payment_method_options[card][request_three_d_secure]")], ["VICENTE DIABLO", "any"]);
+  es("la factura del anticipo lleva a su contrato", p.get("invoice_creation[invoice_data][footer]"), `Sistemas Digitales collects the payment on Vicente’s behalf. Your statement will show SISDIG VICENTE DIABLO. Your contract is at ${ORIGEN}/cotizacion/?c=${r.d.id} and the terms are at ${ORIGEN}/legal/terminos/`);
+  await pedir(env, "POST", "/api/propina", { datos: { importe: 1000, moneda: "usd" } });
+  const { p: q } = S.llamadas.at(-1);
+  es("la propina: la misma cara, sin pedir confirmación del banco", [marca(q), q.get("payment_method_options[card][request_three_d_secure]")], [MARCA, null]);
+  await pedir(env, "POST", "/api/propina", { datos: { importe: 1000, moneda: "usd" }, base: "http://localhost:8788", origen: "http://localhost:8788" });
+  es("en local va sin icono: Stripe no lo podría abrir", Object.keys(marca(S.llamadas.at(-1).p)), ["display_name", "button_color", "background_color", "border_style"]);
+  es("con la hora se guarda qué condiciones aceptó", [estadoDe(env, r.d.id).condiciones, Boolean(estadoDe(env, r.d.id).aceptado)], [CONDICIONES, true]);
+  // Si las condiciones publicadas cambian de fecha, la constante tiene que cambiar con ellas.
+  const [, d, mes, anio] = /Versión del (\d{1,2}) de (\p{L}+) de (\d{4})/u.exec(readFileSync(join(RAIZ, "sitio/legal/terminos/index.html"), "utf8"));
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  es("es la versión publicada", CONDICIONES, `${anio}-${String(MESES.indexOf(mes) + 1).padStart(2, "0")}-${d.padStart(2, "0")}`);
+});
+
+/* ---------- cancelar a última hora ---------- */
+await grupo("cancelar a última hora: anular la factura o dejarla por cobrar", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), nuevo = contratos(env, panel), hoy = hoyMexico();
+  const pronto = async (dias) => { const id = await nuevo(); env.DB.filas("UPDATE cotizaciones SET fecha = ?, factura_vence = ? WHERE id = ?", sumarDias(hoy, dias), sumarDias(hoy, 1), id); return id; };
+  const cancelar = async (id, saldo) => { const r = await panel("POST", "cancelar", { id, saldo }); return r.estado === 200 ? r.d : [r.estado, r.d.error]; };
+  const factura = (id) => S.facturas.get(estadoDe(env, id).factura);
+  const [a, b, c, d] = [await pronto(7), await pronto(6), await pronto(8), await pronto(2)];
+  es("con 8 días todavía se vende la fecha: solo se anula", [await cancelar(c, "cobrar"), estadoDe(env, c).estado, factura(c).status], [[422, "datos"], "apartada", "open"]);
+  es("lo que no existe", await cancelar(a, "regalar"), [422, "datos"]);
+  es("anular, como siempre", [await cancelar(b, "anular"), factura(b).status, estadoDe(env, b).por_cobrar], [{ ok: true, devolver: 0, compensar: 0, por_cobrar: false }, "void", 0]);
+  es("una anulada ya no se puede dejar por cobrar", await cancelar(b, "cobrar"), [409, "estado"]);
+  es("dejarla por cobrar", [await cancelar(a, "cobrar"), await cancelar(a, "cobrar"), estadoDe(env, a).estado, factura(a).status], [{ ok: true, devolver: 0, compensar: 0, por_cobrar: true }, { ok: true, devolver: 0, compensar: 0, por_cobrar: true }, "cancelada", "open"]);
+  es("la fecha queda libre", (await pedir(env, "GET", "/api/estado")).d.ocupadas.includes(sumarDias(hoy, 7)), false);
+  es("el cliente todavía llega a su factura", [(await pedir(env, "GET", `/api/saldo?c=${a}`)).destino, (await pedir(env, "GET", `/api/cotizacion?c=${a}`)).d.factura_url, (await pedir(env, "GET", `/api/cotizacion?c=${b}`)).d.factura_url], [factura(a).hosted_invoice_url, `/api/saldo?c=${a}`, null]);
+  // Aunque haya muchos contratos, el que debe sigue a la vista.
+  env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(300), a);
+  env.DB.filas(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 260)
+    INSERT INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, estado) SELECT 'vieja-' || i, ?1, 'X', '2020-01-01', 'X', 'X', 'mxn', 2000, 1000, 'cancelada' FROM n`, haceDias(3));
+  es("no se pierde entre 260 canceladas", (await panel("GET", "datos")).d.cotizaciones.find((x) => x.id === a)?.por_cobrar, 1);
+  env.DB.filas("DELETE FROM cotizaciones WHERE id LIKE 'vieja-%'");
+  let p = await pantalla(env, panel, "#hoy");
+  es("por atender", [/La contratación de Ana López se canceló y queda saldo por cobrar\./.test(p.$("#b-atencion").textContent), Boolean(p.$(`#b-atencion [data-foco=n-${a}]`))], [true, true]);
+  p = await pantalla(env, panel, "#contratos");
+  es("en contratos, entre los que siguen en pie", [p.$(`#c-${a} .como`).textContent, p.$("#b-lista details").querySelector(`#c-${a}`) === null, p.$(`#c-${a}`).textContent.includes("el saldo quedó por cobrar"), Boolean(p.$(`[data-foco=o-${a}]`))], ["Cancelada, saldo por cobrar", true, true, false]);
+  // Mientras se deba, sus datos no se borran aunque la fecha haya pasado.
+  env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoy, -3), a);
+  es("con deuda no se olvida", (await panel("POST", "olvidar", { contrato: a })).estado, 409);
+  env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoy, 7), a);
+  // Vence y no paga: se avisa. Paga: queda bien registrado, sin marcarse como error.
+  env.DB.filas("UPDATE cotizaciones SET factura_vence = ? WHERE id = ?", sumarDias(hoy, -1), a);
+  porRevisar(env); AVISOS.length = 0;
+  await pedir(env, "GET", "/api/estado");
+  es("vencida, avisa", AVISOS.map((x) => x.tipo), ["vencido"]);
+  Object.assign(factura(a), { status: "paid" }); AVISOS.length = 0;
+  await evento(env, "invoice.paid", factura(a));
+  es("pagada: sigue cancelada, sin deuda y sin conflicto", [estadoDe(env, a).estado, Boolean(estadoDe(env, a).saldo_pagado), AVISOS.map((x) => [x.tipo, x.titulo])], ["cancelada", true, [["saldo", "Pagaron el saldo de $5,000 MXN"]]]);
+  p = await pantalla(env, panel, "#contratos");
+  es("y así se ve", p.$(`#c-${a} .como`).textContent, "Cancelada, saldo pagado");
+  es("cancelar otra vez no borra que se cobró", [(await panel("POST", "cancelar", { id: a })).estado, estadoDe(env, a).por_cobrar], [200, 1]);
+
+  // Desde la pantalla: pregunta y respeta la elección.
+  p = await pantalla(env, panel, "#contratos");
+  const dicho = await p.confirmar(`[data-foco=x-${d}]`, "click", "si otra");
+  es("pregunta qué hacer con la factura", /Faltan 2 días y todavía debe el saldo de \$5,000\u00a0MXN\. Por las condiciones paga el precio completo, pero puedes anular su factura o dejarla por cobrar\./.test(dicho));
+  es("la deja por cobrar y lo dice", [factura(d).status, estadoDe(env, d).por_cobrar, /^Cancelaste la contratación de Ana López\. Su factura de \$5,000\u00a0MXN sigue abierta/.test(p.texto("#b-lista .resultado")), p.$("#confirmar-otra")], ["open", 1, true, null]);
+  await p.confirmar(`[data-foco=n-${d}]`);
+  es("perdonarla la anula", [factura(d).status, estadoDe(env, d).por_cobrar, p.texto("#b-lista .resultado")], ["void", 0, "Anulaste la factura del saldo de Ana López."]);
+  const e = await pronto(3);
+  p = await pantalla(env, panel, "#contratos");
+  await p.confirmar(`[data-foco=x-${e}]`, "click", "si si");
+  es("la primera opción anula", [factura(e).status, estadoDe(env, e).por_cobrar], ["void", 0]);
+  const g = await pronto(4);
+  p = await pantalla(env, panel, "#contratos");
+  await p.confirmar(`[data-foco=x-${g}]`, "click", false);
+  es("«Volver» no cancela", [estadoDe(env, g).estado, factura(g).status], ["apartada", "open"]);
+  const lejos = await nuevo();
+  p = await pantalla(env, panel, "#contratos");
+  await p.tocar(`[data-foco=x-${lejos}]`); await p.tocar("#confirmar-si");
+  es("con tiempo no pregunta: dice que se anula", [p.$("#confirmar-otra"), p.$("#confirmar-texto").textContent.includes("Se anula la factura del saldo")], [null, true]);
+  // La factura no había salido: se puede mandar aunque ya esté cancelada.
+  const sin = await pronto(5);
+  env.DB.filas("UPDATE cotizaciones SET factura = NULL, factura_url = NULL WHERE id = ?", sin);
+  await cancelar(sin, "cobrar");
+  es("se le manda la factura que faltaba", [(await panel("POST", "factura", { id: sin })).estado, factura(sin).status], [200, "open"]);
+});
+
+/* ---------- cuánto se devuelve ---------- */
+await grupo("cancelar: cuánto se devuelve según las condiciones", async () => {
+  // Días hábiles con los descansos de la ley: 1 de enero, primer lunes de febrero, 25 de diciembre.
+  es("días hábiles", [sumarHabiles("2026-12-24", 1), sumarHabiles("2026-12-29", 5), sumarHabiles("2027-01-29", 1), sumarHabiles("2030-09-30", 1)], ["2026-12-28", "2027-01-06", "2027-02-02", "2030-10-02"]);
+  const base = { id: "a".repeat(22), origen: "sitio", estado: "apartada", pago: "pi_1", total: 10_000, anticipo: 5_000, anticipo_pagado: "2027-03-01T18:00:00Z", saldo_pagado: null, devuelto: 0, saldo_devuelto: 0, disputa_estado: null, saldo_disputa_estado: null };
+  const si = (x, quien, hoy) => { const r = alCancelar({ ...base, ...x }, quien, hoy); return [r.regla, r.devolver, r.compensar]; };
+  const LISTA = { estado: "liquidada", saldo_pagado: "2027-04-01T18:00:00Z" };
+  es("cliente: hasta el quinto día hábil, todo", [si({ fecha: "2027-03-20" }, "cliente", "2027-03-08"), si({ fecha: "2027-03-20" }, "cliente", "2027-03-09")], [["cinco", 5_000, 0], ["anticipo", 0, 0]]);
+  es("una cotización para dentro de diez días hábiles no tiene esos cinco", [si({ fecha: "2027-03-12", origen: "panel" }, "cliente", "2027-03-02"), si({ fecha: "2027-03-12" }, "cliente", "2027-03-02"), si({ fecha: "2027-03-17", origen: "panel" }, "cliente", "2027-03-02")], [["anticipo", 0, 0], ["cinco", 5_000, 0], ["cinco", 5_000, 0]]);
+  es("cliente: 31, 30, 8 y 7 días", ["2027-04-29", "2027-04-30", "2027-05-22", "2027-05-23"].map((hoy) => si({ fecha: "2027-05-30" }, "cliente", hoy)), [["tiempo", 5_000, 0], ["anticipo", 0, 0], ["anticipo", 0, 0], ["total", 0, 0]]);
+  es("si ya había pagado todo, el saldo regresa solo con más de 7 días", ["2027-04-29", "2027-05-22", "2027-05-23"].map((hoy) => si({ ...LISTA, fecha: "2027-05-30" }, "cliente", hoy)), [["tiempo", 10_000, 0], ["anticipo", 5_000, 0], ["total", 0, 0]]);
+  es("Vicente: devuelve y compensa igual, nunca menos del 20 %", ["2027-04-29", "2027-05-22", "2027-05-23"].map((hoy) => si({ fecha: "2027-05-30" }, "vicente", hoy)), [["vicente", 5_000, 2_000], ["vicente", 5_000, 5_000], ["vicente", 5_000, 10_000]]);
+  es("con un anticipo chico, el 20 %", si({ fecha: "2027-05-30", anticipo: 1_000 }, "vicente", "2027-05-22"), ["vicente", 1_000, 2_000]);
+  es("nadie: lo pagado, sin penas", si({ ...LISTA, fecha: "2027-05-30" }, "nadie", "2027-05-29"), ["nadie", 10_000, 0]);
+  es("lo ya devuelto o perdido con el banco no se devuelve dos veces", [si({ fecha: "2027-05-30", devuelto: 1_500 }, "nadie", "2027-05-01"), si({ fecha: "2027-05-30", disputa_estado: "lost" }, "nadie", "2027-05-01")], [["nadie", 3_500, 0], ["nadie", 0, 0]]);
+
+  // De punta a punta: queda pendiente hasta que Stripe avisa de la devolución.
+  const env = entorno(), panel = await panelDe(env), nuevo = contratos(env, panel);
+  const [a, b, c] = [await nuevo(), await nuevo(), await nuevo()];
+  const mitad = estadoDe(env, a).anticipo, fila = async (id) => (await panel("GET", "datos")).d.cotizaciones.find((x) => x.id === id);
+  const devolver = (id, cuanto) => evento(env, "charge.refunded", { id: "ch_1", object: "charge", payment_intent: estadoDe(env, id).pago, amount_refunded: cuanto, currency: "mxn", metadata: {} });
+  es("quien no existe", (await panel("POST", "cancelar", { id: a, quien: "otro" })).d, { error: "datos", campos: ["quien"] });
+  es("en el panel, antes de cancelar", Object.values((await fila(a)).si_cancela).map((x) => x.regla), ["cinco", "vicente", "nadie"]);
+  let p = await pantalla(env, panel, "#contratos");
+  const dicho = await p.confirmar(`[data-foco=x-${a}]`, "click", "vicente si");
+  es("pregunta quién canceló y dice cuánto toca", [/¿Quién canceló la contratación de Ana López\?/.test(dicho), /Se le devuelve lo que pagó, \$[\d,.]+\u00a0MXN, y además le tocan \$[\d,.]+\u00a0MXN porque canceló Vicente\./.test(dicho)], [true, true]);
+  es("lo guarda", [estadoDe(env, a).estado, estadoDe(env, a).cancelo, estadoDe(env, a).por_devolver, estadoDe(env, a).compensar], ["cancelada", "vicente", mitad, Math.ceil(estadoDe(env, a).total / 5)]);
+  const cliente = async (id) => { const { pagado: pago, por_devolver, compensar, devuelto } = (await pedir(env, "GET", `/api/cotizacion?c=${id}`)).d; return [pago, por_devolver, compensar, devuelto]; };
+  es("el cliente ve lo suyo", await cliente(a), [mitad, mitad, estadoDe(env, a).compensar, 0]);
+  p = await pantalla(env, panel, "#hoy");
+  es("se queda por atender", /La contratación de Ana López se canceló\.Falta devolverle \$[\d,.]+\u00a0MXN y pagarle \$[\d,.]+\u00a0MXN porque canceló Vicente\./.test(p.$("#b-atencion").textContent), true);
+  await devolver(a, mitad);
+  es("al devolverlo en Stripe solo queda lo demás", [(await fila(a)).falta_devolver, await cliente(a), /Falta pagarle/.test((await pantalla(env, panel, "#hoy")).$("#b-atencion").textContent)], [0, [0, 0, estadoDe(env, a).compensar, mitad], true]);
+  p = await pantalla(env, panel, "#hoy");
+  await p.confirmar(`[data-foco=s-${a}]`);
+  es("«Ya quedó» lo quita", [estadoDe(env, a).compensar, Boolean((await pantalla(env, panel, "#hoy")).$(`[data-foco=s-${a}]`))], [0, false]);
+  es("resolver uno que sigue en pie: no", (await panel("POST", "cancelar", { id: b, resuelto: true })).estado, 409);
+  // Arrepentirse a tiempo: con la devolución se cierra solo y ya se pueden borrar sus datos.
+  await panel("POST", "cancelar", { id: b, quien: "cliente" });
+  es("primeros cinco días: todo", [estadoDe(env, b).por_devolver, (await fila(b)).puede_volver], [mitad, true]);
+  await devolver(b, mitad);
+  es("devuelto: no queda nada pendiente ni puede volver", [(await fila(b)).falta_devolver, (await fila(b)).puede_volver, (await pantalla(env, panel, "#contratos")).$(`#c-${b} .como`).textContent], [0, false, "Cancelada"]);
+  // Le devolvieron el anticipo sin cancelar: no se le cobra el saldo y el panel lo dice.
+  await devolver(c, mitad);
+  env.DB.filas("UPDATE cotizaciones SET factura_vence = ?, recordado = NULL WHERE id = ?", sumarDias(hoyMexico(), 3), c);
+  porRevisar(env); S.llamadas = [];
+  await pedir(env, "GET", "/api/estado");
+  es("no se le recuerda un saldo que ya no debe", llamadasA(/\/send$/), 0);
+  es("y avisa que el contrato sigue en pie", /El anticipo de Ana López se devolvió y su contrato sigue en pie\./.test((await pantalla(env, panel, "#hoy")).$("#b-atencion").textContent), true);
+});
+
+await grupo("pagos por fuera: transferencia o efectivo", async () => {
+  const env = entorno(), panel = await panelDe(env);
+  const anotar = async (id, que, x = {}) => { const { estado, fecha } = estadoDe(env, id); const r = await panel("POST", "pagado", { id, que, estado, fecha, ...x }); return r.estado === 200 ? 200 : [r.estado, r.d.error]; };
+  const cotizar = async (fecha, nombre = "Ana López") => (await panel("POST", "cotizacion", { ...COTIZACION, fecha, nombre })).d.id;
+  const fila = (id) => (({ estado, pago, saldo_pagado, factura }) => [estado, pago, Boolean(saldo_pagado), Boolean(factura)])(estadoDe(env, id));
+  const a = await cotizar(FECHA), b = await cotizar(FECHA, "Beto");
+  es("sin decir qué, o de quien no existe", [await anotar(a, "todo"), (await panel("POST", "pagado", { id: "z".repeat(22), que: "saldo" })).estado], [[422, "datos"], 404]);
+  es("el saldo antes que el anticipo, no", await anotar(a, "saldo"), [409, "estado"]);
+  es("si cambió mientras lo veías, no", await anotar(a, "anticipo", { fecha: sumarDias(FECHA, 1) }), [409, "estado"]);
+
+  // Tenía abierta su página de pago: se cierra, y el día queda tomado para los demás.
+  const pagina = (await abrirPago(env, a)).id, otra = (await abrirPago(env, b)).id;
+  let p = await pantalla(env, panel, "#contratos");
+  const dicho = await p.confirmar(`[data-foco=p-${a}]`);
+  es("pregunta y aparta la fecha", [/¿Ana López ya te pagó \$[\d,.]+\u00a0MXN\?/.test(dicho), fila(a), S.sesiones.get(pagina).status, S.sesiones.get(otra).status], [true, ["apartada", `fuera-${a}`, false, false], "expired", "expired"]);
+  es("en el sitio sale ocupado", (await pedir(env, "GET", "/api/estado")).d.ocupadas.includes(FECHA), true);
+  es("el mismo día no se aparta dos veces, ni el mismo pago", [await anotar(b, "anticipo"), await anotar(a, "anticipo")], [[409, "fecha_ocupada"], [409, "estado"]]);
+  const cliente = (await pedir(env, "GET", `/api/cotizacion?c=${a}`)).d;
+  es("el cliente la ve apartada, sin enlaces a Stripe", [cliente.estado, cliente.fuera, cliente.factura_url ?? null], ["apartada", true, null]);
+  es("cambiar de fecha no manda factura", [(await panel("POST", "mover", { id: a, fecha: sumarDias(FECHA, 3), hora: "", lugar: "Mazunte", antes: (({ estado, fecha, hora, lugar }) => ({ estado, fecha, hora, lugar }))(estadoDe(env, a)) })).estado, fila(a)], [200, ["apartada", `fuera-${a}`, false, false]]);
+  p = await pantalla(env, panel, "#contratos");
+  await p.confirmar(`[data-foco=p-${a}]`);
+  es("y el saldo la deja pagada", fila(a), ["liquidada", `fuera-${a}`, true, false]);
+
+  // Anticipo en línea y saldo por transferencia: su factura queda pagada en Stripe para que no le siga cobrando.
+  const nuevo = contratos(env, panel), c = await nuevo(null, { fecha: sumarDias(FECHA, 12) });
+  const factura = estadoDe(env, c).factura;
+  es("saldo por fuera con factura", [await anotar(c, "saldo"), estadoDe(env, c).estado, S.facturas.get(factura).status, S.facturas.get(factura).paid_out_of_band], [200, "liquidada", "paid", true]);
+  es("no se anota dos veces", await anotar(c, "saldo"), [409, "estado"]);
+
+  // Pagó en línea y el aviso de Stripe no llegó: cuenta ese pago y no el de fuera.
+  const d = await cotizar(sumarDias(FECHA, 20)); pagar((await abrirPago(env, d)).id);
+  es("si ya había pagado en línea, se queda con ese pago", [await anotar(d, "anticipo"), estadoDe(env, d).estado, estadoDe(env, d).pago.startsWith("pi_")], [[409, "estado"], "apartada", true]);
+  // Canceló quien pagó por fuera: la devolución no está en Stripe.
+  const e = await cotizar(sumarDias(FECHA, 26)); await anotar(e, "anticipo");
+  await panel("POST", "cancelar", { id: e, quien: "nadie" });
+  const pendientes = (await pantalla(env, panel, "#hoy")).$("#b-atencion");
+  es("al cancelar pide devolverle sin mandar a Stripe", [/Falta devolverle/.test(pendientes.textContent), pendientes.querySelectorAll("a").some((x) => /Stripe/.test(x.textContent))], [true, false]);
+});
+
+/* ---------- la pantalla con lo nuevo ---------- */
+await grupo("pantalla del panel: Europa, viajes, trío y comprobar", async () => {
+  const env = entorno();
+  const panel = await panelDe(env), hoy = hoyMexico();
+  const mesProximo = (() => { const d = new Date(`${hoy.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); })();
+  const f = (n) => `${mesProximo}-${String(n).padStart(2, "0")}`;
+  const enBase = () => env.DB.filas("SELECT fecha, motivo, abierto FROM bloqueos ORDER BY fecha").map((b) => [Number(b.fecha.slice(8)), b.motivo, b.abierto]);
+  await panel("POST", "bloqueo", { desde: f(11), motivo: "Familia" });
+  let p = await pantalla(env, panel, "#fechas");
+  p.escribir({ desde: f(10), hasta: f(12), motivo: "Gira", abierto: "europa" });
+  await p.tocar("#b-calendario form", "submit");
+  es("marca la temporada y respeta lo cerrado", enBase(), [[10, "Gira", "europa"], [11, "Familia", ""], [12, "Gira", "europa"]]);
+  es("lo dice", /^Del .+ estás en Europa\. Esos días solo se puede apartar allá\. Un día ya estaba bloqueado y sigue así\. Para abrirlo allá, libéralo antes\.$/.test(p.texto("#b-calendario .resultado > p") ?? p.$("#b-calendario .resultado p").textContent));
+  const clase = (n) => p.$(`.dia[data-foco=${f(n)}]`).atributos.class;
+  es("cada día con su color y su nombre", [clase(10), clase(11), p.$(`.dia[data-foco=${f(10)}]`).atributos["aria-label"].endsWith(", en Europa, Gira"), p.$("#b-calendario .leyenda").textContent], ["dia europa", "dia bloqueado", true, "BloqueadoEn Europa"]);
+  await p.tocar("#b-calendario .resultado .enlace");
+  es("deshacer deja todo como estaba", enBase(), [[11, "Familia", ""]]);
+  // Cerrar encima de la temporada y deshacer: vuelve a ser temporada.
+  await panel("POST", "bloqueo", { desde: f(20), hasta: f(21), motivo: "Gira", abierto: "europa" });
+  p = await pantalla(env, panel, "#fechas");
+  await p.tocar("[data-foco=despues]");
+  p.escribir({ desde: f(20), hasta: f(21), motivo: "", abierto: "" });
+  await p.tocar("#b-calendario form", "submit");
+  es("cerrarla", enBase(), [[11, "Familia", ""], [20, "", ""], [21, "", ""]]);
+  await p.tocar("#b-calendario .resultado .enlace");
+  es("y regresarla", enBase(), [[11, "Familia", ""], [20, "Gira", "europa"], [21, "Gira", "europa"]]);
+  // Un toque quita el día y otro lo regresa igual.
+  await p.tocar(`.dia[data-foco=${f(20)}]`);
+  es("tocar un día de Europa lo quita", [enBase().length, /ya no estás en Europa/.test(p.$("#b-calendario .resultado p").textContent)], [2, true]);
+  await p.tocar("#b-calendario .resultado .enlace");
+  es("deshacer lo regresa a Europa", enBase()[1], [20, "Gira", "europa"]);
+
+  // Los días de viaje de un contrato pagado se ven, y los del concierto empiezan en 1 y 1.
+  await pagado(env, pagar(paginaDe(await reservar(env, { ...MEXICO, clave: undefined })).id));
+  p = await pantalla(env, panel, "#fechas");
+  for (let i = 0; i < 4 && !p.$(`.dia[data-foco=${FECHA}]`); i++) await p.tocar("[data-foco=despues]");
+  const junto = p.$(`.dia[data-foco=${sumarDias(FECHA, 1)}]`) || p.$(`.dia[data-foco=${sumarDias(FECHA, -1)}]`);
+  es("el día de viaje aparece ocupado en el sitio", [junto.atributos.class.trim(), /ocupado en el sitio, viaje por el contrato de Ana López$/.test(junto.atributos["aria-label"])], ["dia viaje", true]);
+  es("días de viaje de un concierto", [p.$("#p-antes").value, p.$("#p-despues").value], ["1", "1"]);
+
+  // Una reserva sin pagar que ya no cabe por el viaje: el panel lo sabe por el servidor.
+  const beto = await reservar(env, { clave: undefined, nombre: "Beto", fecha: sumarDias(FECHA, 2), ...MEXICO });
+  await pagado(env, pagar(paginaDe(await reservar(env, { clave: undefined, nombre: "Caro", fecha: sumarDias(FECHA, 3) })).id));
+  p = await pantalla(env, panel, "#hoy");
+  es("se le ofrece otra fecha", /La fecha que pidió Beto ya no está libre\./.test(p.$("#b-atencion").textContent) && (await panel("GET", "datos")).d.cotizaciones.find((c) => c.id === beto.d.id).ocupada, true);
+
+  // Precios: trío y medias horas.
+  p = await pantalla(env, panel, "#ajustes");
+  const guardar = async (x) => { p.escribir(x); await p.tocar("#b-tarifas form", "submit"); return p.texto("#horas-falla"); };
+  es("trío y hora y media", [await guardar({ "horas-solo": "1.5", "musicos-solo": "1", "costa-solo": "6000", "horas-trio": "2,5", "musicos-trio": "3", "costa-trio": "13500", "cambio-usd": "18", "cambio-eur": "21", sonido: "aparte" }),
+    ((t) => [t.formatos.solo, t.formatos.trio, t.precios.costa.trio, t.precios.costa.duo, t.sonido])((await panel("GET", "datos")).d.ajustes.tarifas)], [null, [{ horas: 1.5, musicos: 1 }, { horas: 2.5, musicos: 3 }, 1350000, null, "aparte"]]);
+  es("lo que no se ofrece se ve vacío", [p.$("#horas-duo").value, p.$("#musicos-banda").value, p.$("#horas-trio").value], ["", "", "2.5"]);
+  es("un cuarto de hora no", [await guardar({ "horas-solo": "1.25" }), await guardar({ "horas-solo": "12.5" }), await guardar({ "horas-solo": "x" })], Array(3).fill("Escribe cuántas horas son, hasta 12. Puede llevar media, por ejemplo 1.5."));
+  es("músico y medio tampoco", [await guardar({ "horas-solo": "2", "musicos-solo": "1.5" }), p.texto("#musicos-falla")], [null, "Escribe cuántos músicos son, de 1 a 15."]);
+
+  // Comprobar.
+  env.STRIPE_SECRET_KEY = LLAVE.real; S.deposita = false; S.destinos = [{ url: `${ORIGEN}/api/webhook`, status: "enabled", enabled_events: ["*"] }];
+  p = await pantalla(env, panel, "#ajustes");
+  await p.tocar("[data-foco=comprobar]");
+  const lineas = () => p.$("#b-cobros .comprobado").querySelectorAll("li").map((x) => `${x.atributos.class} ${x.textContent}`);
+  es("renglón por renglón", [p.$("#b-cobros .resultado p").textContent, lineas().length, lineas()[0], lineas().at(-1).startsWith("ojo Revisa. Stripe todavía no puede mandar el dinero al banco."), (await panel("GET", "datos")).d.cobros],
+    ["Se puede cobrar, y hay algo por revisar. Los cobros siguen apagados hasta que los enciendas.", 10, "bien Bien. La cuenta de Stripe puede cobrar.", true, false]);
+  S.prohibe = (l) => l.ruta === "/v1/customers";
+  await p.tocar("[data-foco=comprobar]");
+  es("lo que falla", [p.$("#b-cobros .resultado p").textContent, lineas().filter((x) => x.startsWith("mal"))], ["Hay algo que arreglar antes de cobrar.", ["mal Falla. La llave de Stripe no tiene permiso para crear clientes."]]);
+  await p.confirmar("[data-foco=cobros]");
+  es("al encender, lo mismo", [p.$("#b-cobros .resultado p").textContent, lineas().filter((x) => x.startsWith("mal")).length], ["Los cobros siguen apagados. Stripe no pasó la comprobación. Abajo dice qué falló.", 1]);
+});
+
+/* ---------- avisos al teléfono y propuestas de foros ---------- */
+const de64 = (s) => Buffer.from(s, "base64url");
+/** Descifra como lo haría el navegador, con node:crypto: así no se comprueba el cifrado contra sí mismo. */
+function descifrar(cuerpo, { privada, auth }) {
+  const b = Buffer.from(cuerpo), sal = b.subarray(0, 16), largo = b[20], suya = b.subarray(21, 21 + largo), cifrado = b.subarray(21 + largo);
+  const curva = createECDH("prime256v1"); curva.setPrivateKey(privada);
+  const derivar = (material, conSal, info, n) => Buffer.from(hkdfSync("sha256", material, conSal, info, n));
+  const material = derivar(curva.computeSecret(suya), auth, Buffer.concat([Buffer.from("WebPush: info\0"), curva.getPublicKey(), suya]), 32);
+  const aes = createDecipheriv("aes-128-gcm", derivar(material, sal, "Content-Encoding: aes128gcm\0", 16), derivar(material, sal, "Content-Encoding: nonce\0", 12));
+  aes.setAuthTag(cifrado.subarray(-16));
+  const claro = Buffer.concat([aes.update(cifrado.subarray(0, -16)), aes.final()]);
+  return { texto: claro.subarray(0, claro.lastIndexOf(2)).toString(), bloque: b.readUInt32BE(16), largo };
+}
+/** Un teléfono de mentiras: sus llaves, su dirección y lo que le ha llegado, ya descifrado. */
+function telefono(direccion) {
+  const curva = createECDH("prime256v1"), auth = randomBytes(16);
+  curva.generateKeys();
+  const t = { registro: { endpoint: direccion, p256dh: curva.getPublicKey("base64url"), auth: auth.toString("base64url") } };
+  t.leer = () => PUSH.recibidos.filter((x) => x.url === direccion).map((x) => JSON.parse(descifrar(x.cuerpo, { privada: curva.getPrivateKey(), auth }).texto));
+  return t;
+}
+const FCM = "https://fcm.googleapis.com/fcm/send/", APPLE = "https://web.push.apple.com/";
+
+await grupo("avisos: cifrado del RFC 8291 y firma VAPID", async () => {
+  // Ejemplo del apéndice A del RFC.
+  const auth = "BTBZMqHH6r4Tts7J_aSIgg", publica = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", privada = "q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94";
+  const punto = de64("BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8");
+  const jwk = { kty: "EC", crv: "P-256", x: punto.subarray(1, 33).toString("base64url"), y: punto.subarray(33).toString("base64url") };
+  const curva = { name: "ECDH", namedCurve: "P-256" };
+  const par = { publicKey: await crypto.subtle.importKey("jwk", jwk, curva, true, []), privateKey: await crypto.subtle.importKey("jwk", { ...jwk, d: "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw" }, curva, true, ["deriveBits"]) };
+  const ejemplo = await cifrar("When I grow up, I want to be a watermelon", { p256dh: publica, auth }, { sal: de64("DGv6ra1nlYgDCS1FRnbzlw"), par });
+  es("el ejemplo del RFC sale idéntico", Buffer.from(ejemplo).toString("base64url"),
+    "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN");
+  const uno = await cifrar("Propuesta de Bar Ñandú 🎸", { p256dh: publica, auth }), dos = await cifrar("Propuesta de Bar Ñandú 🎸", { p256dh: publica, auth });
+  es("lo que se cifra aquí se descifra allá", descifrar(uno, { privada: de64(privada), auth: de64(auth) }), { texto: "Propuesta de Bar Ñandú 🎸", bloque: 4096, largo: 65 });
+  es("nunca sale igual dos veces", Buffer.compare(uno, dos) !== 0);
+
+  const env = entorno(), panel = await panelDe(env), t = telefono(`${FCM}abc`);
+  const { llave } = (await panel("GET", "avisos")).d;
+  await panel("POST", "avisos", t.registro);
+  await avisar(env, { tipo: "propuesta", titulo: "Propuesta de Bar X, Mazunte", texto: "Los jueves.", ruta: "#contratos" });
+  es("llega completo", t.leer(), [{ tipo: "propuesta", titulo: "Propuesta de Bar X, Mazunte", texto: "Los jueves.", ruta: "#contratos" }]);
+  const [{ cabeceras: h, metodo, desvio }] = PUSH.recibidos, [, jwt, k] = /^vapid t=([\w.-]+), k=([\w-]+)$/.exec(h.Authorization), [cabeza, cuerpo, firma] = jwt.split(".");
+  const verificador = await crypto.subtle.importKey("raw", de64(k), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+  es("la firma corresponde a la llave pública", [k === llave, await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, verificador, de64(firma), Buffer.from(`${cabeza}.${cuerpo}`))], [true, true]);
+  const { aud, exp, sub } = JSON.parse(de64(cuerpo)), faltan = exp - Date.now() / 1000;
+  es("para ese servicio, por menos de un día y a nombre del sitio", [JSON.parse(de64(cabeza)), aud, faltan > 3600 && faltan <= 86_400, sub], [{ typ: "JWT", alg: "ES256" }, "https://fcm.googleapis.com", true, "https://vicente-diablo.pages.dev"]);
+  es("cabeceras", [metodo, h["Content-Encoding"], Number(h.TTL) > 0, h.Urgency, desvio], ["POST", "aes128gcm", true, "high", "manual"]);
+});
+
+await grupo("avisos: registro, bajas y quién los recibe", async () => {
+  const env = entorno(), vicente = await panelDe(env, "Teléfono de Vicente"), emi = await panelDe(env, "Teléfono de Emi");
+  const llaves = await Promise.all([vicente, emi, vicente].map(async (p) => (await p("GET", "avisos")).d.llave));
+  es("un solo par de llaves aunque se pidan a la vez", [new Set(llaves).size, env.DB.filas("SELECT COUNT(*) AS n FROM ajustes WHERE clave LIKE 'avisos%'")[0].n], [1, 1]);
+  const { d: privada } = JSON.parse(env.DB.filas("SELECT valor FROM ajustes WHERE clave = 'avisos_llaves'")[0].valor).privada;
+  const [a, b] = [telefono(`${FCM}vicente`), telefono(`${APPLE}emi`)];
+  es("prueba sin registrarse", [(await vicente("POST", "avisos", { prueba: true })).estado, (await vicente("POST", "avisos", { prueba: true })).d.error], [409, "sin_registro"]);
+  es("se registran", [(await vicente("POST", "avisos", a.registro)).d, (await emi("POST", "avisos", b.registro)).d], [{ ok: true }, { ok: true }]);
+  const ve = async (p) => { const { este, otros } = (await p("GET", "avisos")).d; return [este, otros]; };
+  es("cada quien ve lo suyo y el nombre de los demás", [await ve(vicente), await ve(emi)], [[true, ["Teléfono de Emi"]], [true, ["Teléfono de Vicente"]]]);
+  const respuestas = await Promise.all([...["avisos", "datos"].map((r) => vicente("GET", r)), vicente("POST", "ajustes", { correo: "a@ejemplo.com" }), pedir(env, "GET", "/api/estado")]);
+  const dicho = JSON.stringify(respuestas.map((r) => r.d));
+  es("ninguna respuesta lleva la llave privada, las direcciones ni la huella de la sesión", [privada, "avisos_llaves", a.registro.endpoint, b.registro.endpoint, a.registro.auth, env.DB.filas("SELECT huella FROM dispositivos")[0].huella].map((x) => dicho.includes(x)), Array(6).fill(false));
+  es("la prueba llega solo a quien la pide", [(await vicente("POST", "avisos", { prueba: true })).d, a.leer().map((x) => [x.titulo, x.ruta]), b.leer()], [{ ok: true }, [["Aviso de prueba", "#ajustes/avisos"]], []]);
+
+  const nueva = telefono(`${FCM}vicente-nueva`);
+  await vicente("POST", "avisos", nueva.registro);
+  es("una dirección nueva reemplaza a la anterior", env.DB.filas("SELECT endpoint FROM avisos ORDER BY endpoint").map((x) => x.endpoint), [nueva.registro.endpoint, b.registro.endpoint]);
+
+  const bien = a.registro, mal = async (cambio) => (await vicente("POST", "avisos", { ...bien, ...cambio })).estado;
+  for (const endpoint of ["http://fcm.googleapis.com/x", "https://malo.test/x", "https://fcm.googleapis.com.malo.test/x", "https://fcm.googleapis.com@malo.test/x", "https://malo.test/fcm.googleapis.com", "https://fcm.googleapis.com:8443/x", "https://push.services.mozilla.com/x",
+    "https://malonotify.windows.com/x", "https://127.0.0.1/x", "javascript:alert(1)", "", null, 5, `${FCM}${"x".repeat(1000)}`]) es(`no acepta ${String(endpoint).slice(0, 50)}`, await mal({ endpoint }), 422);
+  for (const endpoint of ["https://updates.push.services.mozilla.com/wpush/v2/x", "https://wns2-by3p.notify.windows.com/w/?token=x", `${APPLE}x`]) es(`acepta ${endpoint.slice(8, 45)}`, await mal({ endpoint }), 200);
+  es("llaves que no son de un teléfono", [await mal({ p256dh: "AAAA" }), await mal({ p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]).toString("base64url") }), await mal({ auth: "AAAA" }), await mal({ auth: { a: 1 } }), await mal({ p256dh: "%%%" })], Array(5).fill(422));
+
+  // El servicio dice que ese teléfono ya no existe, o se cae.
+  await vicente("POST", "avisos", nueva.registro);
+  const quedan = () => env.DB.filas("SELECT nombre FROM avisos ORDER BY nombre").map((x) => x.nombre);
+  PUSH.recibidos = []; PUSH.contesta = (url) => (url.includes("apple") ? 500 : 201);
+  es("un servicio caído no borra nada ni detiene a los demás", [await avisar(env, { titulo: "x" }), nueva.leer().length, quedan()], [undefined, 1, ["Teléfono de Emi", "Teléfono de Vicente"]].map((x) => x ?? null));
+  es("si la prueba no sale, lo dice", [(await emi("POST", "avisos", { prueba: true })).estado, (await emi("POST", "avisos", { prueba: true })).d.error], [502, "aviso"]);
+  PUSH.contesta = () => { throw new TypeError("sin red"); };
+  await avisar(env, { titulo: "x" });
+  es("sin red tampoco lanza error", quedan().length, 2);
+  PUSH.contesta = (url) => (url.includes("apple") ? 410 : 404);
+  await avisar(env, { titulo: "x" });
+  es("404 y 410 borran su registro", quedan(), []);
+  PUSH.contesta = null;
+  env.DB.falla = (q) => q.includes("avisos");
+  es("sin base no lanza error", (await avisar(env, { titulo: "x" })) === undefined);
+  env.DB.falla = null;
+
+  // Cerrar un dispositivo se lleva su registro.
+  await vicente("POST", "avisos", a.registro); await emi("POST", "avisos", b.registro);
+  const deEmi = (await vicente("GET", "datos")).d.dispositivos.find((d) => !d.actual).id;
+  await vicente("DELETE", "dispositivo", { id: deEmi });
+  es("quitar un dispositivo quita sus avisos", quedan(), ["Teléfono de Vicente"]);
+  const otro = await panelDe(env, "Otro"); await otro("POST", "avisos", b.registro);
+  await otro("POST", "salir", {});
+  es("salir también", quedan(), ["Teléfono de Vicente"]);
+  const usado = await panelDe(env, "Heredado"); await usado("POST", "avisos", a.registro);
+  es("un teléfono con sesión nueva no recibe doble", quedan(), ["Heredado"]);
+  PUSH.recibidos = [];
+  env.DB.filas("UPDATE dispositivos SET visto = '2020-01-01T00:00:00.000Z' WHERE nombre = 'Heredado'");
+  await avisar(env, { titulo: "x" });
+  es("quien perdió el acceso por no usarlo ya no recibe", PUSH.recibidos.length, 0);
+  env.DB.filas("UPDATE dispositivos SET visto = ? WHERE nombre = 'Heredado'", haceDias(0));
+  es("quitarlos", [(await usado("DELETE", "avisos", {})).d, quedan()], [{ ok: true }, []]);
+  for (let i = 0; i < 8; i++) await (await panelDe(env, `Aparato ${i}`))("POST", "avisos", telefono(`${FCM}n${i}`).registro);
+  es("ocho aparatos como máximo", [(await vicente("POST", "avisos", a.registro)).estado, (await vicente("POST", "avisos", a.registro)).d.error, quedan().length], [409, "lleno", 8]);
+});
+
+/* Lo que manda /contrataciones/. */
+const PROPUESTA = { para: "bar", empresa: "Bar X", ciudad: "Mazunte", cuando: "Los jueves de 9 a 11 de la noche, desde febrero", nombre: "Ana López, gerente", correo: "Ana@Ejemplo.com", telefono: "954 000 0001",
+  datos: { formato: "Dúo", duracion: "Dos sets", aforo: "Hasta 100", sonido: "Una parte", trato: "Cantidad fija", presupuesto: "8,000 pesos", factura: true, mas: "Hay terraza.\nCierra a las 12." }, idioma: "es", sitio: "", clave: "a".repeat(32) };
+let red4 = 0;
+const proponer = (env, cambio = {}, extra = {}) => pedir(env, "POST", "/api/propuesta", { datos: { ...PROPUESTA, clave: randomBytes(16).toString("hex"), ...cambio }, ip: `10.${++red4 >> 8}.${red4 & 255}.1`, ...extra });
+const guardadas = (env) => env.DB.filas("SELECT * FROM propuestas ORDER BY creado, id");
+
+await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () => {
+  const env = entorno({ STRIPE_SECRET_KEY: "" }), panel = await panelDe(env), t = telefono(`${FCM}propuestas`);
+  await panel("POST", "avisos", t.registro);
+  const r = await proponer(env, { clave: PROPUESTA.clave });
+  es("entra con los cobros apagados y sin llamar a Stripe", [r.estado, r.d, S.llamadas.length], [200, { ok: true }, 0]);
+  const [p] = guardadas(env);
+  es("guarda lo que escribió", { ...p, id: 0, creado: 0, datos: JSON.parse(p.datos) }, { id: 0, clave: PROPUESTA.clave, creado: 0, para: "bar", empresa: "Bar X", ciudad: "Mazunte", cuando: PROPUESTA.cuando, nombre: "Ana López, gerente", correo: "ana@ejemplo.com", telefono: "954 000 0001", datos: PROPUESTA.datos, idioma: "es", atendida: null });
+  es("avisa a los teléfonos", t.leer(), [{ tipo: "propuesta", titulo: "Propuesta de Bar X, Mazunte", texto: "Los jueves de 9 a 11 de la noche, desde febrero. Ábrela en el panel.", ruta: "#contratos" }]);
+  await proponer(env, { clave: PROPUESTA.clave.toUpperCase(), telefono: "954 000 0002" });
+  es("la misma clave corrige, no duplica ni vuelve a avisar", [guardadas(env).map((x) => [x.id === p.id, x.telefono]), t.leer().length], [[[true, "954 000 0002"]], 1]);
+  await panel("POST", "propuesta", { id: p.id, atendida: true });
+  es("ya atendida no se cambia por fuera", [(await proponer(env, { clave: PROPUESTA.clave, telefono: "954 000 0003" })).d, guardadas(env)[0].telefono], [{ ok: true }, "954 000 0002"]);
+  es("la trampa responde igual y no guarda", [(await proponer(env, { sitio: "https://x.test" })).d, guardadas(env).length, t.leer().length], [{ ok: true }, 1, 1]);
+
+  const falta = async (cambio) => { const x = await proponer(env, cambio); return x.estado === 422 ? x.d.campos : x.estado; };
+  es("vacía", await falta({ para: "", empresa: "", ciudad: "", cuando: "", nombre: "", correo: "", telefono: "" }), ["para", "empresa", "ciudad", "cuando", "nombre", "correo"]);
+  es("tipos raros", await falta({ para: "constructor", empresa: 5, ciudad: null, cuando: {}, nombre: [], correo: 1, telefono: {}, datos: "x" }), ["para", "empresa", "ciudad", "cuando", "nombre", "correo"]);
+  es("correo y teléfono", [await falta({ correo: "ana@ejemplo" }), await falta({ correo: `${"a".repeat(116)}@b.mx` }), await falta({ telefono: "123" }), await falta({ telefono: "1".repeat(31) }), await falta({ telefono: "+52 (954) 000 0001 - 0000000000" }), await falta({ telefono: "" })], [["correo"], ["correo"], ["telefono"], ["telefono"], ["telefono"], 200]);
+  es("una disquera dice qué busca y no necesita ciudad ni fecha", [await falta({ para: "disquera", ciudad: "", cuando: "", datos: {} }), await falta({ para: "disquera", empresa: "Sello Y", ciudad: "", cuando: "", datos: { interes: "Publicar música con él" } })], [["interes"], 200]);
+  es("su aviso lo dice", t.leer().at(-1), { tipo: "propuesta", titulo: "Propuesta de Sello Y", texto: "Publicar música con él. Ábrela en el panel.", ruta: "#contratos" });
+  await proponer(env, { empresa: "E".repeat(100), cuando: "c".repeat(200), datos: { mas: "m".repeat(900), presupuesto: "p".repeat(90), uso: "u".repeat(200), factura: "sí", admin: true, __proto__: { x: 1 }, sonido: { a: 1 } } });
+  const larga = guardadas(env).find((x) => x.empresa.startsWith("EEE")), d = JSON.parse(larga.datos);
+  es("recorta a su tope y descarta lo que no conoce", [larga.empresa.length, larga.cuando.length, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length]))], [80, 100, { uso: 120, presupuesto: 60, mas: 600 }]);
+  es("idioma desconocido, en español", (await proponer(env, { empresa: "Z1", idioma: "xx" }), guardadas(env).find((x) => x.empresa === "Z1").idioma), "es");
+  es("clave rara: entra con una propia", [(await proponer(env, { empresa: "Z2", clave: "' OR 1" })).estado, guardadas(env).find((x) => x.empresa === "Z2").clave.length], [200, 32]);
+  es("solo desde el sitio", [(await proponer(env, {}, { origen: "https://malo.test" })).estado, (await proponer(env, {}, { origen: null })).estado, (await proponer(env, {}, { cabeceras: { "Content-Type": "text/plain" } })).estado], [403, 403, 415]);
+  PUSH.contesta = () => 500;
+  es("si el aviso no sale, la propuesta sí queda", [(await proponer(env, { empresa: "Z3" })).estado, guardadas(env).some((x) => x.empresa === "Z3")], [200, true]);
+  env.DB.falla = (q) => q.includes("FROM avisos") || q.startsWith("DELETE FROM propuestas");
+  es("ni si falla lo de segundo plano", (await proponer(env, { empresa: "Z4" })).estado, 200);
+  env.DB.falla = null;
+});
+
+await grupo("propuesta: freno, tope y borrado a los 12 meses", async () => {
+  const env = entorno(), panel = await panelDe(env);
+  const seguidas = [];
+  for (let i = 0; i < 7; i++) seguidas.push((await proponer(env, {}, { ip: `2001:db8:1:${i}::1` })).estado);
+  es("seis por conexión cada diez minutos, aunque cambie de bloque", seguidas, [200, 200, 200, 200, 200, 200, 429]);
+  // Ni con paciencia una sola red se gasta el lugar de las demás: quince al día.
+  for (let i = 0; i < 12; i++) { env.DB.filas("DELETE FROM ritmo WHERE clave NOT LIKE 'dia-%'"); seguidas.push((await proponer(env, {}, { ip: "2001:db8:1::1" })).estado); }
+  es("y quince al día", seguidas.slice(7), [...Array(9).fill(200), 429, 429, 429]);
+  env.DB.filas("DELETE FROM propuestas WHERE id IN (SELECT id FROM propuestas ORDER BY creado DESC LIMIT 9)");
+  const poner = (n, dias, extra = "NULL") => env.DB.filas(`WITH RECURSIVE x(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM x WHERE i < ${n}) INSERT INTO propuestas SELECT 'v${dias}-' || i, 'v${dias}-' || i, ?, 'bar', 'Vieja', '', '', '', '', '', '{}', 'es', ${extra} FROM x`, haceDias(dias));
+  poner(34, 0.5);
+  env.DB.filas("DELETE FROM ritmo");
+  poner(20, 0.4);
+  es("sesenta en un día y la siguiente espera", [(await proponer(env)).estado, (await proponer(env)).d], [429, { error: "ritmo" }]);
+  const [una] = guardadas(env).filter((x) => x.clave.length === 32);
+  es("la que ya entró se puede repetir", (await proponer(env, { clave: una.clave })).estado, 200);
+  env.DB.filas("UPDATE propuestas SET atendida = ?", haceDias(0));
+  es("al atenderlas vuelve a haber lugar", (await proponer(env)).estado, 200);
+  poner(150, 20);
+  es("ciento cincuenta sin atender en total", (await proponer(env)).estado, 429);
+
+  env.DB.filas("DELETE FROM propuestas");
+  poner(230, 400); poner(3, 360, "'2026-01-01'");
+  const viejas = () => env.DB.filas("SELECT COUNT(*) AS n FROM propuestas WHERE creado < ?", haceDias(366))[0].n;
+  const { propuestas } = (await panel("GET", "datos")).d;
+  es("las de más de un año no se ven y se borran de cien en cien", [propuestas.length, viejas()], [3, 130]);
+  env.DB.filas("UPDATE propuestas SET atendida = ? WHERE creado < ?", haceDias(300), haceDias(366));
+  await proponer(env); await proponer(env);
+  es("también al llegar otra, atendidas o no", [viejas(), guardadas(env).length], [0, 5]);
+});
+
+await grupo("panel: propuestas atendidas, borradas y olvidadas", async () => {
+  const env = entorno(), panel = await panelDe(env);
+  const pausa = () => new Promise((f) => setTimeout(f, 2)); // para que no lleguen en el mismo milisegundo
+  await proponer(env); await pausa(); await proponer(env, { empresa: "Foro Y", correo: "otra@ejemplo.com", telefono: "+52 1 954 000 0001" }); await pausa(); await proponer(env, { empresa: "Casino Z", correo: "z@ejemplo.com", telefono: "", para: "casino" });
+  const lee = async () => (await panel("GET", "datos")).d.propuestas;
+  const [z, y, x] = await lee();
+  es("de la más nueva a la más vieja, sin la clave", [[z, y, x].map((p) => p.empresa), "clave" in z, x.datos.factura], [["Casino Z", "Foro Y", "Bar X"], false, true]);
+  es("se marca una vez", [(await panel("POST", "propuesta", { id: z.id, atendida: true })).d, (await lee()).at(-1).id === z.id, (await lee()).at(-1).atendida?.length], [{ ok: true }, true, 24]);
+  const cuando = (await lee()).at(-1).atendida;
+  await panel("POST", "propuesta", { id: z.id, atendida: true });
+  es("repetirlo conserva la primera fecha", (await lee()).at(-1).atendida, cuando);
+  await panel("POST", "propuesta", { id: z.id, atendida: false });
+  es("y se puede regresar", (await lee()).map((p) => p.atendida), [null, null, null]);
+  es("datos malos", [(await panel("POST", "propuesta", { id: 5, atendida: true })).estado, (await panel("POST", "propuesta", { id: z.id, atendida: "si" })).estado, (await panel("POST", "propuesta", { id: "x", atendida: true })).estado, (await panel("DELETE", "propuesta", {})).estado], [422, 422, 404, 422]);
+  es("se borra", [(await panel("DELETE", "propuesta", { id: z.id })).d, (await lee()).length], [{ ok: true }, 2]);
+  // Al borrar los datos de un cliente se van también las propuestas que mandó con su correo o su teléfono.
+  await proponer(env, { empresa: "De otra persona", correo: "nadie@ejemplo.com", telefono: "" });
+  const { id } = (await panel("POST", "cotizacion", { ...COTIZACION, correo: "ana@ejemplo.com", telefono: "954 000 0001" })).d;
+  es("la cotización guarda el teléfono", [estadoDe(env, id).telefono, (await panel("POST", "cotizacion", { ...COTIZACION, telefono: "12" })).d.campos], ["954 000 0001", ["telefono"]]);
+  await panel("POST", "cancelar", { id });
+  await panel("POST", "olvidar", { contrato: id });
+  es("olvidar a una persona borra lo suyo y nada más", (await lee()).map((p) => p.empresa), ["De otra persona"]);
+});
+
+await grupo("pantalla del panel: propuestas", async () => {
+  const env = entorno(), panel = await panelDe(env);
+  let p = await pantalla(env, panel, "#contratos");
+  es("sin ninguna lo dice", p.$("#b-propuestas").textContent.includes("Todavía no hay propuestas."));
+  for (let i = 1; i <= 4; i++) { await proponer(env, { empresa: `Foro ${i}`, correo: `f${i}@ejemplo.com` }); await new Promise((f) => setTimeout(f, 2)); }
+  await proponer(env, { para: "marca", telefono: "", idioma: "en", empresa: "Brand & Co", ciudad: "Los Ángeles" });
+  p = await pantalla(env, panel, "#hoy");
+  const hoy = p.$("#b-atencion");
+  es("en Hoy salen tres y cuántas faltan", [hoy.textContent.includes("Llegó una propuesta de Brand & Co, Los Ángeles.La mandó Ana López hoy."), hoy.querySelectorAll("strong").filter((x) => /Foro|Brand/.test(x.textContent)).length, hoy.textContent.includes("Hay otras 2 propuestas sin atender.")], [true, 3, true]);
+  const id = guardadas(env).find((x) => x.empresa === "Foro 1").id, marca = guardadas(env).find((x) => x.empresa === "Brand & Co").id;
+  p = await pantalla(env, panel, `#contratos/${id}`);
+  es("las nuevas van antes que las contrataciones", p.$("#contenido").querySelectorAll("section").map((x) => x.id), ["b-propuestas", "b-lista"]);
+  const ficha = p.$(`#c-${id}`), botones = () => p.$(`#c-${id}`).querySelectorAll(".acciones a").concat(p.$(`#c-${id}`).querySelectorAll(".acciones button")).map((x) => x.textContent);
+  es("abre la que se tocó", "open" in ficha.atributos);
+  es("dice en palabras lo que mandaron, una vez cada cosa", ["Bar o antro", "FormatoDúo", "TiempoDos sets", "CupoHasta 100", "TratoCantidad fija", "Ofrece8,000 pesos", "FacturaLa necesita", "Hay terraza.\nCierra a las 12.", "Mazunte", "Los jueves de 9", "f1@ejemplo.com", "954 000 0001"].map((x) => ficha.textContent.split(x).length - 1), Array(12).fill(1));
+  es("botones", botones(), ["WhatsApp", "Correo", "Hacer cotización", "Atendida", "Borrar"]);
+  const [wa, correo] = ficha.querySelectorAll(".acciones a").map((x) => new URL(x.atributos.href, ORIGEN));
+  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu propuesta de Foro 1 para Vicente Diablo. Gracias por escribir. ¿Cuándo te queda bien platicarla?"]);
+  es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu propuesta para Vicente Diablo"]);
+  const [aMarca] = p.$(`#c-${marca}`).querySelectorAll(".acciones a");
+  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your proposal from Brand & Co for Vicente Diablo. Thank you for writing. When would be a good time to talk about it?"]);
+
+  await p.tocar(`[data-foco=a-${id}]`);
+  es("atendida", [p.texto("#b-propuestas .resultado p"), guardadas(env).find((x) => x.id === id).atendida !== null, p.$("#b-propuestas").textContent.includes("Atendidas (1)")], ["La propuesta de Foro 1 quedó como atendida.", true, true]);
+  await p.tocar("#b-propuestas .resultado button");
+  es("y se deshace", guardadas(env).find((x) => x.id === id).atendida, null);
+  es("borrar avisa que no hay vuelta", await p.confirmar(`[data-foco=b-${id}]`), "¿Borrar la propuesta de Foro 1? Se borran sus datos y lo que escribió. No se puede deshacer.");
+  es("y la borra", [p.texto("#b-propuestas .resultado"), guardadas(env).some((x) => x.id === id)], ["Borraste la propuesta de Foro 1.", false]);
+
+  const dos = guardadas(env).find((x) => x.empresa === "Foro 2").id;
+  await p.tocar(`#c-${dos} [href=#contratos/nueva]`);
+  await p.ir("#contratos/nueva");
+  const valor = (k) => p.$(`#${k}`).value;
+  es("la cotización se abre con lo que ya se sabe", ["nombre", "correo", "telefono", "lugar", "idioma", "total"].map(valor), ["Ana López", "f2@ejemplo.com", "954 000 0001", "Foro 2, Mazunte", "es", ""]);
+
+  const { id: contrato } = (await panel("POST", "cotizacion", { ...COTIZACION, correo: "f2@ejemplo.com" })).d;
+  await panel("POST", "cancelar", { id: contrato });
+  p = await pantalla(env, panel, "#contratos");
+  es("al borrar a un cliente avisa que se va su propuesta", (await p.confirmar(`[data-foco=o-${contrato}]`)).includes("También se borra completa la propuesta que mandó."));
+  es("y se va", guardadas(env).some((x) => x.id === dos), false);
+});
+
+await grupo("pantalla del panel: del cuestionario a los precios y la agenda", async () => {
+  const env = entorno(), panel = await panelDe(env), dia = (n) => sumarDias(FECHA, n);
+  env.DB.filas("INSERT INTO cuestionario VALUES (1, '{\"formatos\":{\"ops\":[\"Solo\"]}}', ?, NULL)", haceDias(0));
+  let p = await pantalla(env, panel, "#ajustes", { VD_TARIFAS_DE: null, VD_DIAS_DE: null });
+  const botones = () => p.$("#b-cuestionario").textContent;
+  es("sin esas funciones no hay botones", [botones().includes("Pasar a mis precios"), botones().includes("Agregar a la agenda")], [false, false]);
+  p = await pantalla(env, panel, "#ajustes", { VD_TARIFAS_DE: () => { throw new Error("respuesta rara"); }, VD_DIAS_DE: () => [] });
+  es("ni si fallan o no hay nada", [botones().includes("Pasar a mis precios"), botones().includes("Agregar a la agenda")], [false, false]);
+
+  await panel("POST", "ajustes", { tarifas: { ...PRUEBA, precios: { ...PRUEBA.precios, europa: { ...PRUEBA.precios.europa, solo: 123400 } } } });
+  const vacio = { solo: null, duo: null, trio: null, banda: null };
+  const lee = {
+    VD_TARIFAS_DE: () => ({ formatos: { solo: { horas: 2, musicos: 1 }, duo: null, trio: { horas: 2, musicos: 3 }, banda: { horas: 3, musicos: null } }, precios: { costa: { solo: 600000, duo: null, trio: 1200000, banda: 1500050 }, mexico: vacio, europa: vacio }, notas: ["No dijo cuántos son en la banda."] }),
+    VD_DIAS_DE: () => [{ desde: dia(0), hasta: dia(0), que: "publico", lugar: "Foro Sol", ciudad: "Oaxaca" }, { desde: dia(5), hasta: null, que: "privado", lugar: "", ciudad: "Puebla" }, { desde: dia(10), hasta: dia(140), que: "europa", lugar: "", ciudad: "" },
+      { desde: dia(8), hasta: dia(9), que: "descanso", lugar: "", ciudad: "" }, { desde: dia(200), hasta: dia(200), que: "publico", lugar: "", ciudad: "Roma" }, { desde: "2020-01-01", hasta: "2020-01-02", que: "descanso" }, { desde: "x", hasta: "y", que: "privado" }],
+  };
+  p = await pantalla(env, panel, "#ajustes", lee);
+  const antes = JSON.stringify((await panel("GET", "datos")).d.ajustes.tarifas), v = (id) => p.$(`#${id}`)?.value;
+  await p.tocar(p.$("#b-cuestionario").querySelectorAll("button").find((b) => b.textContent === "Pasar a mis precios"));
+  es("llena el formulario y deja vacío lo que no ofrece", ["horas-solo", "musicos-solo", "horas-duo", "musicos-banda", "costa-solo", "costa-duo", "costa-banda", "europa-solo"].map(v), ["2", "1", "", "", "6,000", "", "15,000.50", ""]);
+  es("no guarda nada y lo dice arriba", [JSON.stringify((await panel("GET", "datos")).d.ajustes.tarifas) === antes, p.$("#b-tarifas .cuerpo").hijos[0].textContent], [true, "Estos son los precios que contestó Vicente. Todavía no se guardan. Revísalos y toca «Guardar precios».No dijo cuántos son en la banda."]);
+  es("calcula las otras monedas y protege lo escrito", [p.$("#costa-solo-vista").textContent.includes("US$"), "data-escrito" in p.$("#b-tarifas form").atributos], [true, true]);
+
+  const filas = () => p.$("#b-agenda").querySelectorAll("li"), fila = (n) => filas()[n].textContent, agregar = async (n) => { await p.tocar(filas()[n].querySelector("button")); return p.texto("#b-agenda .resultado"); };
+  es("solo los días que no han pasado", [filas().length, /^Del \d+ de \S+( de \d{4})? al \d+ de \S+( de \d{4})?$/.test(filas()[2].querySelector("strong").textContent)], [5, true]);
+  es("a una presentación sin lugar le falta el dato", [fila(4).includes("Falta el lugar."), filas()[4].querySelector("a").atributos.href], [true, "#fechas/conciertos"]);
+  await panel("POST", "bloqueo", { desde: dia(8), motivo: "Familia" });
+  es("agrega la presentación", [/ ya se anuncia en el sitio\.$/.test(await agregar(0)), env.DB.filas("SELECT fecha, lugar, ciudad FROM conciertos")], [true, [{ fecha: FECHA, lugar: "Foro Sol", ciudad: "Oaxaca" }]]);
+  es("ya está, sin botón, y de la otra dice cuántos faltan", [fila(0).endsWith("Ya está"), filas()[0].querySelector("button"), fila(3).includes("Falta un día, los demás ya están ocupados.")], [true, null, true]);
+  await agregar(1); await agregar(3);
+  p.red.enviado.length = 0;
+  await agregar(2);
+  const de = (f) => env.DB.filas("SELECT motivo FROM bloqueos WHERE fecha = ?", f)[0]?.motivo;
+  es("cada bloqueo con su motivo, sin pisar el que había", [de(dia(5)), de(dia(8)), de(dia(9)), de(dia(10)), de(dia(140)), de(dia(141)) ?? null], ["Evento privado, Puebla", "Familia", "Descanso", "Europa", "Europa", null]);
+  es("lo de Europa va marcado y en tramos de 120 días", p.red.enviado.map((x) => x.datos), [{ desde: dia(10), hasta: dia(129), motivo: "Europa", abierto: "europa" }, { desde: dia(130), hasta: dia(140), motivo: "Europa", abierto: "europa" }]);
+  // Se agrega desde dos teléfonos: el segundo tiene la lista vieja.
+  env.DB.filas("DELETE FROM conciertos");
+  p = await pantalla(env, panel, "#ajustes", lee);
+  const otra = await pantalla(env, panel, "#ajustes", lee);
+  await agregar(0);
+  await otra.tocar(otra.$("#b-agenda li button"));
+  es("no se duplica", env.DB.filas("SELECT COUNT(*) AS n FROM conciertos")[0].n, 1);
+  for (const k of Object.keys(lee)) delete globalThis[k];
+});
+
+await grupo("pantalla del panel: avisos en este teléfono", async () => {
+  const env = entorno(), panel = await panelDe(env, "Teléfono de Emi"), t = telefono(`${FCM}pantalla`);
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1", ANDROID = "Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36";
+  const { llave } = (await panel("GET", "avisos")).d;
+  let suscrita = null, pedidos = 0, respuesta = "granted";
+  const registro = { pushManager: { getSubscription: async () => suscrita, subscribe: async (o) => {
+    es("se suscribe con la llave del sitio y avisos siempre visibles", [Buffer.from(o.applicationServerKey).toString("base64url"), o.userVisibleOnly], [llave, true]);
+    return (suscrita = { toJSON: () => ({ endpoint: t.registro.endpoint, keys: { p256dh: t.registro.p256dh, auth: t.registro.auth } }), unsubscribe: async () => { suscrita = null; } });
+  } } };
+  let mensajes = null;
+  const aparato = (userAgent, extra = {}) => ({ userAgent, onLine: true, serviceWorker: { getRegistration: async () => registro, register: async (...x) => { es("registra solo el del panel", x, ["/panel/sw.js", { scope: "/panel/" }]); return registro; }, ready: Promise.resolve(registro), addEventListener: (_, f) => { mensajes = f; } }, ...extra });
+  const aviso = { permission: "default", requestPermission: async () => { pedidos++; return (aviso.permission = respuesta); } };
+  try {
+    let p = await pantalla(env, panel, "#ajustes", {}, { userAgent: IPHONE, onLine: true });
+    es("iPhone en Safari: cómo agregarlo a la pantalla de inicio", p.$("#b-avisos").querySelectorAll("p").map((x) => x.textContent), ["En Safari toca Compartir, luego «Agregar a Inicio», y abre el panel desde el icono nuevo.", "Si ahí te pide entrar, crea un enlace en «Quién puede entrar», cópialo y pégalo."]);
+    es("y lo invita en Hoy", (await pantalla(env, panel, "#hoy", {}, { userAgent: IPHONE, onLine: true })).texto("#invitacion"), "Este teléfono todavía no te avisa cuando llega algo. Activar los avisos");
+    p = await pantalla(env, panel, "#ajustes", {}, { userAgent: IPHONE, onLine: true, standalone: true });
+    es("iPhone viejo ya instalado", p.$("#b-avisos").textContent.includes("Hace falta iOS 16.4 o más nuevo."));
+    p = await pantalla(env, panel, "#hoy");
+    es("una computadora sin avisos no insiste", p.texto("#invitacion"), null);
+    Object.assign(globalThis, { Notification: aviso, PushManager: class {} });
+    p = await pantalla(env, panel, "#hoy", {}, aparato(ANDROID));
+    es("con el teléfono listo, invita y no pide permiso solo", [p.texto("#invitacion") !== null, pedidos], [true, 0]);
+    p = await pantalla(env, panel, "#ajustes", {}, aparato(ANDROID));
+    es("título y botón", [p.$("#t-avisos").textContent, p.$("#b-avisos button").textContent, pedidos], ["Avisos en este teléfono", "Avisarme aquí", 0]);
+    respuesta = "default";
+    await p.tocar("#b-avisos button");
+    es("si cierra la pregunta, se queda igual", [p.texto("#b-avisos .resultado"), p.$("#b-avisos button").textContent], ["No se dio el permiso, así que aquí no van a llegar.", "Avisarme aquí"]);
+    respuesta = "granted";
+    await p.tocar("#b-avisos button");
+    es("activos", [pedidos, p.texto("#b-avisos .resultado"), p.$("#b-avisos").querySelectorAll("button").map((x) => x.textContent), env.DB.filas("SELECT nombre FROM avisos")], [2, "Listo. Manda uno de prueba para ver que sí llegan.", ["Mandar uno de prueba", "Quitar"], [{ nombre: "Teléfono de Emi" }]]);
+    await p.tocar("[data-foco=probar]");
+    es("la prueba llega", [t.leer().map((x) => x.titulo), p.texto("#b-avisos .resultado").startsWith("Va en camino.")], [["Aviso de prueba"], true]);
+    es("ya no invita", (await pantalla(env, panel, "#hoy", {}, aparato(ANDROID))).texto("#invitacion"), null);
+    // El aviso se toca con el panel abierto: va a donde dice y lee otra vez.
+    p = await pantalla(env, panel, "#hoy", {}, aparato(ANDROID));
+    const lecturas = p.red.lecturas;
+    mensajes({ data: { ruta: "#contratos" } });
+    await p.ir(p.lugar.hash);
+    es("lo lleva con datos nuevos", [p.lugar.hash, p.$("h1").textContent, p.red.lecturas > lecturas], ["#contratos", "Contratos", true]);
+    mensajes({ data: { ruta: "javascript:alert(1)" } });
+    es("solo dentro del panel", p.lugar.hash, "#contratos");
+    PUSH.contesta = () => 410;
+    p = await pantalla(env, panel, "#ajustes", {}, aparato(ANDROID));
+    await p.tocar("[data-foco=probar]");
+    es("si el servicio ya no lo conoce, se activa otra vez", [p.texto("#b-avisos .resultado"), p.$("#b-avisos button").textContent], ["Este aparato ya no tenía los avisos activos. Vuelve a tocar «Avisarme aquí».", "Avisarme aquí"]);
+    PUSH.contesta = null;
+    await p.tocar("[data-foco=avisos]"); await p.tocar("[data-foco=avisos]");
+    es("quitar los quita en los dos lados", [p.texto("#b-avisos .resultado"), suscrita, env.DB.filas("SELECT * FROM avisos").length], ["Listo. A este teléfono ya no le llegan avisos.", null, 0]);
+    aviso.permission = "denied";
+    for (const [quien, texto] of [[aparato(ANDROID), "Toca el icono que está junto a la dirección del sitio"], [aparato(ANDROID, { standalone: true }), "Mantén presionado el icono del panel"], [aparato(IPHONE, { standalone: true }), "Entra a Configuración, Notificaciones"]]) {
+      p = await pantalla(env, panel, "#ajustes", {}, quien);
+      es(`bloqueados: ${texto}`, [p.$("#b-avisos").textContent.includes(texto), p.$("#b-avisos button")], [true, null]);
+    }
+    // Abierto desde el icono sin sesión: el enlace se pega.
+    p = await pantalla(env, { cookie: "" }, "", {}, aparato(IPHONE, { standalone: true }));
+    p.escribir({ enlace: "https://ejemplo.test/panel/" });
+    await p.tocar("form", "submit");
+    es("un enlace incompleto", p.texto("#enlace-falla"), "Pega el enlace completo, como te lo mandaron.");
+    p.escribir({ enlace: ` ${(await panel("POST", "acceso", { nombre: "Icono" })).d.url} ` });
+    await p.tocar("form", "submit");
+    es("con el completo ofrece entrar", p.$("#contenido button").textContent, "Entrar en este dispositivo");
+    es("en el navegador no se pide pegar nada", (await pantalla(env, { cookie: "" }, "", {}, aparato(ANDROID))).$("form"), null);
+  } finally { delete globalThis.Notification; delete globalThis.PushManager; }
+});
+
+await grupo("el que muestra los avisos en el teléfono", async () => {
+  const oidos = {}, mostrados = [], abiertos = [], enviados = [];
+  let ventanas = [];
+  const yo = { addEventListener: (t, f) => { oidos[t] = f; }, skipWaiting() {}, registration: { showNotification: async (...x) => mostrados.push(x) },
+    clients: { claim() {}, matchAll: async () => ventanas, openWindow: async (u) => abiertos.push(u) } };
+  const fuente = readFileSync(join(RAIZ, "sitio/panel/sw.js"), "utf8");
+  new Function("self", "fetch", fuente)(yo, async (...x) => enviados.push(x));
+  es("no toca la navegación ni guarda nada", ["fetch" in oidos, /caches|indexedDB/.test(fuente)], [false, false]);
+  const pasa = async (tipo, e) => { let espera; oidos[tipo]({ ...e, waitUntil: (p) => { espera = p; } }); await espera; };
+  await pasa("push", { data: { json: () => ({ titulo: "Propuesta de Bar X", texto: "Los jueves.", ruta: "#contratos" }) } });
+  await pasa("push", { data: null });
+  await pasa("push", { data: { json: () => ({ titulo: "T", ruta: "https://malo.test" }) } });
+  es("muestra título, texto e icono, y siempre algo", mostrados.map(([t, o]) => [t, o.body, o.icon, o.data.ruta]), [["Propuesta de Bar X", "Los jueves.", "/panel/icono-192.png", "#contratos"], ["Vicente Diablo", "Hay algo nuevo en el panel.", "/panel/icono-192.png", "#hoy"], ["T", "Hay algo nuevo en el panel.", "/panel/icono-192.png", "#hoy"]]);
+  const notification = { close() {}, data: { ruta: "#contratos" } };
+  ventanas = [{ url: `${ORIGEN}/` }];
+  await pasa("notificationclick", { notification });
+  es("sin panel abierto, lo abre", abiertos, ["/panel/#contratos"]);
+  const pasos = [];
+  ventanas.push({ url: `${ORIGEN}/panel/#hoy`, focus: async () => pasos.push("enfoca"), postMessage: (m) => pasos.push(m) });
+  await pasa("notificationclick", { notification });
+  es("con panel abierto, lo enfoca y lo lleva", [pasos, abiertos.length], [["enfoca", { ruta: "#contratos" }], 1]);
+  await pasa("pushsubscriptionchange", { newSubscription: { toJSON: () => ({ endpoint: `${FCM}z`, keys: { p256dh: "p", auth: "a" } }) } });
+  es("si cambia de dirección la registra", [enviados[0][0], JSON.parse(enviados[0][1].body)], ["/api/panel/avisos", { endpoint: `${FCM}z`, p256dh: "p", auth: "a" }]);
+  const manifiesto = JSON.parse(readFileSync(join(RAIZ, "sitio/panel/manifest.webmanifest"), "utf8"));
+  const medida = (f) => { const b = readFileSync(join(RAIZ, "sitio", f)); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`; };
+  es("se puede agregar a la pantalla de inicio", [manifiesto.display, manifiesto.start_url, manifiesto.scope, manifiesto.icons.map((i) => i.sizes === medida(i.src))], ["standalone", "/panel/", "/panel/", [true, true, true]]);
 });
 
 console.error = silencio;

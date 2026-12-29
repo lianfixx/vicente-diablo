@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vicente Diablo · Musique live de la côte d’Oaxaca</title>
-<meta name="description" content="Le Diable ne veut pas de ton âme : un pourboire lui suffit. Écoute Vicente Diablo et réserve-le pour ta fête, ton hôtel, ta marque ou ton festival, au Mexique ou en Europe.">
+<meta name="description" content="Le Diable ne veut pas de ton âme, un pourboire lui suffit. Écoute Vicente Diablo et réserve-le pour ta fête sur la côte d’Oaxaca, ailleurs au Mexique ou en Europe.">
 <meta name="theme-color" content="#F9D45F">
 <meta property="og:title" content="Le Diable ne veut pas de ton âme. Un pourboire lui suffit.">
-<meta property="og:description" content="Vicente Diablo : cumbia, salsa, reggae et chanson mexicaine en live, pour les fêtes, les marques et les festivals.">
+<meta property="og:description" content="Vicente Diablo joue de la cumbia, de la salsa, du reggae et des chansons mexicaines. Écoute-le et invite-le à ta fête.">
 <meta property="og:url" content="https://vicente-diablo.pages.dev/fr/">
 <meta property="og:site_name" content="Vicente Diablo">
 <meta property="og:type" content="website">
@@ -30,12 +30,14 @@
 <link rel="preload" as="image" imagesrcset="/images/vicente-guitarra-640.webp 640w, /images/vicente-guitarra.webp 974w" imagesizes="(min-width: 60rem) 54vw, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/sitio.css">
+<script src="/assets/js/telon.js"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"MusicGroup","name":"Vicente Diablo","url":"https://vicente-diablo.pages.dev/","image":"https://vicente-diablo.pages.dev/og.jpg","logo":"https://vicente-diablo.pages.dev/assets/img/logo.svg","genre":["Cumbia","Salsa","Reggae","Canción mexicana"],"alternateName":"Vicente García Torres","description":"Musicien mexicain de cumbia, salsa, reggae et chanson mexicaine","sameAs":["https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/","https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM","https://music.apple.com/mx/artist/vicente-diablo/1616558530","https://www.youtube.com/@elshowdeldiablo4447","https://www.instagram.com/vicentediablo/","https://www.tiktok.com/@vicentediablooficial","https://www.facebook.com/VicenteGarciaElDiablo/"]}</script>
 <script src="/assets/js/textos.js" defer></script>
 <script src="/assets/js/datos.js" defer></script>
 <script src="/assets/js/app.js" defer></script>
 <script src="/assets/js/cielo.js" defer></script>
 <script src="/assets/js/musica.js" defer></script>
+<script src="/assets/js/videos.js" defer></script>
 <script src="/assets/js/fechas.js" defer></script>
 <script src="/assets/js/viaje.js" defer></script>
 <script src="/assets/js/contratar.js" defer></script>
@@ -50,6 +52,7 @@
       <li><a href="#musica" data-t="nav.musica">Musique</a></li>
       <li><a href="#el" data-t="nav.el">Son histoire</a></li>
       <li><a href="#contratar" data-t="nav.contratar">Réserver</a></li>
+      <li><a class="menu-negocio" href="/contrataciones/" data-t="nav.negocio">Pros et festivals</a></li>
     </ul>
   </nav>
   <div class="idiomas vidrio" role="group" aria-label="Langue" data-t-aria="idioma">
@@ -113,14 +116,14 @@
       <p class="falla" id="donar-falla" role="alert" hidden></p>
       <button class="boton-dar" id="dar" type="submit">Donner 10 € au Diable</button>
       <p class="nota"><span id="donar-nota" data-t="donar.nota">Un seul paiement par carte, Apple Pay ou Google Pay. Sécurisé par Stripe.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Conditions</a></p>
-      <p class="atajo"><a href="#contratar" data-t="donar.atajo">Cumbia, salsa et reggae pour ta soirée</a></p>
+      <p class="atajos"><a href="#contratar" data-t="donar.atajo">Invite-le à ta fête</a> <a href="/contrataciones/" data-t="nav.negocio">Pros et festivals</a></p>
     </form>
   </section>
 
   <section class="musica" id="musica" aria-labelledby="musica-titulo">
     <div class="titular">
-      <h2 id="musica-titulo" data-t="musica.titulo">Le Diable mène la danse.</h2>
-      <p data-t="musica.bajada">Cumbia, salsa, reggae et chansons mexicaines. Touche un disque et écoute, sans engagement.</p>
+      <h2 id="musica-titulo" data-t="musica.titulo">Écoute-le</h2>
+      <p data-t="musica.bajada">Cumbia, salsa, reggae et chansons mexicaines. Touche un disque pour en écouter un extrait.</p>
     </div>
     <div class="discos">
       <ul id="discos" tabindex="0" aria-label="Disques" data-t-aria="musica.lista"></ul>
@@ -132,11 +135,15 @@
     <p class="falla" id="musica-falla" role="status" hidden></p>
     <div class="vivo">
       <h3 data-t="musica.vivo">Regarde-le chanter</h3>
-      <ul id="videos"></ul>
+      <ul id="videos">
+        <li><a class="video-boton" href="https://www.youtube.com/watch?v=jdfA8uPL8L0" data-video="jdfA8uPL8L0" target="_blank" rel="noopener"><img src="/images/video-manteca.webp" width="1000" height="562" alt="" loading="lazy"><span>Medley, Diablo con Manteca</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></i></a></li>
+        <li><a class="video-boton" href="https://www.youtube.com/watch?v=G_RwJUJnFCU" data-video="G_RwJUJnFCU" target="_blank" rel="noopener"><img src="/images/video-mexico-canta.webp" width="1000" height="562" alt="" loading="lazy"><span>México Canta,&nbsp;2022</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></i></a></li>
+        <li><a class="video-boton" href="https://www.youtube.com/watch?v=h0qap2QFMLE" data-video="h0qap2QFMLE" target="_blank" rel="noopener"><img src="/images/video-acompanandome.webp" width="1000" height="562" alt="" loading="lazy"><span>Acompañándome</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></i></a></li>
+      </ul>
       <p class="nota" data-t="musica.youtube">La vidéo s’ouvre avec YouTube.</p>
     </div>
     <div class="redes">
-      <h3 data-t="musica.seguir">Suis-le à la trace</h3>
+      <h3 data-t="musica.seguir">Suis-le</h3>
       <ul>
         <li><a href="https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM" target="_blank" rel="noopener">Spotify</a></li>
         <li><a href="https://music.apple.com/mx/artist/vicente-diablo/1616558530" target="_blank" rel="noopener">Apple Music</a></li>
@@ -149,25 +156,25 @@
   </section>
 
   <section class="fechas" id="fechas" aria-labelledby="fechas-titulo" hidden>
-    <h2 id="fechas-titulo" data-t="fechas.titulo">Où sera le Diable ?</h2>
+    <h2 id="fechas-titulo" data-t="fechas.titulo">Où il joue</h2>
     <ul id="fechas-lista"></ul>
   </section>
 
   <section class="el" id="el" aria-labelledby="el-titulo">
     <div class="titular">
-      <h2 id="el-titulo" data-t="el.titulo">Le Diable a roulé sa bosse.</h2>
+      <h2 id="el-titulo" data-t="el.titulo">Qui est Vicente</h2>
       <p data-t="el.bajada">Vicente García Torres joue depuis plus de 25 ans. Il a chanté au Mexique, en Espagne, aux Pays-Bas, en Italie, en France, au Maroc, en Malaisie, en Indonésie, au Sri Lanka et aux Philippines.</p>
     </div>
     <div class="ruta" id="ruta">
       <svg class="ruta-cola" id="ruta-cola" aria-hidden="true"><path class="ruta-fondo"/><path class="ruta-paso"/><path class="ruta-punta"/></svg>
       <ol>
         <li class="parada"><span class="senal senal-1"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mexico"/></svg></span><div><h3 data-t="el.mexico.t">Mexico</h3><p data-t="el.mexico.p">À quinze ans, il chantait dans les transports en commun. Il a ensuite étudié au Conservatoire national de musique.</p></div><img src="/images/parada-mexico.webp" width="900" height="900" alt="Vicente chante en costume avec sa guitare et lève la main en faisant les cornes" data-t-alt="foto.mexico" loading="lazy"></li>
-        <li class="parada"><span class="senal senal-2"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-puerto"/></svg></span><div><h3 data-t="el.puerto.t">Puerto Escondido</h3><p data-t="el.puerto.p">C’est sur cette côte d’Oaxaca qu’est né son groupe, Maíz d’Elvis. Deux de ses chansons portent le nom de lieux d’ici : El Son de Puerto et, avec LaChilanBalam, Chacahua.</p></div><img src="/images/parada-puerto.webp" width="900" height="855" alt="Vicente, de dos sur la plage, regarde le coucher du soleil" data-t-alt="foto.puerto" loading="lazy"></li>
-        <li class="parada"><span class="senal senal-3"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mallorca"/></svg></span><div><h3 data-t="el.mallorca.t">Majorque</h3><p data-t="el.mallorca.p">De la salsa avec Diablo con Manteca, depuis la petite ville de Pollença, où il était en 2024 au programme de Música al carrer, les concerts d’été de la ville. Il a tourné sur l’île une partie de sa série de vidéos.</p></div><img src="/images/parada-mallorca.webp" width="960" height="675" alt="Vicente chante avec son groupe habillé en blanc" data-t-alt="foto.mallorca" loading="lazy"></li>
+        <li class="parada"><span class="senal senal-2"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-puerto"/></svg></span><div><h3 data-t="el.puerto.t">Puerto Escondido</h3><p data-t="el.puerto.p">C’est sur cette côte d’Oaxaca qu’est né son groupe, Maíz d’Elvis. Deux de ses chansons portent des noms d’ici, El Son de Puerto et Chacahua, celle-ci avec LaChilanBalam.</p></div><img src="/images/parada-puerto.webp" width="900" height="855" alt="Vicente, de dos sur la plage, regarde le coucher du soleil" data-t-alt="foto.puerto" loading="lazy"></li>
+        <li class="parada"><span class="senal senal-3"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mallorca"/></svg></span><div><h3 data-t="el.mallorca.t">Majorque</h3><p data-t="el.mallorca.p">Ici, il joue de la salsa avec Diablo con Manteca. En 2024, il était au programme de Música al carrer, les concerts d’été de Pollença, et il a tourné sur l’île une partie de sa série de vidéos.</p></div><img src="/images/parada-mallorca.webp" width="960" height="675" alt="Vicente chante avec son groupe habillé en blanc" data-t-alt="foto.mallorca" loading="lazy"></li>
         <li class="parada"><span class="senal senal-4"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-marruecos"/></svg></span><div><h3 data-t="el.marruecos.t">Maroc</h3><p data-t="el.marruecos.p">Des chameaux sur la plage et un morceau avec dbasser, Las Palabras de Argán, qui porte le nom de l’arbre de là-bas.</p></div><img src="/images/parada-marruecos.webp" width="900" height="792" alt="Vicente et deux amis posent avec un chameau sur la plage" data-t-alt="foto.marruecos" loading="lazy"></li>
         <li class="parada"><span class="senal senal-5"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-egipto"/></svg></span><div><h3 data-t="el.egipto.t">Dahab, Égypte</h3><p data-t="el.egipto.p">Au bord de la mer Rouge, il a tourné une vidéo pour sa chanson La Evolución de mi Ciudad.</p></div><img src="/images/parada-egipto.webp" width="820" height="1064" alt="Vicente sourit, un foulard sur la tête, dans une rue de Dahab" data-t-alt="foto.egipto" loading="lazy"></li>
         <li class="parada"><span class="senal senal-6"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-amsterdam"/></svg></span><div><h3 data-t="el.amsterdam.t">Amsterdam</h3><p data-t="el.amsterdam.p">Avec sa guitare devant le Rijksmuseum. En octobre 2026, il était au programme officiel de l’Amsterdam Dance Event.</p></div><img src="/images/parada-amsterdam.webp" width="720" height="1152" alt="Vicente chante avec sa guitare devant le Rijksmuseum" data-t-alt="foto.amsterdam" loading="lazy"></li>
-        <li class="parada ultima"><span class="senal senal-7"><svg viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg></span><div><h3 data-t="el.fiesta.t">Prochain arrêt : ta fête</h3><p data-t="el.fiesta.p2">L’événement de ta marque ou ton festival, ça marche aussi.</p><p><a href="#contratar" data-t="el.fiesta.p">Signe le pacte</a></p></div></li>
+        <li class="parada ultima"><span class="senal senal-7"><svg viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg></span><div><h3 data-t="el.fiesta.t">Prochaine étape, ta fête</h3><p><a href="#contratar" data-t="el.fiesta.p">Voir ses jours libres</a></p></div></li>
       </ol>
     </div>
   </section>
@@ -175,19 +182,11 @@
   <section class="contratar" id="contratar" aria-labelledby="contratar-titulo">
     <div class="picado" id="picado" aria-hidden="true"></div>
     <div class="pacto">
-      <h2 id="contratar-titulo" data-t="contratar.titulo">Fais un pacte avec le Diable.</h2>
-      <p id="contratar-bajada" data-t="contratar.bajada">Fêtes, marques et festivals. Dis où, quand et avec combien de musiciens. Tu paies la moitié aujourd’hui et la date est à toi.</p>
-      <p class="cartel"><span data-t="contratar.cartel">Au programme de :</span> <a href="https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/" target="_blank" rel="noopener">Amsterdam Dance Event 2026</a>, <a href="https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/" target="_blank" rel="noopener">Música al carrer, Pollença 2024</a>, <a href="https://musicon.nl/event/latin-night-live-vicente-diablo/" target="_blank" rel="noopener">Musicon 2027</a></p>
+      <h2 id="contratar-titulo" data-t="contratar.titulo">Invite-le à ta fête</h2>
+      <p id="contratar-bajada" data-t="contratar.bajada">Dis-nous où, quel jour et avec combien de musiciens. Tu paies la moitié aujourd’hui et la date est à toi.</p>
+      <div class="negocio"><h3 data-t="negocio.t">C’est pour un casino, un bar, un festival ou une marque ?</h3><a class="boton" href="/contrataciones/" data-t="nav.negocio">Pros et festivals</a></div>
     </div>
     <form id="reserva" class="hoja" method="dialog" novalidate>
-      <fieldset class="paso">
-        <legend data-t="contratar.quien">Qui invite ?</legend>
-        <div class="zonas">
-          <label><input type="radio" name="quien" value="fiesta" checked><span data-t="quien.fiesta">Une fête</span></label>
-          <label><input type="radio" name="quien" value="marca"><span data-t="quien.marca">Une marque ou une entreprise</span></label>
-          <label><input type="radio" name="quien" value="festival"><span data-t="quien.festival">Un festival ou une salle</span></label>
-        </div>
-      </fieldset>
       <fieldset class="paso">
         <legend data-t="contratar.donde">C’est où ?</legend>
         <div class="zonas">
@@ -198,24 +197,25 @@
         </div>
       </fieldset>
       <fieldset class="paso">
-        <legend data-t="contratar.formato">Quelle dose de Diable ?</legend>
+        <legend data-t="contratar.formato">Combien de musiciens ?</legend>
         <div class="formatos">
           <label class="formato"><input type="radio" name="formato" value="solo"><img src="/images/formato-solo.webp" width="720" height="721" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.solo">Vicente solo</b><span data-t="formato.solo.p">Sa voix et sa guitare</span><span data-detalle="solo"></span><strong data-precio="solo"></strong></span></label>
           <label class="formato"><input type="radio" name="formato" value="duo" checked><img src="/images/formato-duo.webp" width="800" height="500" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.duo">En duo</b><span data-t="formato.duo.p">Avec un autre musicien</span><span data-detalle="duo"></span><strong data-precio="duo"></strong></span></label>
-          <label class="formato"><input type="radio" name="formato" value="banda"><img src="/images/formato-banda.webp" width="800" height="524" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.banda">Avec le groupe</b><span data-t="formato.banda.p">Pour que personne ne reste assis</span><span data-detalle="banda"></span><strong data-precio="banda"></strong></span></label>
+          <label class="formato"><input type="radio" name="formato" value="trio"><img src="/images/formato-trio.webp" width="800" height="562" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.trio">En trio</b><span data-t="formato.trio.p">Avec deux autres</span><span data-detalle="trio"></span><strong data-precio="trio"></strong></span></label>
+          <label class="formato"><input type="radio" name="formato" value="banda"><img src="/images/formato-banda.webp" width="800" height="524" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.banda">En groupe</b><span data-t="formato.banda.p">Tout le groupe</span><span data-detalle="banda"></span><strong data-precio="banda"></strong></span></label>
         </div>
       </fieldset>
       <div class="paso paso-doble">
         <div class="cuando" role="group" aria-labelledby="r-cuando">
           <div class="mes"><h3 id="r-cuando" data-t="contratar.cuando">Quand ?</h3><button type="button" class="redondo" id="mes-antes" aria-label="Mois précédent" data-t-aria="contratar.antes"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span id="mes-nombre" aria-live="polite"></span><button type="button" class="redondo" id="mes-despues" aria-label="Mois suivant" data-t-aria="contratar.despues"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div>
           <table class="calendario" id="calendario" aria-labelledby="mes-nombre"><thead><tr></tr></thead><tbody></tbody></table>
-          <p class="nota" data-t="contratar.ocupado">Les jours barrés sont déjà pris.</p>
+          <p class="nota" data-t="contratar.ocupado">Les jours barrés ne sont pas libres.</p>
+          <p class="falla" id="r-dia" role="status" hidden></p>
         </div>
         <div class="trato" id="trato">
           <p class="trato-aviso" id="trato-aviso" role="status" hidden></p>
-          <p class="trato-prensa" id="trato-prensa" hidden><a href="/prensa/" data-t="contratar.prensa">Voir sa bio, ses vidéos et son logo</a></p>
           <div id="trato-cuentas" hidden>
-            <h3 data-t="contratar.trato">Le pacte</h3>
+            <h3 data-t="contratar.trato">Ce que tu paies</h3>
             <p id="trato-resumen"></p>
             <dl>
               <div><dt data-t="contratar.total">Prix total</dt><dd id="trato-total"></dd></div>
@@ -223,8 +223,10 @@
               <div><dt data-t="contratar.resto">Le reste, 7 jours avant</dt><dd id="trato-resto"></dd></div>
             </dl>
             <label class="moneda"><span class="oculto" data-t="donar.moneda">Devise</span><select data-moneda data-largo><option value="mxn">Pesos (MXN)</option><option value="usd">Dollars (USD)</option><option value="eur" selected>Euros (EUR)</option></select></label>
-            <p class="nota" data-t="contratar.resto.p">Ici, le Diable n’est pas dans les détails : le prix comprend les taxes, le voyage, l’hébergement et les repas. Le lieu, l’électricité et les autorisations sont à ta charge. Tu recevras par e-mail le lien pour payer le reste.</p>
-            <p class="nota prueba" id="trato-prueba" data-t="contratar.prueba" hidden>Mode test : aucun argent réel n’est débité.</p>
+            <p class="nota" id="trato-pesos" hidden></p>
+            <p class="nota" id="trato-sonido"></p>
+            <p class="nota" data-t="contratar.resto.p">Le prix comprend les taxes, le voyage, l’hébergement et les repas. Le lieu, l’électricité et les autorisations sont à ta charge. Tu recevras par e-mail le lien pour payer le reste.</p>
+            <p class="nota prueba" id="trato-prueba" data-t="contratar.prueba" hidden>Ceci est un test, aucun argent réel n’est débité.</p>
           </div>
         </div>
       </div>
@@ -239,8 +241,9 @@
       </div>
       <p class="falla" id="r-falla" role="alert" hidden></p>
       <button class="boton-dar" id="r-pagar" type="submit" data-t="contratar.boton.fecha">Choisis un jour</button>
-      <p class="nota" id="r-nota" data-t="contratar.nota">Si tu changes d’avis dans les cinq premiers jours ouvrés, on te rend tout. Ensuite, à plus de 30 jours, tu changes la date ou on te rembourse, moins les frais déjà payés à des tiers ; entre 30 et 8 jours, tu perds l’acompte ; à 7 jours ou moins, tu paies tout.</p>
-      <div class="cotizar" id="r-cotizar" hidden><p><a href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="contratar.cotizar">Besoin d’un devis ou d’une facture ? Demande avant de payer</a></p><p class="nota" data-t="contratar.marca">Un tournage, ou son image dans une campagne ? Ça se décide à part et par écrit.</p></div>
+      <p class="nota" id="r-quien" data-pago></p>
+      <p class="nota" id="r-nota" data-t="contratar.nota">Si tu changes d’avis dans les cinq premiers jours ouvrés, on te rend tout. Ensuite, tout dépend du temps qui reste. À plus de 30 jours, tu changes la date ou on te rembourse, moins les frais déjà payés à des tiers. Entre 30 et 8 jours, tu perds l’acompte. À 7 jours ou moins, tu paies tout.</p>
+      <p class="cotizar" id="r-cotizar" hidden><a href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="contratar.cotizar">Besoin d’une facture ? Demande-la avant de payer</a></p>
     </form>
     <div class="baile"><img class="fiesta" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="Vicente chante en chemise à ananas, une main levée" data-t-alt="foto.fiesta" loading="lazy"></div>
   </section>
@@ -250,7 +253,7 @@
   <div class="jardin" aria-hidden="true"><svg viewBox="0 0 288 314" style="left:-2em;width:15em"><use href="/assets/img/papel.svg#palma"/></svg><svg viewBox="0 0 188 146" style="left:11em;width:9em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h" viewBox="0 0 202 222" style="left:18.5em;width:4.2em;rotate:-6deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h2" viewBox="0 0 202 222" style="left:22em;width:2.6em;rotate:8deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:20em;width:6.5em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h2" viewBox="0 0 202 222" style="right:16.5em;width:3.4em;rotate:-7deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h" viewBox="0 0 202 222" style="right:10.5em;width:6em;rotate:5deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:-2em;width:12em"><use href="/assets/img/papel.svg#maguey"/></svg></div>
   <a class="pie-logo" href="/" aria-label="Vicente Diablo, accueil" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
   <p class="pie-contacto"><a data-whatsapp href="https://wa.me/529541257547" target="_blank" rel="noopener" data-t="pie.escribir">Écris-lui sur WhatsApp</a> <a href="tel:+529541257547">+52&nbsp;954&nbsp;125&nbsp;7547</a> <a id="pie-correo" href="mailto:" hidden></a></p>
-  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Confidentialité</a> <a href="/legal/terminos/" data-t="pie.terminos">Conditions de réservation</a> <a href="/legal/propinas/" data-t="pie.propinas">Conditions des pourboires</a> <a href="/prensa/" data-t="pie.prensa">Festivals et presse</a></p>
+  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Confidentialité</a> <a href="/legal/terminos/" data-t="pie.terminos">Conditions de réservation</a> <a href="/legal/propinas/" data-t="pie.propinas">Conditions des pourboires</a> <a href="/contrataciones/" data-t="nav.negocio">Pros et festivals</a></p>
   <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>
 </footer>
 

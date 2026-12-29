@@ -1,10 +1,12 @@
 /*
  * POST /api/panel/mover {id, fecha, hora, lugar, antes} · cambia el día, la hora o el lugar de un contrato pagado que no ha
- * pasado, o le pone fecha a quien pagó y se quedó sin ella. `antes` es lo que se veía en el panel: si otro dispositivo ya lo
+ * pasado, o le pone fecha a quien pagó y se quedó sin ella, también si se canceló y va a usar lo pagado en otra. `antes` es lo que se veía en el panel: si otro dispositivo ya lo
  * cambió, responde 409. Lo pagado se conserva. Si falta el saldo, la factura se anula y sale otra; si Stripe falla, la fecha ya quedó cambiada y
  * la factura se manda con /api/panel/factura.
  */
-import { leerCotizacion, fechaOcupada, mover, facturarSaldo, cerrarPaginas } from "../../_cotizacion.js";
+import { leerCotizacion, mover, facturarSaldo, cerrarPaginas, anticipoEnPie } from "../../_cotizacion.js";
+import { fechaOcupada } from "../../_agenda.js";
+import { puedeVolver } from "../../_cancelacion.js";
 import { describir } from "../../_tarifas.js";
 import { json, manejar, leerJSON, texto, horaValida, fechaReal, hoyMexico, enSegundoPlano, Falla } from "../../_util.js";
 
@@ -21,12 +23,14 @@ export const onRequestPost = manejar(async (contexto) => {
     nuevo.lugar.length < 2 && "lugar",
   ].filter(Boolean);
   if (campos.length) throw new Falla("datos", 422, { campos });
+  // Ya se le devolvió el anticipo: no hay nada pagado que llevar a otra fecha.
+  if (c.pago && !anticipoEnPie(c)) throw new Falla("devuelto", 409);
   // Un pago de más («doble-») se devuelve; no tiene fecha que ponerle.
-  const sinFecha = c.estado === "conflicto" && !c.id.startsWith("doble-");
+  const sinFecha = (c.estado === "conflicto" && !c.id.startsWith("doble-")) || puedeVolver(c);
   if (sinFecha ? d.fecha < hoy : !["apartada", "liquidada"].includes(c.estado) || c.fecha < hoy) throw new Falla("estado", 409);
   // Sin cambios no se le manda otra factura.
   if (!sinFecha && Object.keys(nuevo).every((k) => nuevo[k] === c[k])) return json({ ok: true });
-  const recuperada = d.antes?.estado === "conflicto" && !sinFecha; // otro dispositivo ya le puso fecha
+  const recuperada = ["conflicto", "cancelada"].includes(d.antes?.estado) && !sinFecha; // otro dispositivo ya le puso fecha
   if (recuperada || (d.antes && Object.keys(nuevo).some((k) => (d.antes[k] || "") !== c[k]))) throw new Falla("estado", 409);
 
   // Lo que incluye una reserva del sitio nombra la zona: en otro lugar ya no sería cierta.
@@ -34,10 +38,10 @@ export const onRequestPost = manejar(async (contexto) => {
   const movida = await mover(env, c, { ...nuevo, ...zona });
   const otroDia = sinFecha || d.fecha !== c.fecha;
   if (!movida) throw new Falla(otroDia && (await fechaOcupada(env, d.fecha)) ? "fecha_ocupada" : "estado", 409);
-  // Quien estuviera por pagar ese día ya no puede.
+  // Quien estuviera por pagar ese día, o uno en que ahora se viaja, ya no puede.
   if (otroDia) enSegundoPlano(contexto)(cerrarPaginas(env, d.fecha));
   if (movida.estado === "apartada" && movida.fecha > hoy) {
-    try { await facturarSaldo(env, movida, new URL(request.url).origin); } catch (e) { console.error(e?.message); }
+    try { await facturarSaldo(env, movida, new URL(request.url).origin, enSegundoPlano(contexto)); } catch (e) { console.error(e?.message); }
   }
   return json({ ok: true });
 });

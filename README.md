@@ -10,25 +10,27 @@ Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada c
 ## Cómo funciona
 
 - **Propinas.** Cada quien escribe su cantidad, con cuatro sugerencias debajo, y paga en la página de Stripe. La moneda sale del idioma (español, pesos; inglés, dólares; neerlandés y francés, euros) y se puede cambiar. Cobra la cuenta de Emi, «Sistemas Digitales», por encargo de Vicente. El cartel con QR está en `/cartel/` y manda a `/p`.
-- **Contrataciones.** En la portada se elige zona, formato y día, se ve el precio total y se paga ahí mismo el 50 %. El saldo llega por correo como factura de Stripe y vence 7 días antes del evento. Los precios se ponen en el panel (Ajustes, «Precios para reservar en línea»). Sin precios, con los cobros apagados, para otro país o con menos de 15 días, el mismo formulario termina en WhatsApp, y desde el panel se manda una cotización con su enlace, que vale 30 días y a más tardar hasta un día antes del evento.
+- **Contrataciones.** Las fiestas particulares se apartan en la portada: se elige zona, formato (solo, dúo, trío o banda) y día, se ve el precio total y se paga ahí mismo el 50 %. Los días ocupados salen tachados; también los de viaje que pide cada zona, y Europa solo se abre en los días marcados como temporada. El saldo llega por correo como factura de Stripe y vence 7 días antes del evento. Los precios se ponen en el panel (Ajustes, «Precios para reservar en línea»), junto con quién pone el sonido: se dice antes de pagar y queda en el contrato. Sin precios, con los cobros apagados, para otro país o con menos de 15 días, el mismo formulario termina en WhatsApp, y desde el panel se manda una cotización con su enlace, que vale 30 días y a más tardar hasta un día antes del evento.
+- **Negocios y festivales.** `/contrataciones/` es para festivales, casinos, hoteles, bares, antros, marcas y disqueras. No publica precios: se manda una propuesta con lo que pide cada tipo de negocio, llega al panel (Contratos, «Propuestas») y desde ahí se contesta con una cotización. Tiene videos, dónde lo han programado y el material para anunciarlo. Cada propuesta se borra a los 12 meses.
 - **Idiomas.** La portada tiene una dirección por idioma (`/es/`, `/en/`, `/nl/`, `/fr/`), cada una con su título, su descripción y su imagen al compartirse. `/` abre en el idioma de quien entra.
-- **Panel.** En `/panel/` están las propinas y sus mensajes, las cotizaciones, las fechas ocupadas, los conciertos con sus días de viaje, las cantidades sugeridas, los precios y el interruptor «Cobros en línea». Ahí mismo se cambia la fecha, la hora o el lugar de una contratación pagada: la factura del saldo se anula y sale otra. También se le pone otra fecha a quien pagó cuando la suya ya se había ocupado.
+- **Panel.** En `/panel/` están las propinas y sus mensajes, las propuestas, las cotizaciones, las fechas ocupadas, los conciertos con sus días de viaje, las cantidades sugeridas, los precios y el interruptor «Cobros en línea». Ahí mismo se cambia la fecha, la hora o el lugar de una contratación pagada: la factura del saldo se anula y sale otra. También se le pone otra fecha a quien pagó cuando la suya ya se había ocupado. Al cancelar pregunta quién canceló y dice cuánto toca devolver según las condiciones; la devolución se hace en Stripe y el aviso sigue ahí hasta que se registra. Lo que pagan por transferencia o en efectivo se anota con «Ya me pagó por fuera». Enseña devoluciones y reclamaciones, recuerda los saldos que vencen y, si se instala en el teléfono, avisa cuando entra una propina, una reserva o una propuesta.
 - **Datos de la gente.** Una reserva que nadie pagó se borra sola a los 30 días; antes de borrarla se pregunta a Stripe si alguien la pagó. En el panel se borran el nombre y el mensaje de una propina, y los datos de un cliente cuando su contrato se canceló sin haber pagado, o cuando ya pasó la fecha y no queda nada pendiente.
+- **Domicilio.** El de Vicente se escribe en el panel (Ajustes, «Correo y domicilio») y de ahí sale en la reserva, en las cotizaciones y en los textos legales. No va en el repositorio.
 - **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes.
 
 ## Qué hay en cada carpeta
 
 | Carpeta | Contenido |
 |---|---|
-| `sitio/` | Páginas, estilos y JavaScript, sin librerías ni compilación. `cielo.js` dibuja el cielo de la portada (WebGL), `musica.js` los discos y videos, `viaje.js` la ruta y `contratar.js` la reserva. Textos en español, inglés, neerlandés y francés en `assets/js/textos.js`; contacto, canciones y videos en `assets/js/datos.js`; las figuras de papel, en `assets/img/papel.svg`. |
+| `sitio/` | Páginas, estilos y JavaScript, sin librerías ni compilación. `cielo.js` dibuja el cielo de la portada (WebGL), `musica.js` los discos, `videos.js` los videos, `viaje.js` la ruta, `contratar.js` la reserva, `contrataciones.js` la propuesta de los negocios y `telon.js` el paso entre las dos páginas. Textos en español, inglés, neerlandés y francés en `assets/js/textos.js` y `assets/js/textos-contrataciones.js`; las preguntas para Vicente, en `assets/js/preguntas.js`; contacto, canciones y videos en `assets/js/datos.js`; las figuras de papel, en `assets/img/papel.svg`. |
 | `functions/` | Cobros, cotizaciones y panel (Cloudflare Pages Functions). |
 | `datos/` | Tablas de la base D1. |
-| `herramientas/` | `generar.py` escribe las portadas de cada idioma, los textos legales, `/prensa/`, `/gracias/`, la página 404 y el mapa del sitio, y copia al HTML los textos en español. `qr.mjs` genera el QR del cartel. |
-| `documentos/` | Revisión jurídica y plantillas de cotización, contrato y rider. |
+| `herramientas/` | `generar.py` escribe las portadas de cada idioma, los textos legales, `/contrataciones/`, `/gracias/`, la página 404 y el mapa del sitio, y copia al HTML los textos en español. `cuestionario.mjs` pasa las preguntas a `documentos/cuestionario-vicente.md` y `.pdf`. `qr.mjs` genera el QR del cartel. |
+| `documentos/` | Revisión jurídica, cuestionario de Vicente y plantillas de cotización, contrato y rider. |
 | `pruebas/` | Verificación del repositorio, del servidor y del sitio en navegador. |
 | `recuperado/`, `docs/` | Historia: copia del sitio anterior y auditorías. No se editan. |
 
-Después de cambiar `textos.js`, `sitio/index.html` o un texto legal: `python3 herramientas/generar.py`. Las portadas de `sitio/es/`, `en/`, `nl/` y `fr/` no se editan a mano.
+Después de cambiar `textos.js`, `textos-contrataciones.js`, `sitio/index.html` o un texto legal: `python3 herramientas/generar.py`. Después de cambiar `preguntas.js`: `node herramientas/cuestionario.mjs` (usa Playwright para el PDF). Las portadas de `sitio/es/`, `en/`, `nl/` y `fr/` y `sitio/contrataciones/` no se editan a mano.
 
 ## Probar en tu computadora
 
@@ -41,7 +43,8 @@ Las llaves de prueba de Stripe van en `.dev.vars`, que Git ignora. Sin llaves, e
 
 ```
 python3 pruebas/verificar.py     # enlaces, traducciones, registro y secretos
-node pruebas/servidor.mjs        # cobros, cotizaciones y panel, con Stripe simulado
+node pruebas/servidor.mjs        # cobros, cotizaciones y panel, con Stripe simulado (Node 22.15 o posterior)
+node pruebas/preguntas.mjs       # las reglas del cuestionario de Vicente
 node pruebas/navegador.js        # el sitio en navegador (Playwright), con wrangler encendido
 ```
 
@@ -103,13 +106,17 @@ npx wrangler pages deploy --branch main     # producción
 
 ## Qué falta para cobrar
 
-Con una llave de prueba todo está abierto. Con la llave real no se cobra nada hasta terminar estos pasos. Al 25/12/2026 están hechos el 2 y el 3, y el 1 en parte:
+Con una llave de prueba todo está abierto. Con la llave real no se cobra nada hasta terminar estos pasos. Al 29/12/2026 está hecho todo lo que se podía hacer sin Vicente y sin Stripe:
 
-1. **Activar la cuenta de Stripe** «Sistemas Digitales». Stripe avisó el 25/12/2026 que ya puede cobrar; los depósitos al banco empiezan cuando termine de revisar los datos. Falta confirmar que la cuenta diga que cobra propinas y presentaciones por encargo de un músico, y preguntar a Stripe por escrito si lo acepta. El motivo está en `documentos/REVISION-JURIDICA.md`, sección 3.
-2. **Guardar la llave real** (hecho el 22/12/2026) en Cloudflare Pages como secreto `STRIPE_SECRET_KEY` de producción: `npx wrangler pages secret put STRIPE_SECRET_KEY`. Nunca en el repositorio.
-3. **Revisar el webhook** (hecho el 22/12/2026) en Stripe: debe apuntar a `https://vicente-diablo.pages.dev/api/webhook` con tres eventos, `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid`. Su firma se guarda como secreto `STRIPE_WEBHOOK_SECRET`.
-4. **Encender los recibos por correo** en Stripe (Configuración → Negocio → Correos a clientes → «Pagos realizados») y completar los datos públicos: nombre legal, domicilio, correo de atención y enlace al aviso de privacidad. Sin esto el sitio promete un recibo que no llega. En modo de prueba no se mandan recibos. Ahí mismo, español como idioma predeterminado. Para que a Emi le llegue un correo por cada pago: https://dashboard.stripe.com/settings/user.
-5. **Poner los precios** en el panel. Con la llave real nunca se cobran los de prueba: sin precios guardados, contratar sigue por WhatsApp. Antes, con lo que Vicente conteste sobre el sonido, decir quién lo pone en la portada (`contratar.resto.p`, en los 4 idiomas), en «Precio y pagos» de las condiciones y en `describir()` de `functions/_tarifas.js`. Sin ese dato no se encienden los cobros.
-6. **Encender «Cobros en línea»** en el panel. Al encenderlo se comprueba que Stripe acepte cobros; si no, sigue apagado y dice por qué.
+1. **Confirmar con Stripe el tipo de cobro.** La cuenta «Sistemas Digitales» ya puede cobrar. Falta preguntar por escrito si acepta propinas y presentaciones cobradas por encargo de un músico, o abrir una cuenta a nombre de Vicente. El motivo está en `documentos/REVISION-JURIDICA.md`, sección 3.
+2. **Que Vicente conteste el cuestionario** y poner sus precios en el panel. Con la llave real nunca se cobran los de prueba: sin precios guardados, contratar sigue por WhatsApp. Junto con los precios se elige quién pone el sonido, y en «Correo y domicilio» se escribe su domicilio, que la ley pide mostrar antes de cobrar. Al encender los cobros, el panel dice cuál de estas cosas falta.
+3. **Encender «Cobros en línea»** en el panel. «Comprobar» revisa la cuenta, los permisos de la llave y el webhook sin encender nada. Al encenderlo se comprueba otra vez; si algo falta, sigue apagado y dice qué.
+
+Cómo está puesto Stripe, por si hay que rehacerlo:
+
+- La llave real es el secreto `STRIPE_SECRET_KEY` de producción en Cloudflare Pages (`npx wrangler pages secret put STRIPE_SECRET_KEY`). Nunca en el repositorio. Necesita permiso de escritura para sesiones de pago, clientes, facturas y partidas de factura, y de lectura para la cuenta, los pagos de facturas (Invoice Payments) y Webhook Endpoints. «Comprobar» dice cuál falta.
+- El webhook apunta a `https://vicente-diablo.pages.dev/api/webhook` con siete eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated` y `charge.dispute.closed`. Su firma es el secreto `STRIPE_WEBHOOK_SECRET`.
+- Los recibos por correo de pagos y devoluciones están encendidos y en español. En modo de prueba no se mandan.
+- En el estado de cuenta sale «SISDIG VICENTE DIABLO»: `SISDIG` es el prefijo de la cuenta y el resto lo pone el sitio.
 
 Los impuestos se calculan con Stripe Tax solo si la variable `STRIPE_TAX` vale `si`, y antes hay que registrar el domicilio y el IVA en Stripe. Los pendientes legales y fiscales están en `documentos/REVISION-JURIDICA.md`.

@@ -22,7 +22,8 @@
 ## Bebidas y alimentos
 - Agua natural al tiempo y fría: 2 botellas de 1 L por persona y 4 de 600 ml en el escenario.
 - Hielo, vasos y toallas pequeñas.
-- Una comida caliente por persona antes o entre sets. Si el evento sirve cena, basta con incluirnos.
+- Las comidas ya van en el precio de las reservas en línea. En una cotización se dice quién las pone; si el
+  evento sirve cena, basta con incluirnos.
 - Otras bebidas: [a criterio del Contratante / no requeridas].
 
 ## Llegada

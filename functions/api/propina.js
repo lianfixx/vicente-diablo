@@ -24,7 +24,7 @@ export const onRequestPost = manejar(async ({ request, env }) => {
   try {
     // Propina voluntaria sin nada a cambio: no se calcula impuesto (pendiente de confirmar con contador).
     const sesion = await stripe(env, "POST", "/v1/checkout/sessions", paginaDePago({
-      tipo: "propina", idioma, moneda, importe, nombre, descripcion,
+      origen, tipo: "propina", idioma, moneda, importe, nombre, descripcion,
       resumen: "Propina · Vicente Diablo",
       exito: `${origen}/gracias/?sesion={CHECKOUT_SESSION_ID}`,
       regreso: `${origen}/?importe=${importe}&moneda=${moneda}#donar`,

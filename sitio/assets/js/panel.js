@@ -9,6 +9,7 @@
   const contenido = $("#contenido"), menu = $("#menu");
   const APARTADOS = { hoy: "Hoy", contratos: "Contratos", fechas: "Fechas", ajustes: "Ajustes" };
   const DIAS_AVISO = 21; // con cuántos días de anticipación se avisa que un saldo está por vencer
+  const DIAS_DEVUELTO = 14; // cuántos días se queda en «Por atender» una devolución
   let D = null;          // lo que respondió /api/panel/datos
 
   /* ---------- Utilidades ---------- */
@@ -126,11 +127,16 @@
     datos: "Algo no está bien escrito. Revisa los campos e intenta de nuevo.",
     fecha_ocupada: "Esa fecha ya está apartada o bloqueada.",
     ritmo: "Hubo muchos intentos seguidos. Espera unos minutos.",
+    devuelto: "Ya se le devolvió el anticipo y no queda nada pagado que llevar a otra fecha. Hazle una cotización nueva.",
     estado: "Eso cambió mientras lo veías. Recarga la página y revisa cómo quedó.",
     stripe: "Stripe no respondió y el cambio no se hizo. Intenta de nuevo en un momento.",
     ultimo: "Es el único dispositivo con acceso. Antes de salir, dale acceso a otro.",
+    no_encontrada: "Eso ya se había borrado. Recarga la página para ver cómo quedó.",
+    aviso: "El aviso no salió. Espera un momento e intenta de nuevo.",
+    sin_registro: "Este aparato ya no tenía los avisos activos. Vuelve a tocar «Avisarme aquí».",
+    lleno: "Ya hay ocho aparatos con avisos. Quítalos en uno para activarlos aquí.",
   };
-  const explicar = (e) => (e.datos?.campos?.includes?.("tarifas") ? "No se guardó: hay un precio, unas horas o un cambio que no se puede usar. Revísalos e intenta de nuevo." : FALLAS[e.codigo]) || "No se guardó. Espera un momento e intenta de nuevo.";
+  const explicar = (e) => (e.datos?.campos?.includes?.("tarifas") ? "No se guardó. Hay un precio, unas horas o un cambio que no se puede usar. Revísalos e intenta de nuevo." : FALLAS[e.codigo]) || "No se guardó. Espera un momento e intenta de nuevo.";
   const traerDatos = async () => { D = await api("GET", "datos"); leido = Date.now(); };
   /* Después de guardar: si lo que falla es la lectura, el cambio ya quedó y no hay que repetirlo. */
   const releer = () => traerDatos().catch((e) => { if (e.codigo === "sesion") throw e; leido = 0; throw new Falla("releer"); }); // leido = 0: al cambiar de apartado se vuelve a leer
@@ -146,7 +152,7 @@
   /* ---------- Bloques ---------- */
   const armar = {};      // id → función que devuelve el contenido del bloque
   const resultados = {}; // id → { texto, mal, extra }
-  const ARRIBA = ["atencion", "lista", "propinas"]; // listas largas: el resultado va antes, donde se alcanza a ver
+  const ARRIBA = ["atencion", "lista", "propinas", "propuestas"]; // listas largas: el resultado va antes, donde se alcanza a ver
   const cajaResultado = (id) => { const r = resultados[id]; return r && h("div", { class: `resultado${r.mal ? " mal" : ""}`, tabindex: "-1" }, h("p", {}, r.texto), r.extra && r.extra()); };
   function bloque(id, titulo) {
     const arriba = ARRIBA.includes(id), propio = id === "calendario"; // el calendario lo pone justo debajo de los días
@@ -210,14 +216,19 @@
     return !primero;
   }
 
-  function confirmar(titulo, texto, si) {
+  /* Devuelve true, false o, si se da una segunda opción y es la elegida, «otra». */
+  function confirmar(titulo, texto, si, otra) {
     const d = $("#confirmar"), volver = document.activeElement;
     $("#confirmar-titulo").textContent = titulo; $("#confirmar-texto").textContent = texto; $("#confirmar-si").textContent = si;
     return new Promise((listo) => {
       let r = false;
-      $("#confirmar-si").onclick = () => { r = true; d.close(); };
+      // Un doble clic en la pregunta anterior no contesta esta.
+      const abierto = Date.now(), contestar = (valor) => (e) => { if (e?.detail > 1 && Date.now() - abierto < 700) return; r = valor; d.close(); };
+      $("#confirmar-si").onclick = contestar(true);
       $("#confirmar-no").onclick = () => d.close();
-      d.onclose = () => { volver?.focus?.(); listo(r); };
+      const mas = Object.entries(typeof otra === "string" ? { otra } : otra || {}).map(([valor, texto]) => h("button", { type: "button", class: "boton-claro", id: `confirmar-${valor}`, onclick: contestar(valor) }, texto));
+      $("#confirmar-si").after(...mas);
+      d.onclose = () => { mas.forEach((b) => b.remove()); volver?.focus?.(); listo(r); };
       d.showModal();
       $("#confirmar-no").focus();
     });
@@ -225,20 +236,32 @@
 
   /* ---------- Contratos: estado en palabras y mensajes ---------- */
   const doble = (c) => c.id.startsWith("doble-"); // segundo pago de una misma cotización: el servidor lo anota aparte
-  const pagoEnStripe = (c) => enStripe(c.pago ? `payments/${encodeURIComponent(c.pago)}` : "payments");
+  const pagoEnStripe = (c, pago = c.pago) => enStripe(pago ? `payments/${encodeURIComponent(pago)}` : "payments");
   const facturaEnStripe = (c) => enStripe(`invoices/${encodeURIComponent(c.factura)}`);
   const saldoDe = (c) => c.saldo ?? c.total - c.anticipo;
-  const motivoDe = (f) => D.bloqueos.find((b) => b.fecha === f);
+  /* Al contrato en pie o al que se canceló a última hora y se dejó por cobrar. */
+  const enPie = (c) => (c.devuelto || 0) < c.anticipo && c.disputa_estado !== "lost"; // el anticipo no se devolvió ni se perdió con el banco
+  const debe = (c) => saldoDe(c) > 0 && !c.saldo_pagado && ((c.estado === "apartada" && enPie(c)) || (c.estado === "cancelada" && c.por_cobrar === 1));
+  const bloqueoDe = (f) => D.bloqueos.find((b) => b.fecha === f);
+  const motivoDe = (f) => D.bloqueos.find((b) => b.fecha === f && !b.abierto); // cerrado para todos
+  const enEuropa = (f) => D.bloqueos.find((b) => b.fecha === f && b.abierto === "europa"); // solo se vende allá
   const vendida = (f) => D.cotizaciones.find((c) => c.fecha === f && /apartada|liquidada/.test(c.estado));
   const tocaEn = (f) => D.conciertos.find((c) => c.fecha === f);
-  // Igual que el servidor: una presentación anunciada solo estorba a las reservas del sitio; en las del panel ya se decidió hacer las dos.
-  const ocupadaPorOtro = (c) => c.estado === "pendiente" && !!(motivoDe(c.fecha) || vendida(c.fecha) || (c.origen === "sitio" && tocaEn(c.fecha)));
+  /* Contrato pagado por el que ese día se viaja. En el sitio aparece ocupado; una cotización del panel sí se puede hacer. */
+  const viajeDe = (f) => D.cotizaciones.find((c) => { const n = Math.abs(faltan(c.fecha) - faltan(f)); return n > 0 && n <= (D.viaje?.[c.region] || 0) && /apartada|liquidada/.test(c.estado); });
+  /* Lo que conviene saber de un día al ponerle fecha a un contrato. */
+  const avisosDe = (f) => {
+    const toca = f && tocaEn(f), v = f && viajeDe(f);
+    return [toca && `Ese día Vicente toca en ${toca.lugar}${toca.hora ? ` a las ${toca.hora}` : ""}.`, f && enEuropa(f) && "Ese día Vicente está en Europa.", v && `Ese día viaja por el contrato de ${v.nombre}.`].filter(Boolean);
+  };
+  // La regla completa la aplica el servidor (`ocupada`); aquí se suma lo que se acaba de cambiar en la pantalla.
+  const ocupadaPorOtro = (c) => c.estado === "pendiente" && !!(c.ocupada || motivoDe(c.fecha) || vendida(c.fecha) || (c.origen === "sitio" && tocaEn(c.fecha)));
   const porPagar = (c) => c.estado === "pendiente" && c.fecha >= D.hoy && !ocupadaPorOtro(c);
   const vigente = (c) => c.estado === "pendiente" && c.fecha >= D.hoy && !c.caducada; // su enlace todavía sirve para pagar
   const delSitio = (c) => c.origen === "sitio" && c.estado === "pendiente"; // la persona llenó la reserva en el sitio y no terminó de pagar
   /* Igual que el servidor: los datos de alguien se borran cuando su contrato ya no hace falta para nada. */
   const BORRADOS = "Datos borrados";
-  const seOlvida = (c) => c.nombre !== BORRADOS && ((c.estado === "cancelada" && (!c.pago || doble(c) || c.fecha < D.hoy)) || (c.estado === "liquidada" && c.fecha < D.hoy));
+  const seOlvida = (c) => c.nombre !== BORRADOS && !debe(c) && !(c.falta_devolver > 0 || (c.estado === "cancelada" && c.compensar > 0)) && !movimientos(c).some(porContestar) && ((c.estado === "cancelada" && (!c.pago || doble(c) || c.fecha < D.hoy)) || (c.estado === "liquidada" && c.fecha < D.hoy));
   const digitos = (t) => String(t || "").replace(/\D/g, "").slice(-10); // sin la clave de país: a veces la escriben y a veces no
   /* Reservó dos veces en el sitio y pagó una: quien ocupa la fecha es la misma persona. Devuelve la que pagó. */
   function suOtraReserva(c) {
@@ -246,8 +269,19 @@
     return v && ((c.correo && c.correo === v.correo) || (digitos(c.telefono) && digitos(c.telefono) === digitos(v.telefono))) ? v : null;
   }
   /* La factura del saldo sale sola al pagarse el anticipo; si a los 10 minutos no ha salido, hay que mandarla. */
-  const sinFactura = (c) => c.estado === "apartada" && saldoDe(c) > 0 && !c.factura_url && Date.now() - Date.parse(c.anticipo_pagado) > 6e5;
+  const sinFactura = (c) => debe(c) && !c.fuera && !c.factura_url && Date.now() - Date.parse(c.anticipo_pagado) > 6e5;
+  /* Lo que pasó en Stripe después de un pago. Una propina tiene uno; un contrato, el del anticipo y el del saldo. */
+  const movimientos = (x) => [["", "el anticipo"], ["saldo_", "el saldo"]].slice(0, x.importe ? 1 : 2)
+    .map(([de, que]) => ({ x, que, pago: x[`${de}pago`], devuelto: x[`${de}devuelto`] || 0, estado: x[`${de}disputa_estado`] || "", vence: x[`${de}disputa_vence`] }));
+  const porContestar = (m) => /needs_response$/.test(m.estado);
+  const EN_DISPUTA = { under_review: "el banco revisa la reclamación", won: "el banco te dio la razón", lost: "el banco le devolvió el dinero", warning_closed: "el banco cerró la reclamación", prevented: "el banco cerró la reclamación" };
+  const despues = (m) => [m.devuelto > 0 && `, devuelto ${dinero(m.devuelto, m.x.moneda)}`, m.estado && `, ${porContestar(m) ? "un banco lo reclama" : EN_DISPUTA[m.estado.replace(/^(warning|appeal)_(?=under)/, "")] || "hay una reclamación en Stripe"}`].filter(Boolean).join("");
+  /* Lo que quedó de un pago: nada si el banco le dio la razón a quien pagó. */
+  const quedo = (importe, m) => (m.estado === "lost" ? 0 : importe - m.devuelto);
   function estadoDe(c) {
+    if (debe(c) && c.estado === "cancelada") return ["Cancelada, saldo por cobrar", "mal"];
+    if (c.estado === "cancelada" && (c.falta_devolver > 0 || c.compensar > 0)) return [c.falta_devolver > 0 ? "Cancelada, falta devolverle" : "Cancelada, falta pagarle", "mal"];
+    if (c.estado === "cancelada" && c.por_cobrar === 1) return ["Cancelada, saldo pagado", "apagado"];
     if (c.estado === "cancelada") return [doble(c) ? "Pago de más, ya cerrado" : "Cancelada", "apagado"];
     if (c.estado === "conflicto") return [doble(c) ? "Pagó dos veces" : "Pagó, pero la fecha no quedó apartada", "mal"];
     if (c.estado === "liquidada" || (c.estado === "apartada" && saldoDe(c) <= 0)) return ["Pagado completo", "bien"];
@@ -265,50 +299,58 @@
       recordar: "Hola, {nombre}. Tu fecha con Vicente Diablo, el {fecha}, se aparta con el anticipo de {monto}. Puedes pagarlo aquí: {url}",
       saldo: "Hola, {nombre}. El saldo de {monto} de la presentación de Vicente Diablo vence el {vence}. Puedes pagarlo aquí: {url}",
       saldoVencido: "Hola, {nombre}. El saldo de {monto} de la presentación de Vicente Diablo venció el {vence}. Puedes pagarlo aquí: {url}",
+      saldoFuera: "Hola, {nombre}. Falta el saldo de {monto} de la presentación de Vicente Diablo, que se paga a más tardar el {vence}. Aquí ves el detalle. {url}",
       sitio: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. La fecha se aparta con el anticipo de {monto}. Si tienes alguna duda, escríbenos por aquí. Puedes terminar tu reserva en este enlace: {url}",
       caducada: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. Tu reserva quedó sin pagar y su enlace ya no sirve. ¿Quieres que te mandemos una cotización nueva?",
       vencida: "Hola, {nombre}. La cotización de Vicente Diablo para el {fecha} ya venció. ¿Quieres que te mandemos una nueva?",
       pagada: "Hola, {nombre}. Tu pago llegó y Vicente Diablo ya tiene apartado el {fecha} para ti. Si quieres contarnos algo más del evento, escríbenos por aquí.",
       cambio: "Hola, {nombre}. La presentación de Vicente Diablo quedó para el {fecha}{hora}, en {lugar}. Lo que ya pagaste se conserva. Aquí ves el detalle: {url}",
+      cancelada: "Hola, {nombre}. La presentación de Vicente Diablo del {fecha} quedó cancelada. Aquí ves el detalle y qué pasa con lo que pagaste. {url}",
       otraFecha: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. Esa fecha ya no está disponible. ¿Quieres que busquemos otra?" },
     en: { nueva: "Hello, {nombre}. This is the Vicente Diablo quote for {fecha}. You can see the details and hold the date here: {url}",
       recordar: "Hello, {nombre}. Your date with Vicente Diablo, {fecha}, is held once the {monto} deposit is paid. You can pay it here: {url}",
       saldo: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance is due by {vence}. You can pay it here: {url}",
       saldoVencido: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance was due on {vence}. You can pay it here: {url}",
+      saldoFuera: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance is still open, and it’s due by {vence}. You can see the details here. {url}",
       sitio: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. The date is held once the {monto} deposit is paid. If you have any questions, just write here. You can finish your booking at this link: {url}",
       caducada: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. Your booking wasn’t paid and its link no longer works. Would you like us to send you a new quote?",
       vencida: "Hello, {nombre}. The Vicente Diablo quote for {fecha} has expired. Would you like us to send you a new one?",
       pagada: "Hello, {nombre}. Your payment arrived and Vicente Diablo is holding {fecha} for you. If there’s anything else we should know about the event, just write here.",
       cambio: "Hello, {nombre}. Vicente Diablo’s performance is now set for {fecha}{hora}, {lugar}. What you’ve already paid still counts. You can see the details here: {url}",
+      cancelada: "Hello, {nombre}. Vicente Diablo’s performance on {fecha} has been cancelled. Here you can see the details and what happens with what you paid. {url}",
       otraFecha: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. That date is no longer available. Would you like us to look for another one?" },
     nl: { nueva: "Hallo {nombre}. Dit is de offerte van Vicente Diablo voor {fecha}. Hier zie je de details en kun je de datum vastleggen: {url}",
       recordar: "Hallo {nombre}. Je datum met Vicente Diablo, {fecha}, ligt vast zodra de aanbetaling van {monto} binnen is. Je betaalt hier: {url}",
       saldo: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo betaal je uiterlijk {vence}. Dat kan hier: {url}",
       saldoVencido: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo had op {vence} betaald moeten zijn. Betalen kan hier: {url}",
+      saldoFuera: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo staat nog open. Je betaalt het uiterlijk {vence}. Hier zie je de details. {url}",
       sitio: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. De datum ligt vast zodra de aanbetaling van {monto} binnen is. Heb je een vraag, stel die gerust hier. Je rondt je boeking af via deze link: {url}",
       caducada: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. Je boeking is niet betaald en de link werkt niet meer. Zullen we je een nieuwe offerte sturen?",
       vencida: "Hallo {nombre}. De offerte van Vicente Diablo voor {fecha} is verlopen. Zullen we je een nieuwe sturen?",
       pagada: "Hallo {nombre}. Je betaling is binnen en Vicente Diablo houdt {fecha} voor je vrij. Wil je nog iets over het evenement vertellen, stuur dan gerust een bericht.",
       cambio: "Hallo {nombre}. Het optreden van Vicente Diablo staat nu op {fecha}{hora}, {lugar}. Wat je al hebt betaald, blijft staan. Hier zie je de details: {url}",
+      cancelada: "Hallo {nombre}. Het optreden van Vicente Diablo op {fecha} gaat niet door. Hier zie je de details en wat er met je betaling gebeurt. {url}",
       otraFecha: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. Die datum is niet meer vrij. Zullen we samen een andere zoeken?" },
     fr: { nueva: "Bonjour {nombre}. Voici le devis de Vicente Diablo pour le {fecha}. Tu y trouves le détail et tu peux réserver la date : {url}",
       recordar: "Bonjour {nombre}. Ta date avec Vicente Diablo, le {fecha}, est réservée dès que l’acompte de {monto} est payé. Tu peux le payer ici : {url}",
       saldo: "Bonjour {nombre}. Le solde de {monto} pour le concert de Vicente Diablo est à payer au plus tard le {vence}. Tu peux le payer ici : {url}",
       saldoVencido: "Bonjour {nombre}. Le solde de {monto} pour le concert de Vicente Diablo était à payer au plus tard le {vence}. Tu peux le payer ici : {url}",
+      saldoFuera: "Bonjour {nombre}. Il reste le solde de {monto} pour le concert de Vicente Diablo, à payer au plus tard le {vence}. Tu trouves le détail ici. {url}",
       sitio: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à ton événement du {fecha}. La date est réservée dès que l’acompte de {monto} est payé. Si tu as une question, écris-nous ici. Tu peux terminer ta réservation avec ce lien : {url}",
       caducada: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à ton événement du {fecha}. Ta réservation n’a pas été payée et son lien ne fonctionne plus. Veux-tu que nous t’envoyions un nouveau devis ?",
       vencida: "Bonjour {nombre}. Le devis de Vicente Diablo pour le {fecha} a expiré. Veux-tu que nous t’en envoyions un nouveau ?",
       pagada: "Bonjour {nombre}. Ton paiement est arrivé et Vicente Diablo te réserve le {fecha}. Si tu veux nous en dire plus sur l’événement, écris-nous ici.",
       cambio: "Bonjour {nombre}. Le concert de Vicente Diablo est maintenant prévu le {fecha}{hora}, {lugar}. Ce que tu as déjà payé reste valable. Tu trouves le détail ici : {url}",
+      cancelada: "Bonjour {nombre}. Le concert de Vicente Diablo du {fecha} est annulé. Tu trouves ici le détail et ce que devient ce que tu as payé. {url}",
       otraFecha: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à ton événement du {fecha}. Cette date n’est plus disponible. Veux-tu que nous en cherchions une autre ?" },
   };
   const A_LAS = { es: " a las ", en: " at ", nl: " om ", fr: " à " };
   function mensaje(c, tipo) {
     const i = MENSAJES[c.idioma] ? c.idioma : "es";
-    const saldo = tipo === "saldo", vencido = saldo && c.factura_vence < D.hoy;
+    const saldo = tipo === "saldo", vencido = saldo && !c.fuera && c.factura_vence < D.hoy;
     // El saldo va con la dirección del sitio: la de la factura en Stripe caduca.
-    const v = { nombre: c.nombre, lugar: c.lugar, fecha: fechaLarga(c.fecha, i), hora: c.hora ? A_LAS[i] + c.hora : "", vence: fechaLarga(c.factura_vence, i), monto: dinero(saldo ? saldoDe(c) : c.anticipo, c.moneda, i), url: completo(saldo ? `/api/saldo?c=${encodeURIComponent(c.id)}` : c.url) };
-    return MENSAJES[i][vencido ? "saldoVencido" : tipo].replace(/\{(\w+)\}/g, (_, k) => v[k]);
+    const v = { nombre: c.nombre, lugar: c.lugar, fecha: fechaLarga(c.fecha, i), hora: c.hora ? A_LAS[i] + c.hora : "", vence: fechaLarga(c.factura_vence, i), monto: dinero(saldo ? saldoDe(c) : c.anticipo, c.moneda, i), url: completo(saldo && !c.fuera ? `/api/saldo?c=${encodeURIComponent(c.id)}` : c.url) };
+    return MENSAJES[i][vencido ? "saldoVencido" : saldo && c.fuera ? "saldoFuera" : tipo].replace(/\{(\w+)\}/g, (_, k) => v[k]);
   }
   /* Lo que toca decirle a quien no ha pagado; a un enlace que ya no sirve no se le manda. */
   const pendienteDe = (c) => (c.caducada ? (delSitio(c) ? "caducada" : "vencida") : delSitio(c) ? "sitio" : "recordar");
@@ -319,7 +361,7 @@
   /* ---------- Hoy ---------- */
   const cobrosApagados = () => D.modo === "real" && !D.cobros;
   const nadiePaga = () => cobrosApagados() || D.modo === "sin_llave";
-  const sinCobro = () => nadiePaga() && h("p", { class: "nota" }, "Los cobros están apagados. Tu cliente verá el detalle, pero todavía no podrá pagar. ", h("a", { href: "#ajustes/cobros" }, "Ir a Cobros en línea"));
+  const sinCobro = () => nadiePaga() && h("p", { class: "nota" }, "Los cobros están apagados. Tu cliente verá el detalle, pero todavía no podrá pagar en línea. Si te paga por transferencia, márcalo en su contrato y la fecha queda apartada. ", h("a", { href: "#ajustes/cobros" }, "Ir a Cobros en línea"));
   async function mandarFactura(c, id, boton) {
     await trabajando(boton, async () => {
       try {
@@ -336,22 +378,52 @@
   }
   const botonFactura = (c, id) => h("button", { type: "button", class: "boton", "data-foco": `f-${c.id}`, onclick: (e) => mandarFactura(c, id, e.currentTarget) }, "Mandar la factura");
   const botonResuelto = (c, id) => h("button", { type: "button", class: "enlace", "data-foco": `x-${c.id}`, onclick: (e) => cancelar(c, id, e.currentTarget) }, doble(c) ? "Ya lo devolví" : "Ya lo resolví");
-  async function cambiarCobros(activo, id, boton) {
+  /* Transferencia, depósito o efectivo: aparta la fecha o cierra el saldo igual que un pago en línea. */
+  async function pagoPorFuera(c, que, id, boton) {
+    const anticipo = que === "anticipo", monto = dinero(anticipo ? c.anticipo : saldoDe(c), c.moneda);
+    if (!await confirmar(`¿${c.nombre} ya te pagó ${monto}?`, anticipo ? `Se anota que pagó el anticipo por transferencia, depósito o efectivo. El ${fechaCorta(c.fecha)} queda apartado y su enlace ya no cobra.` : `Se anota que pagó el saldo por transferencia, depósito o efectivo${c.factura && !c.fuera ? " y su factura queda pagada en Stripe" : ""}. Ya no debe nada.`, "Sí, ya me pagó")) return;
+    guardar(id, boton, () => api("POST", "pagado", { id: c.id, que, estado: c.estado, fecha: c.fecha }), anticipo ? `El ${fechaCorta(c.fecha)} quedó apartado para ${c.nombre}.` : `${c.nombre} ya pagó todo.`);
+  }
+  const botonPagado = (c, que, id) => h("button", { type: "button", class: "enlace", "data-foco": `p-${c.id}`, onclick: (e) => pagoPorFuera(c, que, id, e.currentTarget) }, "Ya me pagó por fuera");
+  /* La comprobación renglón por renglón. */
+  const pasosDe = ({ pasos = [], advertencias = [] }) => (pasos.length + advertencias.length > 0) && h("ul", { class: "comprobado" },
+    pasos.map((p) => h("li", { class: p.bien ? "bien" : "mal" }, h("span", { class: "oculto" }, p.bien ? "Bien. " : "Falla. "), p.texto)),
+    advertencias.map((x) => h("li", { class: "ojo" }, h("span", { class: "oculto" }, "Revisa. "), x)));
+  async function comprobarCobros(boton) {
     await trabajando(boton, async () => {
       try {
-        await api("POST", "cobros", { activo });
+        const r = await api("POST", "cobros", { comprobar: true }), revisar = r.advertencias?.length > 0;
+        resultado("cobros", !r.ok ? "Hay algo que arreglar antes de cobrar." : `${revisar ? "Se puede cobrar, y hay algo por revisar." : "Todo funciona."}${cobrosApagados() ? " Los cobros siguen apagados hasta que los enciendas." : ""}`, { mal: !r.ok, extra: () => pasosDe(r) });
+      } catch (e) { if (e.codigo !== "sesion") resultado("cobros", explicar(e), { mal: true }); }
+    });
+  }
+  /* Lo que conviene tener antes de cobrarle a alguien de verdad. No impide encender, pero se dice. */
+  function faltaAntesDeCobrar() {
+    const q = D.cuestionario, r = q?.respuestas || {};
+    return [
+      !q?.terminado ? "Vicente no ha mandado el cuestionario." : ["trato", "trato_cancelas", "tabla", "permiso"].some((k) => r[k]?.ok !== true) && "Vicente no ha aceptado todo lo del cuestionario.",
+      !D.ajustes.domicilio && "Falta poner el domicilio de Vicente, que la ley pide mostrar antes de que alguien pague. Va en Ajustes.",
+      !D.ajustes.tarifas && "No has guardado sus precios, así que en el sitio no se podrá reservar.",
+    ].filter(Boolean);
+  }
+  async function cambiarCobros(activo, id, boton) {
+    if (activo && D.modo === "real" && !await confirmar("¿Encender los cobros?", `Desde ese momento se cobra de verdad. ${faltaAntesDeCobrar().join(" ")}`, "Sí, encender")) return;
+    await trabajando(boton, async () => {
+      try {
+        const r = await api("POST", "cobros", { activo });
         await releer();
         $("#precios-como")?.replaceChildren(comoVanPrecios()); quitarResultado("tarifas");
-        resultado(id, activo ? "Cobros encendidos. Ya se puede dejar propina y pagar anticipos." : "Cobros apagados. El sitio manda a WhatsApp a quien quiera contratar o dejar propina.");
+        resultado(id, activo ? "Cobros encendidos. Ya se puede dejar propina y pagar anticipos." : "Cobros apagados. El sitio manda a WhatsApp a quien quiera contratar o dejar propina.",
+          { extra: r.advertencias?.length > 0 && (() => pasosDe({ advertencias: r.advertencias })) });
       } catch (e) {
         if (e.codigo === "sesion") return;
         if (e.codigo !== "stripe") return resultado(id, explicar(e), { mal: true });
         const detalle = typeof e.datos.detalle === "string" ? e.datos.detalle : "";
-        // Lo que falta en el servidor lo dice en español; lo que rechaza Stripe viene en inglés.
         if (/^Falta /.test(detalle)) return resultado(id, `Los cobros siguen apagados. ${detalle} Se agrega en Cloudflare, en las variables del proyecto.`, { mal: true });
-        resultado(id, `Los cobros siguen apagados: ${e.datos.inactiva ? "tu cuenta de Stripe todavía no puede cobrar" : "Stripe rechazó la prueba. Lo más común es que falten datos de la cuenta"}. Entra a Stripe, completa lo que te pida (negocio, identificación, banco) y vuelve a encenderlos aquí.`, { mal: true, extra: () => [
-          h("p", {}, h("a", { class: "boton", href: "https://dashboard.stripe.com/account/onboarding", ...afuera }, "Completar la cuenta en Stripe")),
-          detalle && h("details", {}, h("summary", {}, "Ver la respuesta de Stripe"), h("p", { class: "nota", lang: "en" }, detalle)),
+        resultado(id, e.datos.inactiva ? "Los cobros siguen apagados. Tu cuenta de Stripe todavía no puede cobrar. Entra a Stripe, completa lo que te pida (negocio, identificación, banco) y vuelve a encenderlos aquí."
+          : "Los cobros siguen apagados. Stripe no pasó la comprobación. Abajo dice qué falló.", { mal: true, extra: () => [
+          e.datos.inactiva && h("p", {}, h("a", { class: "boton", href: "https://dashboard.stripe.com/account/onboarding", ...afuera }, "Completar la cuenta en Stripe")),
+          pasosDe(e.datos),
         ] });
       }
     });
@@ -371,16 +443,33 @@
     for (const c of porFecha.filter((x) => x.estado === "conflicto")) pon(doble(c) ? `${c.nombre} pagó dos veces.` : `${c.nombre} pagó y su fecha no quedó apartada.`,
       doble(c) ? `Son ${dinero(c.anticipo, c.moneda)} de más por el ${fechaCorta(c.fecha)}. Devuélvelos en Stripe.` : `Es el ${fechaCorta(c.fecha)}. Ponte de acuerdo en otra fecha y pónsela en su contrato, o devuélvele su dinero en Stripe.`,
       irA("Ver contrato", `#contratos/${c.id}`), h("a", { class: "enlace", href: pagoEnStripe(c), ...afuera }, "Abrir el pago en Stripe"), botonResuelto(c, "atencion"));
+    for (const c of porFecha.filter(pendiente)) pon(`La contratación de ${c.nombre} se canceló.`, `${loQueFalta(c)} Era para el ${fechaCorta(c.fecha)}.`,
+      irA("Ver contrato", `#contratos/${c.id}`), c.falta_devolver > 0 && !c.fuera && h("a", { class: "enlace", href: pagoEnStripe(c), ...afuera }, "Abrir el pago en Stripe"), botonSaldado(c, "atencion"));
+    // Se le devolvió el dinero en Stripe y nadie canceló: el día sigue ocupado.
+    for (const c of porFecha.filter((x) => /apartada|liquidada/.test(x.estado) && x.fecha >= D.hoy && quedo(x.anticipo, movimientos(x)[0]) <= 0)) pon(`El anticipo de ${c.nombre} se devolvió y su contrato sigue en pie.`,
+      `Es el ${fechaCorta(c.fecha)}, y en el sitio ese día sigue ocupado. Si ya no va, cancélalo.`, irA("Ver contrato", `#contratos/${c.id}`));
+    // Lo que corre contra el reloj: si no se contesta a tiempo, el banco regresa el dinero.
+    const delDia = (momento) => elDia(momento).replace(/^el /, "del ").replace(/^(?=hoy|ayer)/, "de ");
+    const deQuien = ({ x, que }) => (x.importe ? `Es una propina de ${dinero(x.importe, x.moneda)} ${delDia(x.creado)}${x.nombre && x.nombre !== BORRADOS ? `, de ${x.nombre}` : ""}.` : `Es ${que} de ${x.nombre}, para el ${fechaCorta(x.fecha)}.`);
+    const pagos = [...porFecha, ...D.propinas.lista].flatMap(movimientos);
+    const abrirPago = (m, texto) => [h("a", { class: "enlace", href: pagoEnStripe(m.x, m.pago), ...afuera }, texto), !m.x.importe && irA("Ver contrato", `#contratos/${m.x.id}`)];
+    for (const m of pagos.filter(porContestar)) pon("Un banco reclama este pago.", `${deQuien(m)} Contesta en Stripe${m.vence ? ` antes del ${fechaCorta(m.vence)}` : ""}.`, ...abrirPago(m, "Contestar en Stripe"));
+    for (const m of pagos.filter((p) => p.devuelto > 0 && -faltan(diaMexico(p.x.devuelto_el)) <= DIAS_DEVUELTO)) pon(`Devuelto ${dinero(m.devuelto, m.x.moneda)}.`, deQuien(m), ...abrirPago(m, "Abrir el pago en Stripe"));
     for (const c of porFecha.filter(sinFactura)) pon(`La factura de ${c.nombre} no ha salido.`, `Pagó el anticipo, pero no le ha llegado la factura del saldo, de ${dinero(saldoDe(c), c.moneda)}.`, botonFactura(c, "atencion"));
-    for (const c of porFecha.filter((x) => x.estado === "apartada" && saldoDe(x) > 0 && x.factura_url && x.factura_vence && faltan(x.factura_vence) <= DIAS_AVISO)) {
+    for (const c of porFecha.filter((x) => debe(x) && (x.factura_url || x.fuera) && x.factura_vence && (x.estado === "cancelada" || faltan(x.factura_vence) <= DIAS_AVISO))) {
       const n = faltan(c.factura_vence), monto = dinero(saldoDe(c), c.moneda);
-      pon(n < 0 ? `El saldo de ${c.nombre} ya venció.` : `El saldo de ${c.nombre} vence ${n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`}.`, `${monto}, con límite el ${fechaCorta(c.factura_vence)}. Toca el ${fechaCorta(c.fecha)}.${avisoClave(c)}`,
+      if (c.estado === "cancelada") {
+        pon(`La contratación de ${c.nombre} se canceló y queda saldo por cobrar.`, `${monto}, con límite el ${fechaCorta(c.factura_vence)}. Era para el ${fechaCorta(c.fecha)}.${avisoClave(c)}`,
+          h("a", { class: "enlace", ...escribirle(c, "saldo") }, "Recordar por WhatsApp"), botonPagado(c, "saldo", "atencion"), botonPerdonar(c, "atencion"));
+        continue;
+      }
+      pon(n < 0 ? `El saldo de ${c.nombre} ya venció.` : `El saldo de ${c.nombre} vence ${n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`}.`, `${monto}, con límite el ${fechaCorta(c.factura_vence)}. ${c.fecha < D.hoy ? "Tocó" : "Toca"} el ${fechaCorta(c.fecha)}.${n < 0 && c.fecha >= D.hoy ? " Si no paga, Vicente puede no presentarse. Se cancela desde su contrato." : ""}${avisoClave(c)}`,
         h("a", { class: "enlace", ...escribirle(c, "saldo") }, "Recordar por WhatsApp"),
-        c.factura && h("a", { class: "enlace", href: facturaEnStripe(c), ...afuera }, "Ya me pagó de otra forma"));
+        botonPagado(c, "saldo", "atencion"), irA("Ver contrato", `#contratos/${c.id}`));
     }
-    // Pagó en el sitio y quizá nadie ha hablado con esa persona: se queda aquí una semana.
+    // Pagó en línea y quizá nadie se ha dado cuenta: se queda aquí una semana.
     const hace = (momento) => -faltan(diaMexico(momento));
-    for (const c of porFecha.filter((x) => x.origen === "sitio" && /apartada|liquidada/.test(x.estado) && x.fecha >= D.hoy && hace(x.anticipo_pagado) <= 7)) pon(`${c.nombre} apartó el ${fechaCorta(c.fecha)} desde el sitio.`,
+    for (const c of porFecha.filter((x) => !x.fuera && /apartada|liquidada/.test(x.estado) && x.fecha >= D.hoy && hace(x.anticipo_pagado) <= 7)) pon(`${c.nombre} apartó el ${fechaCorta(c.fecha)}${c.origen === "sitio" ? " desde el sitio" : ""}.`,
       `Es en ${c.lugar}${c.hora ? `, a las ${c.hora}` : ""}. Pagó ${dinero(c.anticipo, c.moneda)} ${elDia(c.anticipo_pagado)}.${avisoClave(c)}`,
       h("a", { class: "enlace", ...escribirle(c, "pagada") }, "Escribirle por WhatsApp"), irA("Ver contrato", `#contratos/${c.id}`));
     // Pagó cuando la presentación ya se había anunciado, o se anunció después: en las del panel Vicente ya sabía de las dos.
@@ -397,9 +486,14 @@
       else if (enSuEnlace) pon(`${c.nombre} no ha pagado el anticipo.`, `${falta}${enSuEnlace}`, irA("Ver contrato", `#contratos/${c.id}`));
       else pon(`${c.nombre} no ha pagado el anticipo.`, `${falta} Puede pagarlo hasta el ${fechaCorta(c.vale)}.`, h("a", { class: "enlace", ...escribirle(c, pendienteDe(c)) }, "Recordar por WhatsApp"));
     }
+    const nuevas = propuestas().filter((p) => !p.atendida);
+    for (const p of nuevas.slice(0, 3)) pon(`Llegó una propuesta de ${deDonde(p)}.`, `La mandó ${sinPuesto(p)} ${elDia(p.creado)}.`, irA("Ver la propuesta", `#contratos/${p.id}`));
+    if (nuevas.length > 3) pon(nuevas.length === 4 ? "Hay otra propuesta sin atender." : `Hay otras ${nuevas.length - 3} propuestas sin atender.`, "Están en Contratos, de la más nueva a la más vieja.", irA("Ver las propuestas", "#contratos/propuestas"));
     const q = D.cuestionario;
     if (!q?.terminado) pon(q && Object.keys(q.respuestas || {}).some((k) => k[0] !== "_") ? "Vicente empezó el cuestionario y falta que lo envíe." : "Vicente no ha contestado el cuestionario.", "De ahí salen su historia, sus precios y sus días ocupados.", irA("Ir al cuestionario", "#ajustes/cuestionario"));
-    else if (q.respuestas.trato?.ok !== true) pon("Vicente no ha dicho que sí al trato con quien lo contrata.", q.respuestas.trato?.texto || "Dejó esa pregunta sin contestar. Háblalo con él antes de encender los cobros.", irA("Ver sus respuestas", "#ajustes/cuestionario"));
+    else for (const [id, titulo] of [["trato", "Vicente no ha dicho que sí al trato con quien lo contrata."], ["trato_cancelas", "Vicente no ha dicho que sí a lo que pasa si él cancela."], ["tabla", "Vicente no ha aprobado sus precios."], ["permiso", "Vicente no ha dado permiso de usar su nombre, sus fotos y su música."]]) {
+      if (q.respuestas[id]?.ok !== true) pon(titulo, q.respuestas[id]?.texto || "Dejó esa pregunta sin contestar. Háblalo con él antes de encender los cobros.", irA("Ver sus respuestas", "#ajustes/cuestionario"));
+    }
     if (corrigio(q) && hace(q.actualizado) <= 7) pon("Vicente cambió sus respuestas.", `Fue ${elDia(q.actualizado)}, después de enviar el cuestionario. Revisa si hay que corregir algo en el sitio.`, irA("Ver sus respuestas", "#ajustes/cuestionario"));
     return filas.length ? h("ul", { class: "filas atender" }, filas) : h("p", { class: "vacio" }, "Todo al corriente.");
   };
@@ -407,12 +501,12 @@
   armar.recibido = () => {
     const mes = D.hoy.slice(0, 7), vacio = () => ({ usd: 0, mxn: 0, eur: 0 }), contratos = { hoy: vacio(), mes: vacio() };
     const suma = (momento, c, importe) => { const f = momento && diaMexico(momento); if (!f || !(importe > 0)) return; if (f.slice(0, 7) === mes) contratos.mes[c.moneda] += importe; if (f === D.hoy) contratos.hoy[c.moneda] += importe; };
-    for (const c of D.cotizaciones) { suma(c.anticipo_pagado, c, c.anticipo); suma(c.saldo_pagado, c, saldoDe(c)); }
+    for (const c of D.cotizaciones) { const [a, s] = movimientos(c); suma(c.anticipo_pagado, c, quedo(c.anticipo, a)); suma(c.saldo_pagado, c, quedo(saldoDe(c), s)); }
     const celda = (t) => { const partes = ["usd", "mxn", "eur"].filter((m) => t?.[m] > 0); return h("td", {}, partes.length ? partes.map((m) => h("span", { class: "monto" }, dinero(t[m], m))) : h("span", { class: "nada" }, "Nada")); };
     return [h("table", { class: "recibido" }, h("thead", {}, h("tr", {}, h("td", {}), h("th", { scope: "col" }, "Hoy"), h("th", { scope: "col" }, "Este mes"))), h("tbody", {},
       h("tr", {}, h("th", { scope: "row" }, "Propinas"), celda(D.propinas.hoy), celda(D.propinas.mes)),
       h("tr", {}, h("th", { scope: "row" }, "Contratos"), celda(contratos.hoy), celda(contratos.mes)))),
-      h("p", { class: "nota" }, "Es lo que se cobró, antes de devoluciones y descuentos. ", h("a", { href: enStripe("balance/overview"), ...afuera }, "Ver el saldo real en Stripe"))];
+      h("p", { class: "nota" }, "Es lo que se cobró, sin lo devuelto y antes de descuentos. ", h("a", { href: enStripe("balance/overview"), ...afuera }, "Ver toda la cuenta en Stripe"))];
   };
 
   async function olvidarPropina(p, boton) {
@@ -422,7 +516,7 @@
   armar.propinas = () => {
     const { lista = [], total = {}, cuantas = 0 } = D.propinas;
     if (!lista.length) return h("p", { class: "vacio" }, "Todavía no hay propinas. Cuando llegue una aparece aquí con su mensaje.");
-    const fila = (p) => h("li", {}, h("p", { class: "renglon" }, h("span", {}, p.nombre || "Sin nombre"), h("strong", { class: "monto" }, dinero(p.importe, p.moneda))), p.mensaje && h("p", { class: "mensaje" }, p.mensaje), h("div", { class: "pie" }, h("p", { class: "nota" }, mayuscula(cuando(p.creado))),
+    const fila = (p) => h("li", {}, h("p", { class: "renglon" }, h("span", {}, p.nombre || "Sin nombre"), h("strong", { class: "monto" }, dinero(p.importe, p.moneda))), p.mensaje && h("p", { class: "mensaje" }, p.mensaje), h("div", { class: "pie" }, h("p", { class: "nota" }, `${mayuscula(cuando(p.creado))}${despues(movimientos(p)[0])}`),
       (p.mensaje || (p.nombre && p.nombre !== BORRADOS)) && h("button", { type: "button", class: "enlace", "aria-label": `Borrar nombre y mensaje${p.nombre ? ` de ${p.nombre}` : ""}`, onclick: (e) => olvidarPropina(p, e.currentTarget) }, "Borrar nombre y mensaje")));
     const todo = enLista(["usd", "mxn", "eur"].filter((m) => total[m] > 0).map((m) => dinero(total[m], m)));
     return [
@@ -434,6 +528,7 @@
 
   const verHoy = () => [
     h("div", { class: "titulo" }, h("h1", { tabindex: "-1" }, "Hoy"), h("p", { class: "nota" }, mayuscula(fechaCorta(D.hoy)))),
+    h("p", { class: "nota", id: "invitacion", hidden: !faltanAvisos() }, "Este teléfono todavía no te avisa cuando llega algo. ", h("a", { href: "#ajustes/avisos" }, "Activar los avisos")),
     h("div", { class: "dos" }, h("div", {}, bloque("recibido", "Lo que entró"), bloque("atencion", "Por atender")), h("div", {}, bloque("propinas", "Propinas y mensajes"))),
   ];
 
@@ -445,27 +540,72 @@
   async function cancelar(c, id, boton) {
     if (c.estado === "conflicto") {
       if (!await confirmar(...(doble(c) ? [`¿Ya devolviste el pago de más de ${c.nombre}?`, "Se quita este aviso. Su contrato no cambia.", "Sí, quitar el aviso"]
-        : [`¿Ya quedó resuelto lo de ${c.nombre}?`, "Se cierra este aviso y la fecha sigue como está. El dinero no se devuelve solo: si le toca devolución, la haces en Stripe.", "Sí, cerrar el aviso"]))) return;
+        : [`¿Ya quedó resuelto lo de ${c.nombre}?`, "Se cierra este aviso y la fecha sigue como está. El dinero no se devuelve solo. Si le toca devolución, la haces en Stripe.", "Sí, cerrar el aviso"]))) return;
       return guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado, fecha: c.fecha }), doble(c) ? `Quitaste el aviso del pago de más de ${c.nombre}. Su contrato sigue igual.` : `Cerraste el aviso de ${c.nombre}.`);
     }
-    const pagado = c.estado === "apartada" || c.estado === "liquidada", factura = saldoDe(c) > 0 && c.estado === "apartada" ? " y se anula la factura del saldo" : "";
-    const texto = !pagado ? "Su enlace deja de servir para pagar. No se le avisa; escríbele tú."
-      : `${motivoDe(c.fecha) ? "La fecha sigue bloqueada en Fechas" : tocaEn(c.fecha) ? "En el sitio la fecha sigue ocupada por la presentación que anuncias" : "La fecha queda libre en el sitio"}${factura}. Lo que ya pagó no se devuelve solo: si le toca devolución, la haces en Stripe. No se le avisa; escríbele tú.`;
-    if (!await confirmar(`¿Cancelar la contratación de ${c.nombre}?`, texto, "Sí, cancelar")) return;
-    guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado, fecha: c.fecha }), (r) => ({
-      texto: `Cancelaste la contratación de ${c.nombre}.${r.devolver ? ` Ya había pagado ${dinero(c.estado === "liquidada" ? c.total : c.anticipo, c.moneda)}. Si le toca devolución, hazla en Stripe.` : ""}`,
-      extra: r.devolver ? () => h("p", {}, h("a", { class: "boton-claro", href: pagoEnStripe(c), ...afuera }, "Abrir el pago en Stripe")) : null,
-    }));
+    const laFecha = motivoDe(c.fecha) ? "La fecha sigue bloqueada en Fechas." : tocaEn(c.fecha) ? "En el sitio la fecha sigue ocupada por la presentación que anuncias." : "La fecha queda libre en el sitio.";
+    if (!c.si_cancela) {
+      if (!await confirmar(`¿Cancelar la contratación de ${c.nombre}?`, "Su enlace deja de servir para pagar. No se le avisa, escríbele tú.", "Sí, cancelar")) return;
+      return guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado, fecha: c.fecha }), (r) => (r.devolver ? `${c.nombre} acababa de pagar ${dinero(r.devolver, c.moneda)}. Quedó por atender para devolvérselo o ponerle otra fecha.` : `Cancelaste la contratación de ${c.nombre}.`));
+    }
+    // Quién cancela decide el dinero; el reparto lo calcula el servidor con las reglas de las condiciones.
+    const eligio = await confirmar(`¿Quién canceló la contratación de ${c.nombre}?`, "De eso depende cuánto se devuelve. Si fue por algo que nadie puede evitar, como un huracán, una enfermedad o un accidente comprobados, elige la última.", "Canceló el cliente", { vicente: "Canceló Vicente", nadie: "Nadie tuvo la culpa" });
+    if (!eligio) return;
+    const quien = eligio === true ? "cliente" : eligio, toca = c.si_cancela[quien], tarde = toca.regla === "total" && debe(c);
+    const regresa = toca.devolver > 0 ? dinero(toca.devolver, c.moneda) : "";
+    const n = faltan(c.fecha), plazo = n > 1 ? `Faltan ${n} días` : n === 1 ? "Es mañana" : n === 0 ? "Es hoy" : "La fecha ya pasó";
+    const lePasa = {
+      cinco: `Está en los primeros cinco días hábiles, así que se le devuelve todo, ${regresa}.`,
+      tiempo: `${plazo}. Se le devuelven ${regresa}, menos gastos que ya hayas hecho con terceros y puedas comprobar. Si prefiere otra fecha en los próximos seis meses, lo pagado se queda y se la pones desde su contrato.`,
+      anticipo: `${plazo}. Vicente se queda con el anticipo y el resto ya no se debe.${regresa ? ` Se le devuelven ${regresa} del saldo.` : ""}`,
+      total: tarde ? `${plazo} y todavía debe el saldo de ${dinero(saldoDe(c), c.moneda)}. Por las condiciones paga el precio completo, pero puedes ${c.fuera ? "perdonárselo o dejarlo por cobrar" : "anular su factura o dejarla por cobrar"}.` : `${plazo}. Por las condiciones no se le devuelve nada.`,
+      vicente: `Se le devuelve lo que pagó, ${regresa}, y además le tocan ${dinero(toca.compensar, c.moneda)} porque canceló Vicente.`,
+      nadie: `Nadie paga penas. Se le devuelven ${regresa}, menos gastos que ya hayas hecho con terceros y puedas comprobar, o buscan otra fecha en los próximos seis meses y se la pones desde su contrato.`,
+    };
+    // Ya se le había devuelto todo desde Stripe.
+    const sinNada = `Ya no hay nada que devolverle.${toca.compensar ? ` Le tocan ${dinero(toca.compensar, c.moneda)} porque canceló Vicente.` : ""}`;
+    const cuenta = !regresa && /cinco|tiempo|vicente|nadie/.test(toca.regla) ? sinNada : lePasa[toca.regla];
+    const recuerda = !regresa ? "" : c.fuera ? " Devuélveselo por donde te pagó. Aquí se queda pendiente hasta que lo marques." : " La devolución se hace en Stripe y aquí se queda pendiente hasta que la hagas.";
+    const eleccion = await confirmar(`¿Cancelar la contratación de ${c.nombre}?`, `${cuenta} ${debe(c) && !tarde && !c.fuera ? "Se anula la factura del saldo. " : ""}${laFecha}${recuerda} No se le avisa, escríbele tú.`,
+      ...(!tarde ? ["Sí, cancelar"] : c.fuera ? ["Cancelar y perdonarlo", "Cancelar y dejarlo por cobrar"] : ["Cancelar y anular la factura", "Cancelar y dejarla por cobrar"]));
+    if (!eleccion) return;
+    const saldo = eleccion === "otra" ? "cobrar" : "anular";
+    guardar(id, boton, () => api("POST", "cancelar", { id: c.id, estado: c.estado, fecha: c.fecha, quien, saldo }), (r) => {
+      const queda = D.cotizaciones.find((x) => x.id === c.id) || { ...c, estado: "cancelada" };
+      return {
+        texto: `Cancelaste la contratación de ${c.nombre}.${r.por_cobrar ? ` ${c.fuera ? "Su saldo" : "Su factura"} de ${dinero(saldoDe(c), c.moneda)} sigue ${c.fuera ? "pendiente" : "abierta"} y aquí te avisa hasta que lo pague.` : r.devolver ? ` Falta devolverle ${dinero(r.devolver, c.moneda)}.` : ""}`,
+        extra: () => h("div", { class: "acciones" }, r.devolver > 0 && enlacesDevolver(queda), h("a", { class: "boton-claro", ...escribirle(queda, "cancelada") }, "Avisarle por WhatsApp")),
+      };
+    });
   }
 
+  /* Los pagos que se pueden devolver en Stripe: el anticipo y, si pagó todo, también el saldo. */
+  const enlacesDevolver = (c) => !c.fuera && [h("a", { class: "boton-claro", href: pagoEnStripe(c), ...afuera }, c.saldo_pagado ? "Abrir el anticipo en Stripe" : "Abrir el pago en Stripe"),
+    c.saldo_pagado && c.factura && h("a", { class: "boton-claro", href: facturaEnStripe(c), ...afuera }, "Abrir el saldo en Stripe")];
+  const pendiente = (c) => c.falta_devolver > 0 || (c.estado === "cancelada" && c.compensar > 0);
+  /* «Falta devolverle $4,500 y pagarle $4,500 porque canceló Vicente.» */
+  const loQueFalta = (c) => `Falta ${[c.falta_devolver > 0 && `devolverle ${dinero(c.falta_devolver, c.moneda)}`, c.compensar > 0 && `pagarle ${dinero(c.compensar, c.moneda)} porque canceló Vicente`].filter(Boolean).join(" y ")}.`;
+  async function saldado(c, id, boton) {
+    if (!await confirmar(`¿Ya quedó arreglado lo de ${c.nombre}?`, `${loQueFalta(c)} Si ya lo hiciste o quedaron en otra cosa, se quita este pendiente.${c.fuera ? "" : " Las devoluciones que haces en Stripe se marcan solas."}`, "Sí, quitar el pendiente")) return;
+    guardar(id, boton, () => api("POST", "cancelar", { id: c.id, resuelto: true }), `Quitaste el pendiente de ${c.nombre}.`);
+  }
+  const botonSaldado = (c, id) => h("button", { type: "button", class: "enlace", "data-foco": `s-${c.id}`, onclick: (e) => saldado(c, id, e.currentTarget) }, "Ya quedó");
+
+  /* Una cancelada a última hora que ya no se va a cobrar: se anula la factura que había quedado abierta. */
+  async function perdonar(c, id, boton) {
+    if (!await confirmar(`¿Dejar de cobrarle a ${c.nombre}?`, `${c.fuera ? "Deja de contar el saldo" : "Se anula la factura del saldo"}, de ${dinero(saldoDe(c), c.moneda)}. El contrato sigue cancelado.`, c.fuera ? "Sí, perdonarlo" : "Sí, anular la factura")) return;
+    guardar(id, boton, () => api("POST", "cancelar", { id: c.id, saldo: "anular" }), c.fuera ? `Perdonaste el saldo de ${c.nombre}.` : `Anulaste la factura del saldo de ${c.nombre}.`);
+  }
+  const botonPerdonar = (c, id) => h("button", { type: "button", class: "enlace", "data-foco": `n-${c.id}`, onclick: (e) => perdonar(c, id, e.currentTarget) }, "Ya no se lo cobro");
+
   async function olvidarCliente(c, boton) {
-    if (!await confirmar(`¿Borrar los datos de ${c.nombre}?`, `${c.estado === "cancelada" && c.pago && !doble(c) ? "Ya había pagado: antes, revisa en Stripe que le hayas devuelto lo que le tocaba. " : ""}Se borran su nombre, correo, teléfono, lugar${c.formato ? " y hora" : ", hora y lo que escribiste en «Qué incluye»"}. La fecha y los importes se quedan. No se puede deshacer.${c.pago ? " En Stripe quedan los datos de su pago." : ""}`, "Sí, borrar")) return;
+    if (!await confirmar(`¿Borrar los datos de ${c.nombre}?`, `Se borran su nombre, correo, teléfono, lugar${c.formato ? " y hora" : ", hora y lo que escribiste en «Qué incluye»"}. La fecha y los importes se quedan.${propuestas().some((p) => deLaMisma(p, c)) ? " También se borra completa la propuesta que mandó." : ""} No se puede deshacer.${c.pago && !c.fuera ? " En Stripe quedan los datos de su pago." : ""}`, "Sí, borrar")) return;
     guardar("lista", boton, () => api("POST", "olvidar", { contrato: c.id }), `Listo, se borraron los datos de ${c.nombre}.`);
   }
 
-  /* Contrato pagado que cambia de día, hora o lugar: lo pagado se conserva y, si falta el saldo, sale otra factura. Sirve también para quien pagó y se quedó sin fecha. */
+  /* Contrato pagado que cambia de día, hora o lugar: lo pagado se conserva y, si falta el saldo, sale otra factura. Sirve también para quien pagó y se quedó sin fecha, o canceló y va a usar lo pagado en otra. */
   function formularioCambio(c) {
-    const sinFecha = c.estado === "conflicto";
+    const sinFecha = /conflicto|cancelada/.test(c.estado);
     const id = (k) => `m-${k}-${c.id}`, choque = h("p", { class: "nota", "aria-live": "polite", hidden: true });
     const f = h("form", { novalidate: true, class: "formulario" },
       h("div", { class: "par" },
@@ -476,9 +616,8 @@
       h("div", { class: "acciones" }, h("button", { class: "boton-claro", type: "submit" }, "Guardar el cambio")));
     const [fecha, hora, lugar] = ["fecha", "hora", "lugar"].map((k) => f.elements[id(k)]);
     f.addEventListener("input", () => {
-      const toca = fecha.value !== c.fecha && tocaEn(fecha.value);
-      choque.textContent = toca ? `Ese día Vicente toca en ${toca.lugar}${toca.hora ? ` a las ${toca.hora}` : ""}.` : "";
-      choque.hidden = !toca;
+      choque.textContent = fecha.value === c.fecha ? "" : avisosDe(fecha.value).join(" ");
+      choque.hidden = !choque.textContent;
     });
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -490,20 +629,22 @@
         [lugar, v.lugar.length > 1 ? "" : "Escribe dónde es."],
       ])) return;
       const queda = `${fechaCorta(v.fecha)}${v.hora ? `, a las ${v.hora}` : ""}, en ${v.lugar}`, seLibera = otroDia && !sinFecha && !tocaEn(c.fecha) && !motivoDe(c.fecha);
-      if (!await confirmar(`¿Cambiar la contratación de ${c.nombre}?`, `Queda para el ${queda}. Lo que ya pagó se conserva.${c.estado === "apartada" && v.fecha > D.hoy ? " La factura del saldo se anula y le llega otra por correo." : sinFecha && saldoDe(c) > 0 && !c.saldo_pagado ? " Le llega por correo la factura del saldo." : ""}${seLibera ? ` El ${fechaCorta(c.fecha)} vuelve a estar libre en el sitio.` : ""} No se le avisa del cambio; escríbele tú.`, "Sí, cambiar")) return;
+      if (!await confirmar(`¿Cambiar la contratación de ${c.nombre}?`, `Queda para el ${queda}. Lo que ya pagó se conserva.${c.fuera ? "" : c.estado === "apartada" && v.fecha > D.hoy ? " La factura del saldo se anula y le llega otra por correo." : sinFecha && saldoDe(c) > 0 && !c.saldo_pagado ? " Le llega por correo la factura del saldo." : ""}${seLibera ? ` El ${fechaCorta(c.fecha)} vuelve a estar libre en el sitio.` : ""} ${c.estado === "cancelada" && c.compensar > 0 ? `También se quita el pendiente de pagarle ${dinero(c.compensar, c.moneda)} porque canceló Vicente. Hazlo solo si está de acuerdo o si ya se los pagaste. ` : ""}No se le avisa del cambio; escríbele tú.`, "Sí, cambiar")) return;
       guardar("lista", $("button[type=submit]", f), () => api("POST", "mover", { id: c.id, ...v, antes: { estado: c.estado, fecha: c.fecha, hora: c.hora, lugar: c.lugar } }), () => {
-        const n = D.cotizaciones.find((x) => x.id === c.id) || { ...c, ...v }, sinSalir = n.estado === "apartada" && !n.factura_url;
-        return { texto: `La contratación de ${c.nombre} quedó para el ${queda}.${sinSalir ? " La factura nueva no salió: mándala desde aquí." : ""}`, mal: sinSalir,
+        const n = D.cotizaciones.find((x) => x.id === c.id) || { ...c, ...v }, sinSalir = n.estado === "apartada" && !n.factura_url && !n.fuera;
+        return { texto: `La contratación de ${c.nombre} quedó para el ${queda}.${sinSalir ? " La factura nueva no salió. Mándala desde aquí." : ""}`, mal: sinSalir,
           extra: () => h("div", { class: "acciones" }, sinSalir && botonFactura(n, "lista"), h("a", { class: "boton-claro", ...escribirle(n, "cambio") }, "Avisarle por WhatsApp")) };
       });
     });
     return f;
   }
 
+  /* Lo que ya se sabe de un contrato, para hacerle otra cotización sin escribirlo de nuevo. */
+  const otraVez = (c) => ({ nombre: c.nombre, correo: c.correo, telefono: c.telefono, lugar: c.lugar, hora: c.hora || "", detalle: c.detalle || "", total: String(c.total / 100), moneda: c.moneda, idioma: c.idioma, porcentaje: String(Math.round((c.anticipo * 100) / c.total)), fecha: c.fecha > D.hoy && !motivoDe(c.fecha) && !vendida(c.fecha) ? c.fecha : "" });
   function fichaContrato(c) {
-    const [estado, tono] = estadoDe(c), saldo = saldoDe(c), debe = c.estado === "apartada" && saldo > 0;
+    const [estado, tono] = estadoDe(c), saldo = saldoDe(c), porCobrar = debe(c), [delAnticipo, delSaldo] = movimientos(c).map(despues);
     const par = (a, b) => b && h("div", {}, h("dt", {}, a), h("dd", {}, b));
-    const pagoAnticipo = c.anticipo_pagado ? `, pagado (${cuando(c.anticipo_pagado)})` : "";
+    const pagoAnticipo = c.anticipo_pagado ? `, pagado${c.fuera ? " por fuera" : ""} (${cuando(c.anticipo_pagado)})` : "";
     const activa = porPagar(c), sitio = delSitio(c), otra = suOtraReserva(c);
     return h("li", {}, h("details", { open: abierta === c.id, id: `c-${c.id}`, ontoggle: (e) => { if (e.currentTarget.open) abierta = c.id; else if (abierta === c.id) abierta = ""; } },
       h("summary", { "data-foco": c.id },
@@ -511,33 +652,36 @@
         h("span", { class: "donde" }, [mayuscula(fechaCorta(c.fecha)), c.lugar].filter(Boolean).join(", ")), h("span", { class: `como ${tono}` }, sitio && h("span", { class: "distintivo" }, "Desde el sitio · sin pagar"), !(sitio && activa) && h("span", {}, estado))),
       h("dl", { class: "ficha" },
         par("Hora", c.hora), par("Incluye", c.detalle),
-        par("Anticipo", `${dinero(c.anticipo, c.moneda)}${pagoAnticipo}`),
-        saldo > 0 && par("Saldo", `${dinero(saldo, c.moneda)}${c.saldo_pagado ? `, pagado (${cuando(c.saldo_pagado)})` : c.factura_vence && c.estado !== "cancelada" ? `, ${c.factura_vence < D.hoy ? "venció" : "vence"} el ${fechaCorta(c.factura_vence)}` : ""}`),
+        par("Anticipo", `${dinero(c.anticipo, c.moneda)}${pagoAnticipo}${delAnticipo}`),
+        saldo > 0 && par("Saldo", `${dinero(saldo, c.moneda)}${c.saldo_pagado ? `, pagado (${cuando(c.saldo_pagado)})${delSaldo}` : c.factura_vence && (porCobrar || c.estado !== "cancelada") ? `, ${c.factura_vence < D.hoy ? "venció" : "vence"} el ${fechaCorta(c.factura_vence)}` : ""}`),
         par("Teléfono", c.telefono && h("a", { href: `tel:${numeroWhatsapp(c.telefono) ? `+${numeroWhatsapp(c.telefono)}` : c.telefono.replace(/\D/g, "")}` }, c.telefono)),
         par("Correo", c.correo),
         sitio && par("Lo pidió", mayuscula(elDia(c.creado))),
         activa && c.vale && !c.caducada && par("Vale", `hasta el ${fechaCorta(c.vale)}`)),
-      activa && (c.caducada ? h("p", { class: "nota" }, `Su enlace ya no sirve para pagar: ${sitio ? "cambiaste o quitaste los precios, o faltan menos de 15 días" : "cada cotización vale 30 días y a más tardar hasta un día antes del evento"}. Si todavía quiere, `, h("a", { href: "#contratos/nueva" }, "hazle una cotización nueva"), ".") : sinCobro()),
+      activa && (c.caducada ? h("p", { class: "nota" }, `Su enlace ya no sirve para pagar porque ${sitio ? "cambiaste o quitaste los precios, o faltan menos de 15 días" : "cada cotización vale 30 días y a más tardar hasta un día antes del evento"}. Si todavía quiere, `, h("a", { href: "#contratos/nueva", onclick: () => { borrador = otraVez(c); } }, "hazle una cotización nueva"), ".") : sinCobro()),
       claveDudosa(c) && h("p", { class: "nota" }, avisoClave(c).trim()),
       c.telefono && !numeroWhatsapp(c.telefono) && h("p", { class: "nota" }, "El teléfono no trae la clave de su país. Al abrir WhatsApp vas a tener que elegir el contacto."),
       sinFactura(c) && h("p", { class: "nota" }, "La factura del saldo no ha salido."),
-      debe && c.factura_url && c.factura && h("p", { class: "nota" }, h("a", { href: facturaEnStripe(c), ...afuera }, "Ya me pagó de otra forma"), ". En la factura de Stripe, abre el menú ⋯ y cambia su estado a pagada. Aquí se actualiza."),
-      c.estado === "cancelada" && c.pago && !doble(c) && h("p", { class: "nota" }, "Ya había pagado. Si le toca devolución, hazla en Stripe."),
+      c.estado === "cancelada" && c.pago && !doble(c) && h("p", { class: "nota" }, porCobrar ? "Se canceló a última hora y el saldo quedó por cobrar." : pendiente(c) ? `${loQueFalta(c)}${c.falta_devolver > 0 && c.puede_volver ? " Si prefiere otra fecha, pónsela aquí abajo y lo pagado se conserva." : ""}` : `${{ cliente: "Canceló el cliente.", vicente: "Canceló Vicente.", nadie: "Se canceló sin culpa de nadie." }[c.cancelo] || "Se canceló."} No falta devolverle nada.`),
       h("div", { class: "acciones" },
         otra ? h("a", { class: "boton", href: `#contratos/${otra.id}` }, "Ver la que pagó")
           : sitio ? h("a", { class: "boton", ...escribirle(c, activa ? pendienteDe(c) : "otraFecha") }, activa ? "Escribirle por WhatsApp" : "Ofrecerle otra fecha por WhatsApp")
           : activa && h("a", { class: "boton", ...escribirle(c, c.caducada ? "vencida" : "nueva") }, c.caducada ? "Escribirle por WhatsApp" : "Enviar por WhatsApp"),
         sinFactura(c) && botonFactura(c, "lista"),
-        debe && c.factura_url && h("a", { class: "boton", ...escribirle(c, "saldo") }, "Recordar el saldo por WhatsApp"),
+        porCobrar && (c.factura_url || c.fuera) && h("a", { class: "boton", ...escribirle(c, "saldo") }, "Recordar el saldo por WhatsApp"),
         c.estado !== "cancelada" && botonCopiar("Copiar enlace", urlDe(c)),
         h("a", { class: "boton-claro", href: urlDe(c), ...afuera }, "Ver como cliente"),
-        c.pago && h("a", { class: "enlace", href: pagoEnStripe(c), ...afuera }, "Abrir el pago en Stripe"),
+        porCobrar ? botonPagado(c, "saldo", "lista") : activa && botonPagado(c, "anticipo", "lista"),
+        pendiente(c) && botonSaldado(c, "lista"),
+        c.pago && !c.fuera && h("a", { class: "enlace", href: pagoEnStripe(c), ...afuera }, c.saldo_pagado ? "Abrir el anticipo en Stripe" : "Abrir el pago en Stripe"),
+        c.saldo_pagado && c.factura && h("a", { class: "enlace", href: facturaEnStripe(c), ...afuera }, "Abrir el saldo en Stripe"),
+        porCobrar && c.estado === "cancelada" && botonPerdonar(c, "lista"),
         c.estado === "conflicto" ? botonResuelto(c, "lista") : c.estado !== "cancelada" && h("button", { type: "button", class: "enlace peligro", "data-foco": `x-${c.id}`, onclick: (e) => cancelar(c, "lista", e.currentTarget) }, "Cancelar contratación"),
         seOlvida(c) && h("button", { type: "button", class: "enlace peligro", "data-foco": `o-${c.id}`, onclick: (e) => olvidarCliente(c, e.currentTarget) }, "Borrar datos del cliente")),
-      (c.estado === "conflicto" ? !doble(c) : /apartada|liquidada/.test(c.estado) && c.fecha >= D.hoy) && h("details", { class: "mas" }, h("summary", { "data-foco": `m-${c.id}` }, c.estado === "conflicto" ? "Ponerle otra fecha" : "Cambiar fecha, hora o lugar"), formularioCambio(c))));
+      (c.estado === "conflicto" ? !doble(c) : c.puede_volver || (/apartada|liquidada/.test(c.estado) && enPie(c) && c.fecha >= D.hoy)) && h("details", { class: "mas" }, h("summary", { "data-foco": `m-${c.id}` }, /conflicto|cancelada/.test(c.estado) ? "Ponerle otra fecha" : "Cambiar fecha, hora o lugar"), formularioCambio(c))));
   }
   armar.lista = () => {
-    const viva = (c) => c.estado !== "cancelada" && c.fecha >= D.hoy || c.estado === "conflicto";
+    const viva = (c) => c.estado !== "cancelada" && c.fecha >= D.hoy || c.estado === "conflicto" || debe(c) || pendiente(c);
     const vivas = D.cotizaciones.filter(viva).sort((a, b) => a.fecha.localeCompare(b.fecha));
     const otras = D.cotizaciones.filter((c) => !viva(c)).sort((a, b) => b.fecha.localeCompare(a.fecha));
     return [
@@ -548,7 +692,60 @@
   const verContratos = (sub) => {
     if (sub === "nueva") return verNueva();
     if (sub) abierta = sub;
-    return [h("div", { class: "titulo" }, h("h1", { tabindex: "-1" }, "Contratos"), h("a", { class: "boton", href: "#contratos/nueva" }, "Nueva cotización")), bloque("lista", "")];
+    // Una propuesta sin atender va primero: es lo que trae a la gente aquí desde el aviso.
+    const partes = [bloque("lista", "Contrataciones"), bloque("propuestas", "Propuestas")];
+    return [h("div", { class: "titulo" }, h("h1", { tabindex: "-1" }, "Contratos"), h("a", { class: "boton", href: "#contratos/nueva" }, "Nueva cotización")), ...(propuestas().some((p) => !p.atendida) ? partes.reverse() : partes)];
+  };
+
+  /* ---------- Propuestas de foros ---------- */
+  const PARA = { festival: "Festival o foro", casino: "Casino u hotel", bar: "Bar o antro", marca: "Marca", disquera: "Disquera o editora" };
+  const PIDE = { interes: "Interés", cancion: "Canción", uso: "Uso", formato: "Formato", duracion: "Tiempo", aforo: "Cupo", sonido: "Sonido", espacio: "Espacio", hospedaje: "Hospedaje", trato: "Trato", presupuesto: "Ofrece" };
+  const GRACIAS = {
+    es: ["Hola, {nombre}. Recibimos tu propuesta de {empresa} para Vicente Diablo. Gracias por escribir. ¿Cuándo te queda bien platicarla?", "Tu propuesta para Vicente Diablo"],
+    en: ["Hello, {nombre}. We received your proposal from {empresa} for Vicente Diablo. Thank you for writing. When would be a good time to talk about it?", "Your proposal for Vicente Diablo"],
+    nl: ["Hallo {nombre}. We hebben je voorstel van {empresa} voor Vicente Diablo ontvangen. Bedankt voor je bericht. Wanneer komt het je uit om erover te praten?", "Je voorstel voor Vicente Diablo"],
+    fr: ["Bonjour {nombre}. Nous avons bien reçu ta proposition de {empresa} pour Vicente Diablo. Merci de nous avoir écrit. Quand pouvons-nous en parler ?", "Ta proposition pour Vicente Diablo"],
+  };
+  const propuestas = () => D.propuestas || [];
+  const deDonde = (p) => [p.empresa, p.ciudad].filter(Boolean).join(", ");
+  const sinPuesto = (p) => p.nombre.split(/[,(]/)[0].trim() || p.nombre; // el sitio pide nombre y puesto en el mismo renglón
+  const deLaMisma = (p, c) => Boolean((c.correo && c.correo === p.correo) || (digitos(c.telefono).length >= 8 && digitos(c.telefono) === digitos(p.telefono))); // igual que el servidor
+  async function borrarPropuesta(p, boton) {
+    if (!await confirmar(`¿Borrar la propuesta de ${p.empresa}?`, "Se borran sus datos y lo que escribió. No se puede deshacer.", "Sí, borrar")) return;
+    guardar("propuestas", boton, () => api("DELETE", "propuesta", { id: p.id }), `Borraste la propuesta de ${p.empresa}.`);
+  }
+  const marcar = (p, atendida, boton) => guardar("propuestas", boton, () => api("POST", "propuesta", { id: p.id, atendida }), () => ({
+    texto: atendida ? `La propuesta de ${p.empresa} quedó como atendida.` : `La propuesta de ${p.empresa} volvió a quedar sin atender.`,
+    extra: atendida ? () => h("button", { type: "button", class: "enlace", onclick: (e) => marcar(p, false, e.currentTarget) }, "Deshacer") : null,
+  }));
+  function fichaPropuesta(p) {
+    const par = (a, b) => b && h("div", {}, h("dt", {}, a), h("dd", {}, b)), d = p.datos || {};
+    const [saludo, asunto] = GRACIAS[p.idioma] || GRACIAS.es, hola = saludo.replace("{nombre}", () => sinPuesto(p)).replace("{empresa}", () => p.empresa);
+    const enPesos = { ...p, moneda: "mxn" }; // aquí todavía no hay moneda: solo cuenta el idioma para dudar de la clave de país
+    return h("li", {}, h("details", { open: abierta === p.id, id: `c-${p.id}`, ontoggle: (e) => { if (e.currentTarget.open) abierta = p.id; else if (abierta === p.id) abierta = ""; } },
+      h("summary", { "data-foco": p.id }, h("span", { class: "quien" }, p.empresa), h("span", { class: "donde" }, [p.ciudad, p.cuando].filter(Boolean).join(". ")), h("span", { class: "como" }, PARA[p.para] || "")),
+      h("dl", { class: "ficha" },
+        Object.entries(PIDE).map(([k, nombre]) => par(nombre, d[k])), d.factura && par("Factura", "La necesita"), par("Agrega", d.mas),
+        par("Escribe", p.nombre), par("Correo", p.correo),
+        par("Teléfono", p.telefono && h("a", { href: `tel:${numeroWhatsapp(p.telefono) ? `+${numeroWhatsapp(p.telefono)}` : p.telefono.replace(/\D/g, "")}` }, p.telefono)),
+        par("Llegó", mayuscula(elDia(p.creado))), p.atendida && par("Atendida", mayuscula(elDia(p.atendida)))),
+      claveDudosa(enPesos) && h("p", { class: "nota" }, avisoClave(enPesos).trim()),
+      p.telefono && !numeroWhatsapp(p.telefono) && h("p", { class: "nota" }, "El teléfono no trae la clave de su país. Al abrir WhatsApp vas a tener que elegir el contacto."),
+      h("div", { class: "acciones" },
+        p.telefono && h("a", { class: "boton", href: whatsapp(hola, p.telefono), ...afuera }, "WhatsApp"),
+        h("a", { class: p.telefono ? "boton-claro" : "boton", href: `mailto:${encodeURIComponent(p.correo).replace("%40", "@")}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(hola)}` }, "Correo"),
+        h("a", { class: "boton-claro", href: "#contratos/nueva", onclick: () => { if (borrador.de !== p.id) borrador = { de: p.id, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: deDonde(p), idioma: p.idioma }; } }, "Hacer cotización"),
+        h("button", { type: "button", class: "enlace", "data-foco": `a-${p.id}`, onclick: (e) => marcar(p, !p.atendida, e.currentTarget) }, p.atendida ? "Regresar a sin atender" : "Atendida"),
+        h("button", { type: "button", class: "enlace peligro", "data-foco": `b-${p.id}`, onclick: (e) => borrarPropuesta(p, e.currentTarget) }, "Borrar"))));
+  }
+  armar.propuestas = () => {
+    const todas = propuestas(), nuevas = todas.filter((p) => !p.atendida), vistas = todas.filter((p) => p.atendida);
+    if (!todas.length) return h("p", { class: "vacio" }, "Todavía no hay propuestas. Aquí llegan las de festivales, casinos, bares, marcas y disqueras que escriben desde el sitio.");
+    return [
+      nuevas.length ? h("ul", { class: "filas contratos" }, nuevas.map(fichaPropuesta)) : h("p", { class: "vacio" }, "No hay propuestas sin atender."),
+      vistas.length > 0 && h("details", { class: "mas", open: vistas.some((p) => p.id === abierta) }, h("summary", {}, `Atendidas (${vistas.length})`), h("ul", { class: "filas contratos" }, vistas.map(fichaPropuesta))),
+      h("p", { class: "nota" }, "Cada propuesta se borra sola a los 12 meses de recibida."),
+    ];
   };
 
   let borrador = {}, recien = null; // lo escrito en la cotización nueva y la que se acaba de crear
@@ -562,11 +759,15 @@
     }
     const b = borrador, manda = h("p", { class: "nota", id: "reparto", "aria-live": "polite" }), choque = h("p", { class: "nota", "aria-live": "polite" });
     const boton = h("button", { class: "boton", type: "submit" }, "Crear cotización");
+    // Viene de una propuesta: lo que pidieron queda a la vista mientras se le pone precio.
+    const pedida = propuestas().find((p) => p.id === b.de), dato = (a, x) => x && h("div", {}, h("dt", {}, a), h("dd", {}, x));
     const f = h("form", { novalidate: true, class: "formulario" }, sinCobro(),
+      pedida && h("details", { class: "mas pedida", open: true }, h("summary", {}, `Lo que pidió ${pedida.empresa}`), h("dl", { class: "ficha" }, dato("Cuándo", pedida.cuando), Object.entries(PIDE).map(([k, nombre]) => dato(nombre, pedida.datos?.[k])), pedida.datos?.factura && dato("Factura", "La necesita"), dato("Agrega", pedida.datos?.mas))),
       campo({ id: "nombre", etiqueta: "Cliente", ayuda: "Como quieres que lo lea en su cotización.", maxlength: 80, autocomplete: "off", value: b.nombre || "" }),
       h("div", { class: "par" },
         campo({ id: "fecha", etiqueta: "Fecha", type: "date", min: masDias(D.hoy, 1), value: b.fecha || "" }),
         campo({ id: "hora", etiqueta: "Hora", type: "time", value: b.hora || "" })),
+      h("p", { class: "nota" }, "Al pagar se aparta solo ese día. Si van a ser varias noches, bloquea las demás en Fechas o haz una cotización por noche."),
       choque,
       campo({ id: "lugar", etiqueta: "Lugar y ciudad", maxlength: 160, autocomplete: "off", value: b.lugar || "" }),
       campo({ id: "detalle", etiqueta: "Qué incluye", ayuda: "Formato, horas, sonido y traslado, si van en el precio.", rows: 3, maxlength: 600, value: b.detalle || "" }),
@@ -578,6 +779,7 @@
         campo({ id: "idioma", etiqueta: "Idioma del cliente", opciones: [["es", "Español"], ["en", "Inglés"], ["nl", "Neerlandés"], ["fr", "Francés"]], value: b.idioma || "es" })),
       manda,
       campo({ id: "correo", etiqueta: "Correo del cliente (opcional)", ayuda: "Solo para tenerlo a la mano. El cliente escribe el suyo al pagar.", type: "email", maxlength: 200, autocomplete: "off", value: b.correo || "" }),
+      campo({ id: "telefono", etiqueta: "Teléfono del cliente (opcional)", ayuda: "Con él, WhatsApp abre directo su conversación.", type: "tel", maxlength: 30, autocomplete: "off", value: b.telefono || "" }),
       h("div", { class: "acciones" }, boton, h("a", { class: "enlace", href: "#contratos" }, "Volver sin crear")));
     const e = f.elements;
     // El saldo vence 7 días antes o, si ya no se alcanza, al día siguiente del anticipo.
@@ -587,18 +789,17 @@
       const anticipo = Math.round((total * p) / 100), saldo = total - anticipo;
       manda.textContent = total > 0 && Number.isInteger(p) && p >= 10 && p <= 100 ? `Paga ${dinero(anticipo, e.moneda.value)} para apartar${saldo > 0 ? ` y ${dinero(saldo, e.moneda.value)} a más tardar ${limite()}.` : ". No queda saldo."}` : "";
       const otras = e.fecha.value && D.cotizaciones.filter((c) => c.fecha === e.fecha.value && vigente(c)).map((c) => c.nombre);
-      const toca = e.fecha.value && tocaEn(e.fecha.value);
-      choque.textContent = [toca && `Ese día Vicente toca en ${toca.lugar}${toca.hora ? ` a las ${toca.hora}` : ""}.`, otras?.length && `Ese día también está cotizado a ${otras.join(" y a ")}. Lo aparta quien pague primero.`].filter(Boolean).join(" ");
+      choque.textContent = [...avisosDe(e.fecha.value), otras?.length && `Ese día también está cotizado a ${otras.join(" y a ")}. Lo aparta quien pague primero.`].filter(Boolean).join(" ");
       choque.hidden = !choque.textContent; manda.hidden = !manda.textContent;
     };
-    f.addEventListener("input", () => { borrador = Object.fromEntries(new FormData(f)); cuentas(); });
+    f.addEventListener("input", () => { borrador = { ...Object.fromEntries(new FormData(f)), de: b.de }; cuentas(); });
     f.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, x.trim()])), total = centavos(v.total), p = Number(v.porcentaje);
       const ocupada = motivoDe(v.fecha) ? "Ese día está bloqueado. Libéralo en Fechas o elige otro." : vendida(v.fecha) ? "Ese día ya está apartado por otro cliente." : "";
       if (!revisar([
         [e.nombre, v.nombre.length > 1 ? "" : "Escribe el nombre del cliente."],
-        [e.fecha, !v.fecha ? "Elige la fecha." : v.fecha < D.hoy ? "Esa fecha ya pasó." : v.fecha === D.hoy ? "Tiene que ser de mañana en adelante: se paga a más tardar un día antes." : ocupada],
+        [e.fecha, !v.fecha ? "Elige la fecha." : v.fecha < D.hoy ? "Esa fecha ya pasó." : v.fecha === D.hoy ? "Tiene que ser de mañana en adelante. Se paga a más tardar un día antes." : ocupada],
         [e.lugar, v.lugar.length > 1 ? "" : "Escribe dónde es."],
         [e.detalle, v.detalle.length > 1 ? "" : "Escribe qué incluye el precio."],
         [e.total, total > 0 ? "" : "Escribe solo la cantidad, por ejemplo 12000."],
@@ -633,35 +834,46 @@
   /* ---------- Fechas ---------- */
   let mes = "", enfocado = ""; // mes a la vista (AAAA-MM) y día al que llega el teclado
   function diaEstado(f) {
-    return { apartada: vendida(f), bloqueo: motivoDe(f), cotizada: D.cotizaciones.find((c) => c.fecha === f && vigente(c)), concierto: tocaEn(f) };
+    return { apartada: vendida(f), bloqueo: motivoDe(f), europa: enEuropa(f), viaje: viajeDe(f), cotizada: D.cotizaciones.find((c) => c.fecha === f && vigente(c)), concierto: tocaEn(f) };
   }
+  const haySeccion = (zona) => Object.values((D.ajustes.tarifas || D.ajustes.tarifas_prueba)?.precios?.[zona] || {}).some((x) => x !== null);
+  /* Marcó Europa encima de una contratación en México: no alcanza a estar en los dos lados. */
+  const enMexico = (a, z) => {
+    const suyos = D.cotizaciones.filter((c) => c.fecha >= a && c.fecha <= z && c.region !== "europa" && /apartada|liquidada/.test(c.estado)).map((c) => `${c.nombre}, el ${fechaCorta(c.fecha)}`);
+    return suyos.length ? ` Revisa, porque en esos días ya tienes contratos. ${enLista(suyos)}.` : "";
+  };
   async function tocarDia(f) {
-    const { apartada, bloqueo } = diaEstado(f), largo = fechaCorta(f);
+    const { apartada } = diaEstado(f), anterior = bloqueoDe(f) || null, largo = fechaCorta(f);
     enfocado = f;
     if (apartada) return resultado("calendario", `El ${largo} está apartado por ${apartada.nombre}. Para liberarlo hay que cambiar la fecha del contrato o cancelarlo.`, { extra: () => h("p", {}, h("a", { class: "enlace", href: `#contratos/${apartada.id}` }, "Ver el contrato")) });
-    const deshacer = () => h("button", { type: "button", class: "enlace", onclick: () => cambiarDia(f, !bloqueo, bloqueo?.motivo) }, "Deshacer");
-    await cambiarDia(f, !!bloqueo, "", deshacer, bloqueo?.motivo);
+    const nuevo = anterior ? null : { fecha: f, motivo: "", abierto: "" };
+    await cambiarDia(f, nuevo, anterior, () => h("button", { type: "button", class: "enlace", onclick: () => cambiarDia(f, anterior, nuevo) }, "Deshacer"));
   }
-  /* Cambia un día al momento y, si el servidor no lo acepta, lo regresa como estaba. */
-  async function cambiarDia(f, liberar, motivo = "", deshacer, anterior) {
-    const antes = D.bloqueos;
-    D.bloqueos = liberar ? antes.filter((b) => b.fecha !== f) : [...antes, { fecha: f, motivo }];
-    const largo = fechaCorta(f);
-    resultado("calendario", liberar ? `Liberaste el ${largo}${anterior ? ` (${anterior})` : ""}. ${tocaEn(f) ? "En el sitio sigue ocupado por la presentación que anuncias." : "Ya se puede pedir en el sitio."}` : `Bloqueaste el ${largo}. En el sitio aparece ocupado.`, { extra: deshacer });
-    try { await api(liberar ? "DELETE" : "POST", "bloqueo", liberar ? { fecha: f } : { desde: f, motivo }); } catch (e) {
+  /* Cambia un día al momento (`nuevo` vacío lo libera) y, si el servidor no lo acepta, lo regresa como estaba. */
+  let turno = Promise.resolve(); // un cambio a la vez: dos toques seguidos llegan al servidor en orden
+  async function cambiarDia(f, nuevo, anterior, deshacer) {
+    const antes = D.bloqueos, largo = fechaCorta(f), viaje = viajeDe(f);
+    D.bloqueos = [...antes.filter((b) => b.fecha !== f), ...(nuevo ? [nuevo] : [])];
+    const libre = tocaEn(f) ? "En el sitio sigue ocupado por la presentación que anuncias." : viaje ? `En el sitio sigue ocupado, porque ese día viajas por el contrato de ${viaje.nombre}.` : "Ya se puede pedir en el sitio.";
+    resultado("calendario", nuevo?.abierto ? `El ${largo} estás en Europa. Allá sí se puede apartar.` : nuevo ? `Bloqueaste el ${largo}. En el sitio aparece ocupado.`
+      : anterior?.abierto ? `El ${largo} ya no estás en Europa. ${libre}` : `Liberaste el ${largo}${anterior?.motivo ? ` (${anterior.motivo})` : ""}. ${libre}`, { extra: deshacer });
+    const envio = turno.then(() => api(nuevo ? "POST" : "DELETE", "bloqueo", nuevo ? { desde: f, motivo: nuevo.motivo, abierto: nuevo.abierto } : { fecha: f }));
+    turno = envio.catch(() => {});
+    try { await envio; leido = 0; } catch (e) {
       if (e.codigo === "sesion") return;
-      D.bloqueos = antes;
+      D.bloqueos = [...D.bloqueos.filter((b) => b.fecha !== f), ...antes.filter((b) => b.fecha === f)];
       resultado("calendario", `${e.codigo === "corte" ? "" : `El ${largo} quedó como estaba. `}${explicar(e)}`, { mal: true });
     }
   }
-  /* Deshace un bloqueo de varios días: libera los que estaban libres y a los demás les regresa su motivo. */
-  async function regresarDias(a, z, antes, motivo, boton) {
+  /* Deshace un cambio de varios días: libera los que estaban libres y a los demás los deja como estaban. */
+  async function regresarDias(a, z, antes, boton) {
     const pasos = [];
     for (let f = a; f <= z; f = masDias(f, 1)) {
-      const b = antes.find((x) => x.fecha === f);
-      // Un motivo vacío no borra el que hay: para volver a dejarlo sin motivo se quita el día y se pone otra vez.
-      const quitar = ["DELETE", { fecha: f }], poner = ["POST", { desde: f, motivo: b?.motivo }];
-      if (!b) pasos.push([quitar]); else if (b.motivo !== motivo) pasos.push(b.motivo ? [poner] : [quitar, poner]);
+      const b = antes.find((x) => x.fecha === f), ahora = bloqueoDe(f);
+      if (!b && !ahora) continue;
+      // Un motivo vacío no borra el que hay y Europa no abre un día cerrado: en esos casos se quita el día y se pone otra vez.
+      const quitar = ["DELETE", { fecha: f }], poner = ["POST", { desde: f, motivo: b?.motivo, abierto: b?.abierto }], mismaZona = b && ahora && (b.abierto || "") === (ahora.abierto || "");
+      if (!b) pasos.push([quitar]); else if (!mismaZona || b.motivo !== ahora.motivo) pasos.push(mismaZona && b.motivo ? [poner] : [quitar, poner]);
     }
     await trabajando(boton, async () => {
       let falla = "";
@@ -669,10 +881,10 @@
         while (pasos.length) await Promise.all(pasos.splice(0, 10).map(async (serie) => { for (const [metodo, x] of serie) await api(metodo, "bloqueo", x); }));
       } catch (e) { if (e.codigo === "sesion") return; falla = "No se pudo deshacer completo. Intenta de nuevo."; }
       await traerDatos().catch(() => {});
-      if (D) resultado("calendario", falla || "Listo. Esos días quedaron como estaban.", { mal: !!falla, extra: falla && (() => botonDeshacer(a, z, antes, motivo)) });
+      if (D) resultado("calendario", falla || "Listo. Esos días quedaron como estaban.", { mal: !!falla, extra: falla && (() => botonDeshacer(a, z, antes)) });
     });
   }
-  const botonDeshacer = (a, z, antes, motivo) => h("button", { type: "button", class: "enlace", onclick: (e) => regresarDias(a, z, antes, motivo, e.currentTarget) }, "Deshacer");
+  const botonDeshacer = (a, z, antes) => h("button", { type: "button", class: "enlace", onclick: (e) => regresarDias(a, z, antes, e.currentTarget) }, "Deshacer");
   function moverMes(n, foco) {
     const d = dia(`${mes}-01`); d.setUTCMonth(d.getUTCMonth() + n);
     const nuevo = iso(d).slice(0, 7);
@@ -688,13 +900,18 @@
     const primerActivo = enfocado.startsWith(mes) ? enfocado : mes === D.hoy.slice(0, 7) ? D.hoy : `${mes}-01`;
     const casillas = Array.from({ length: dias }, (_, i) => {
       const f = `${mes}-${String(i + 1).padStart(2, "0")}`, e = diaEstado(f);
-      const [clase, dicho] = e.apartada ? ["apartado", `apartado por ${e.apartada.nombre}`] : e.bloqueo ? ["bloqueado", `bloqueado${e.bloqueo.motivo ? `, ${e.bloqueo.motivo}` : ""}`] : e.cotizada ? ["cotizado", `libre, cotizado a ${e.cotizada.nombre} sin pagar`] : ["", e.concierto ? "ocupado en el sitio" : "libre"];
+      const cotizado = e.cotizada ? `, cotizado a ${e.cotizada.nombre} sin pagar` : "", motivo = (e.bloqueo || e.europa)?.motivo;
+      const [clase, dicho] = e.apartada ? ["apartado", `apartado por ${e.apartada.nombre}`] : e.bloqueo ? ["bloqueado", `bloqueado${motivo ? `, ${motivo}` : ""}`]
+        : e.europa ? ["europa", `en Europa${motivo ? `, ${motivo}` : ""}${cotizado}`] : e.viaje ? ["viaje", `ocupado en el sitio, viaje por el contrato de ${e.viaje.nombre}${cotizado}`]
+        : e.cotizada ? ["cotizado", `libre${cotizado}`] : ["", e.concierto ? "ocupado en el sitio" : "libre"];
       return h("button", { type: "button", class: `dia ${clase}${f === D.hoy ? " hoy" : ""}`, style: i === 0 && hueco ? `grid-column-start:${hueco + 1}` : null, disabled: f < D.hoy, "data-foco": f, tabindex: f === primerActivo ? "0" : "-1",
         "aria-label": `${mayuscula(fechaCorta(f))}, ${dicho}${e.concierto ? ", con presentación anunciada" : ""}`, onclick: () => tocarDia(f) }, String(i + 1), e.concierto && h("span", { class: "punto" }));
     });
     const deMes = (x) => x.fecha.startsWith(mes), leyenda = [];
     if (D.cotizaciones.some((c) => deMes(c) && /apartada|liquidada/.test(c.estado))) leyenda.push(["apartado", "Apartado por contrato"]);
-    if (D.bloqueos.some(deMes)) leyenda.push(["bloqueado", "Bloqueado"]);
+    if (D.bloqueos.some((b) => deMes(b) && !b.abierto)) leyenda.push(["bloqueado", "Bloqueado"]);
+    if (D.bloqueos.some((b) => deMes(b) && b.abierto)) leyenda.push(["europa", "En Europa"]);
+    if (casillas.some((x) => / viaje/.test(x.getAttribute("class")))) leyenda.push(["viaje", "Viaje por un contrato"]);
     if (D.cotizaciones.some((c) => deMes(c) && vigente(c))) leyenda.push(["cotizado", "Cotizado, sin pagar"]);
     if (D.conciertos.some(deMes)) leyenda.push(["con-punto", "Presentación anunciada"]);
     const desde = campo({ id: "desde", etiqueta: "Desde", type: "date", min: D.hoy }), hasta = campo({ id: "hasta", etiqueta: "Hasta", type: "date", min: D.hoy });
@@ -705,18 +922,20 @@
       h("div", { class: "dias", role: "group", "aria-labelledby": "mes", onkeydown: teclasDia }, casillas),
       cajaResultado("calendario"),
       leyenda.length > 0 && h("ul", { class: "leyenda" }, leyenda.map(([c, texto]) => h("li", {}, h("span", { class: `muestra ${c}`, "aria-hidden": "true" }, c === "con-punto" && h("span", { class: "punto" })), texto))),
-      h("details", { class: "mas" }, h("summary", { "data-foco": "varios" }, "Bloquear varios días"),
+      h("details", { class: "mas" }, h("summary", { "data-foco": "varios" }, "Bloquear varios días o marcar Europa"),
         h("form", { novalidate: true, class: "formulario", onsubmit(e) {
           e.preventDefault();
-          const f = e.currentTarget.elements, a = f.desde.value, z = f.hasta.value, motivo = f.motivo.value.trim();
+          const f = e.currentTarget.elements, a = f.desde.value, z = f.hasta.value, motivo = f.motivo.value.trim(), abierto = f.abierto.value;
           if (!revisar([[f.desde, !a ? "Elige el primer día." : a < D.hoy ? "Esa fecha ya pasó." : ""], [f.hasta, !z ? "Elige el último día." : z < a ? "Va antes del primer día." : z > masDias(a, 119) ? "Son más de 120 días. Hazlo en dos partes." : ""]])) return;
           const antes = D.bloqueos.filter((b) => b.fecha >= a && b.fecha <= z);
-          guardar("calendario", $("button[type=submit]", e.currentTarget), () => api("POST", "bloqueo", { desde: a, hasta: z, motivo }), () => {
+          guardar("calendario", $("button[type=submit]", e.currentTarget), () => api("POST", "bloqueo", { desde: a, hasta: z, motivo, abierto }), (r) => {
             mes = a.slice(0, 7);
-            return { texto: `Bloqueaste del ${fechaCorta(a)} al ${fechaCorta(z)}. Los días con contrato siguen apartados.`,
-              extra: () => botonDeshacer(a, z, antes, motivo) };
+            const tramo = `el ${fechaCorta(a)} al ${fechaCorta(z)}`, n = r.cerrados?.length;
+            const siguen = !n ? "" : n === 1 ? " Un día ya estaba bloqueado y sigue así. Para abrirlo allá, libéralo antes." : ` ${n} días ya estaban bloqueados y siguen así. Para abrirlos allá, libéralos antes.`;
+            return { texto: abierto ? `Del${tramo.slice(2)} estás en Europa. ${haySeccion("europa") ? "Esos días solo se puede apartar allá." : "Todavía no hay precios para Europa, así que por ahora allá te preguntan por WhatsApp. Se ponen en Ajustes."}${siguen}${enMexico(a, z)}` : `Bloqueaste d${tramo}. Los días con contrato siguen apartados.`,
+              extra: () => botonDeshacer(a, z, antes) };
           });
-        } }, h("div", { class: "par" }, desde, hasta), campo({ id: "motivo", etiqueta: "Motivo (opcional)", ayuda: "Solo se ve en el panel.", maxlength: 80 }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Bloquear estos días")))),
+        } }, h("div", { class: "par" }, desde, hasta), campo({ id: "abierto", etiqueta: "Esos días", opciones: [["", "Ocupado"], ["europa", "En Europa (allá sí se puede apartar)"]], value: "" }), campo({ id: "motivo", etiqueta: "Motivo (opcional)", ayuda: "Solo se ve en el panel.", maxlength: 80 }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Guardar estos días")))),
     ];
   };
   function teclasDia(e) {
@@ -759,8 +978,8 @@
           h("div", { class: "par" }, campo({ id: "p-fecha", etiqueta: "Fecha", type: "date", min: D.hoy }), campo({ id: "p-hora", etiqueta: "Hora", type: "time" })),
           campo({ id: "p-lugar", etiqueta: "Lugar", maxlength: 100 }), campo({ id: "p-ciudad", etiqueta: "Ciudad", maxlength: 80 }),
           campo({ id: "p-enlace", etiqueta: "Enlace para boletos o detalles (opcional)", inputmode: "url", autocapitalize: "off", maxlength: 300 }),
-          h("div", { class: "par" }, [["antes", "Días de viaje antes"], ["despues", "Días de viaje después"]].map(([k, etiqueta]) => campo({ id: `p-${k}`, etiqueta, type: "number", inputmode: "numeric", min: 0, max: 7, value: "0" }))),
-          h("p", { class: "nota" }, "Los días de viaje se bloquean para que nadie contrate en ellos."),
+          h("div", { class: "par" }, [["antes", "Días de viaje antes"], ["despues", "Días de viaje después"]].map(([k, etiqueta]) => campo({ id: `p-${k}`, etiqueta, type: "number", inputmode: "numeric", min: 0, max: 7, value: "1" }))),
+          h("p", { class: "nota" }, "Los días de viaje se bloquean para que nadie contrate en ellos. Si no hacen falta, pon 0."),
           h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Anunciar en el sitio")))),
     ];
   };
@@ -769,10 +988,12 @@
   /* ---------- Ajustes ---------- */
   armar.cobros = () => {
     if (D.modo === "sin_llave") return h("p", {}, "El sitio no está conectado a Stripe, así que no puede cobrar. Falta poner la llave de Stripe en Cloudflare.");
-    if (D.modo === "prueba") return h("p", {}, "Están abiertos en modo de prueba: se puede recorrer todo el pago, pero no se mueve dinero. Al conectar la cuenta real quedan apagados hasta que los enciendas aquí.");
+    const comprobar = h("button", { type: "button", class: "boton-claro", "data-foco": "comprobar", onclick: (e) => comprobarCobros(e.currentTarget) }, "Comprobar");
+    if (D.modo === "prueba") return [h("p", {}, "Están abiertos en modo de prueba. Se puede recorrer todo el pago, pero no se mueve dinero. Al conectar la cuenta real quedan apagados hasta que los enciendas aquí."), h("div", { class: "acciones" }, comprobar)];
     return [
       h("p", {}, D.cobros ? "Están encendidos. Cualquiera puede dejar propina y tus clientes pagan su anticipo en línea." : "Están apagados. No se puede dejar propina ni pagar anticipos en línea; el sitio manda a WhatsApp. Los saldos ya facturados sí se pueden pagar."),
-      h("div", { class: "acciones" }, h("button", { type: "button", class: D.cobros ? "boton-claro" : "boton", "data-foco": "cobros", onclick: (e) => cambiarCobros(!D.cobros, "cobros", e.currentTarget) }, D.cobros ? "Apagar cobros" : "Encender cobros")),
+      h("div", { class: "acciones" }, h("button", { type: "button", class: D.cobros ? "boton-claro" : "boton", "data-foco": "cobros", onclick: (e) => cambiarCobros(!D.cobros, "cobros", e.currentTarget) }, D.cobros ? "Apagar cobros" : "Encender cobros"), comprobar),
+      h("p", { class: "nota" }, "Comprobar revisa la conexión con Stripe de principio a fin. No cobra, no manda correos y no cambia nada."),
     ];
   };
 
@@ -800,9 +1021,10 @@
   };
 
   /* ---------- Precios para reservar en línea ---------- */
-  const FORMATOS = { solo: "Solo", duo: "Dúo", banda: "Con banda" };
+  const FORMATOS = { solo: "Solo", duo: "Dúo", trio: "Trío", banda: "Banda" };
   const ZONAS = { costa: ["Costa de Oaxaca", "mxn"], mexico: ["Resto de México", "mxn"], europa: ["Europa", "eur"] };
-  const POR_FORMATO = { horas: ["Horas", 12, "Escribe cuántas horas son, de 1 a 12 y sin fracciones."], musicos: ["Músicos, contando a Vicente", 15, "Escribe cuántos músicos son, de 1 a 15."] };
+  const POR_FORMATO = { horas: ["Horas", 12, "Escribe cuántas horas son, hasta 12. Puede llevar media, por ejemplo 1.5.", 0.5], musicos: ["Músicos, contando a Vicente", 15, "Escribe cuántos músicos son, de 1 a 15.", 1] };
+  const ANCHO = Object.keys(FORMATOS).length; // columnas de la tabla
   const CAMBIO = { usd: "Un dólar, en pesos", eur: "Un euro, en pesos" };
   const PRECIO_MAXIMO = 50_000_000, COBRO_MAXIMO = 99_999_999, COBRO_MINIMO = { mxn: 1000, usd: 50, eur: 50 };
   const cambioBien = (n) => n >= 500 && n <= 10000;
@@ -816,27 +1038,31 @@
 
   function comoVanPrecios() {
     if (!D.ajustes?.tarifas) return `${D.modo === "prueba" ? "Aún no guardas precios. En modo de prueba el sitio usa los de ejemplo; con la cuenta real, la gente pregunta por WhatsApp." : "Aún no guardas precios, así que la gente pregunta por WhatsApp."} Con precios guardados y cobros encendidos, reserva y paga el 50 % ahí mismo.`;
-    if (cobrosApagados() || D.modo === "sin_llave") return "Tus precios están guardados, pero los cobros están apagados: la gente sigue preguntando por WhatsApp. Al encender los cobros, reserva y paga el 50 % ahí mismo.";
+    if (cobrosApagados() || D.modo === "sin_llave") return "Tus precios están guardados, pero los cobros están apagados y la gente sigue preguntando por WhatsApp. Al encender los cobros, reserva y paga el 50 % ahí mismo.";
     return "Con estos precios la gente reserva en el sitio y paga el 50 % ahí mismo. Si los quitas, vuelve a preguntar por WhatsApp.";
   }
+  const SONIDO = { "": "Elige", incluido: "Vicente, y ya va en el precio", aparte: "Quien contrata, o Vicente cobrándolo aparte", cliente: "Quien contrata" };
+  let sinGuardar = {}; // precios escritos y aún no guardados: siguen ahí al volver de otra pestaña
   armar.tarifas = () => {
     const guardadas = D.ajustes?.tarifas || null, ejemplo = guardadas ? null : D.ajustes?.tarifas_prueba;
     const ej = (texto) => (texto == null ? null : `Ej. ${texto}`);
     const ofrecido = (k) => Object.keys(ZONAS).some((z) => guardadas?.precios[z][k] != null);
-    // Un formato que no se ofrece se guarda con 1 hora y 1 músico, porque el servidor pide un número; aquí se ve vacío.
-    const valorDe = (k, que) => { const x = guardadas?.formatos[k]; return !x || (!ofrecido(k) && x.horas === 1 && x.musicos === 1) ? "" : String(x[que]); };
+    // Un formato que no se ofrece se guarda con números de relleno, aquí 1 y 1 y en el servidor los de ejemplo: se ve vacío.
+    const relleno = (x, k) => [{ horas: 1, musicos: 1 }, D.ajustes?.tarifas_prueba?.formatos[k]].some((r) => r?.horas === x.horas && r.musicos === x.musicos);
+    const valorDe = (k, que) => { const x = guardadas?.formatos[k]; return !x || (!ofrecido(k) && relleno(x, k)) ? "" : String(x[que]); };
     const casilla = (id, nombre, atributos, ...debajo) => h("td", {}, h("div", { class: "campo" }, h("label", { class: "oculto", for: id }, nombre), h("input", { id, name: id, autocomplete: "off", ...atributos }), debajo));
-    const grupo = (id, titulo, celdas) => h("tbody", {}, h("tr", {}, h("th", { scope: "rowgroup", colspan: 3 }, titulo)), h("tr", {}, celdas), h("tr", {}, h("td", { class: "aviso", colspan: 3 }, h("p", { class: "falla", id: `${id}-falla`, hidden: true }))));
+    const grupo = (id, titulo, celdas) => h("tbody", {}, h("tr", {}, h("th", { scope: "rowgroup", colspan: ANCHO }, titulo)), h("tr", {}, celdas), h("tr", {}, h("td", { class: "aviso", colspan: ANCHO }, h("p", { class: "falla", id: `${id}-falla`, hidden: true }))));
     const f = h("form", { novalidate: true, class: "formulario" },
       h("table", { class: "precios" },
         h("thead", {}, h("tr", {}, Object.values(FORMATOS).map((x) => h("th", { scope: "col" }, x)))),
-        Object.entries(POR_FORMATO).map(([que, [nombre]]) => grupo(que, nombre, Object.entries(FORMATOS).map(([k, x]) => casilla(`${que}-${k}`, `${nombre}: ${x}`, { inputmode: "numeric", maxlength: 2, value: valorDe(k, que), placeholder: ej(ejemplo?.formatos[k][que]), "aria-describedby": `${que}-falla` })))),
+        Object.entries(POR_FORMATO).map(([que, [nombre]]) => grupo(que, nombre, Object.entries(FORMATOS).map(([k, x]) => casilla(`${que}-${k}`, `${nombre}: ${x}`, { inputmode: que === "horas" ? "decimal" : "numeric", maxlength: que === "horas" ? 4 : 2, value: valorDe(k, que), placeholder: ej(ejemplo?.formatos[k][que]), "aria-describedby": `${que}-falla` })))),
         Object.entries(ZONAS).map(([z, [zona, m]]) => grupo(z, `${zona}, ${MONEDAS[m].toLowerCase()}`, Object.entries(FORMATOS).map(([k, x]) => {
           const id = `${z}-${k}`, n = guardadas?.precios[z][k], muestra = ejemplo?.precios[z][k];
           return casilla(id, `${zona}, ${MONEDAS[m].toLowerCase()}: ${x}`, { inputmode: "decimal", maxlength: 12, value: n == null ? "" : cifra(n), placeholder: ej(muestra == null ? null : cifra(muestra)), "aria-describedby": `${id}-vista ${z}-falla` }, h("p", { class: "vista", id: `${id}-vista` }));
         })))),
+      campo({ id: "sonido", etiqueta: "¿Quién pone el sonido?", ayuda: "Se le dice a quien reserva antes de pagar y queda en su contrato.", opciones: Object.entries(SONIDO), value: guardadas?.sonido || "" }),
       h("div", { class: "par" }, Object.entries(CAMBIO).map(([m, etiqueta]) => campo({ id: `cambio-${m}`, etiqueta, inputmode: "decimal", autocomplete: "off", maxlength: 12, value: guardadas ? cifra(guardadas.cambio[m]) : "", placeholder: ej(ejemplo && cifra(ejemplo.cambio[m])) }))),
-      h("p", { class: "nota" }, "Con ese cambio se calcula el precio en las otras monedas, redondeado hacia arriba a decenas. No se actualiza solo: revísalo de vez en cuando."),
+      h("p", { class: "nota" }, "Con ese cambio se calcula el precio en las otras monedas, redondeado hacia arriba a decenas. No se actualiza solo. Revísalo de vez en cuando."),
       h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Guardar precios"), guardadas && h("button", { type: "button", class: "enlace peligro", onclick: (e) => quitar(e.currentTarget) }, "Quitar precios")));
     const e = f.elements, escrito = (id) => e[id].value.trim();
     const leerCambio = () => Object.fromEntries(Object.keys(CAMBIO).map((m) => [m, tipoDeCambio(escrito(`cambio-${m}`))]));
@@ -846,21 +1072,23 @@
       for (const [z, [, m]] of Object.entries(ZONAS)) for (const k of Object.keys(FORMATOS)) {
         const vista = $(`#${z}-${k}-vista`, f), n = centavos(escrito(`${z}-${k}`));
         vista.replaceChildren(...(!escrito(`${z}-${k}`) ? ["No se ofrece"] : !(n > 0 && n <= PRECIO_MAXIMO) ? [] : !hayCambio ? ["Falta el cambio"]
-          : Object.keys(MONEDAS).filter((x) => x !== m).map((x) => h("span", { class: "monto" }, dinero(enOtraMoneda(n, m, x, cambio), x)))));
+          : Object.keys(MONEDAS).filter((x) => x !== m).map((x) => h("span", { class: "monto" }, dinero(enOtraMoneda(n, m, x, cambio), x).replace("\u00a0MXN", "")))));
       }
     };
     f.addEventListener("input", ({ target }) => {
+      sinGuardar[target.id] = target.value;
       const nota = $(`#${target.id.split("-")[0]}-falla`, f);
       target.removeAttribute("aria-invalid"); if (nota) nota.hidden = true;
       vistaPrevia();
     });
+    for (const [k, v] of Object.entries(sinGuardar)) if (e[k]) e[k].value = v;
     vistaPrevia();
 
-    const mandar = (boton, tarifas, dicho) => guardar("tarifas", boton, () => api("POST", "ajustes", { tarifas }), dicho);
+    const mandar = (boton, tarifas, dicho) => guardar("tarifas", boton, async () => { const r = await api("POST", "ajustes", { tarifas }); sinGuardar = {}; return r; }, dicho);
     const yaGuardado = () => ({ texto: `Precios guardados. ${cobrosApagados() || D.modo === "sin_llave" ? "Falta encender los cobros para que la gente reserve en el sitio." : "Ya se puede reservar en el sitio con ellos."}` });
     const quitar = (boton) => mandar(boton, null, () => ({
       texto: `Quitaste los precios. ${D.modo === "prueba" ? "En modo de prueba el sitio vuelve a usar los de ejemplo." : "La gente vuelve a preguntar por WhatsApp."}`,
-      extra: () => h("button", { type: "button", class: "enlace", onclick: (x) => mandar(x.currentTarget, { formatos: guardadas.formatos, precios: guardadas.precios, cambio: guardadas.cambio }, yaGuardado) }, "Deshacer"),
+      extra: () => h("button", { type: "button", class: "enlace", onclick: (x) => mandar(x.currentTarget, { formatos: guardadas.formatos, precios: guardadas.precios, cambio: guardadas.cambio, sonido: guardadas.sonido }, yaGuardado) }, "Deshacer"),
     }));
 
     f.addEventListener("submit", (ev) => {
@@ -875,10 +1103,10 @@
       };
       const claves = Object.keys(FORMATOS), conPrecio = (k) => Object.keys(ZONAS).some((z) => escrito(`${z}-${k}`));
       const formatos = Object.fromEntries(claves.map((k) => [k, {}])), precios = {}, cambio = leerCambio(), hayCambio = Object.values(cambio).every(cambioBien);
-      for (const [que, [, tope, aviso]] of Object.entries(POR_FORMATO)) renglon(que, claves.map((k) => {
-        const x = escrito(`${que}-${k}`), n = !x && !conPrecio(k) ? 1 : /^\d+$/.test(x) ? Number(x) : 0;
+      for (const [que, [, tope, aviso, paso]] of Object.entries(POR_FORMATO)) renglon(que, claves.map((k) => {
+        const x = escrito(`${que}-${k}`).replace(",", "."), n = !x && !conPrecio(k) ? 1 : /^\d*\.?\d+$/.test(x) ? Number(x) : 0;
         formatos[k][que] = n;
-        return [e[`${que}-${k}`], n >= 1 && n <= tope ? "" : aviso];
+        return [e[`${que}-${k}`], n > 0 && n <= tope && Number.isInteger(n / paso) ? "" : aviso];
       }));
       const ninguno = !claves.some(conPrecio);
       for (const [z, [, m]] of Object.entries(ZONAS)) {
@@ -893,24 +1121,28 @@
             : noCabe ? `${MONEDAS[noCabe]} queda una cantidad que no se puede cobrar en línea.` : ""];
         }));
       }
+      faltaEn(e.sonido, escrito("sonido") ? "" : "Elige quién lo pone.");
+      if (!escrito("sonido")) primero ||= e.sonido;
       for (const m of Object.keys(CAMBIO)) {
         const control = e[`cambio-${m}`], bien = cambioBien(cambio[m]);
         faltaEn(control, bien ? "" : cambio[m] == null ? "Escribe solo la cantidad, por ejemplo 18.45." : "Va de 5 a 100 pesos.");
         if (!bien) primero ||= control;
       }
       if (primero) { quitarResultado("tarifas"); return primero.focus(); }
-      mandar($("button[type=submit]", f), { formatos, precios, cambio }, yaGuardado);
+      mandar($("button[type=submit]", f), { formatos, precios, cambio, sonido: escrito("sonido") }, yaGuardado);
     });
     return [h("p", { id: "precios-como" }, comoVanPrecios()),
-      h("p", { class: "nota" }, `Cada precio es el total que paga el cliente, con impuestos, traslado, hospedaje y comidas: así lo promete el sitio. Así lo contesta Vicente en el cuestionario. Deja vacío lo que no ofrece.${ejemplo ? " Lo que dice «Ej.» es solo un ejemplo: no se guarda." : ""}`), f];
+      h("p", { class: "nota" }, `Cada precio es el total que paga el cliente, con impuestos, traslado, hospedaje y comidas. Eso promete el sitio y así lo contesta Vicente en el cuestionario. Deja vacío lo que no ofrece. El de Europa solo sale en el sitio en los días que marques en Fechas como «En Europa».${ejemplo ? " Lo que dice «Ej.» es solo un ejemplo y no se guarda." : ""}`), f];
   };
 
   armar.correo = () => h("form", { novalidate: true, class: "formulario", onsubmit(e) {
     e.preventDefault();
-    const c = e.currentTarget.elements.publico, correo = c.value.trim();
-    if (!revisar([[c, !correo || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo) ? "" : "Ese correo no está completo."]])) return;
-    guardar("correo", $("button[type=submit]", e.currentTarget), () => api("POST", "ajustes", { correo }), correo ? "Guardado. Ya aparece en el sitio." : "Guardado. El sitio ya no muestra correo.");
-  } }, campo({ id: "publico", etiqueta: "Correo", ayuda: "Se ve al pie del sitio y en los avisos legales. Déjalo vacío para no mostrarlo.", type: "email", autocomplete: "email", maxlength: 200, value: D.ajustes?.correo || "" }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Guardar correo")));
+    const f = e.currentTarget.elements, c = f.publico, correo = c.value.trim(), domicilio = f.domicilio.value.replace(/\s+/g, " ").trim();
+    if (!revisar([[f.domicilio, !domicilio || (domicilio.length >= 15 && /\b\d{5}\b/.test(domicilio)) ? "" : "Escríbelo completo, con código postal."], [c, !correo || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo) ? "" : "Ese correo no está completo."]])) return;
+    guardar("correo", $("button[type=submit]", e.currentTarget), () => api("POST", "ajustes", { correo, domicilio }), correo && domicilio ? "Guardado. Ya aparecen en el sitio." : correo || domicilio ? `Guardado. En el sitio aparece el ${correo ? "correo" : "domicilio"}.` : "Guardado. El sitio no muestra correo ni domicilio.");
+  } }, campo({ id: "publico", etiqueta: "Correo", ayuda: "Se ve al pie del sitio y en los avisos legales. Déjalo vacío para no mostrarlo.", type: "email", autocomplete: "email", maxlength: 200, value: D.ajustes?.correo || "" }),
+    campo({ id: "domicilio", etiqueta: "Domicilio de Vicente", ayuda: "La ley pide que lo vea quien contrata antes de pagar. Se ve en la reserva, en las cotizaciones y en los avisos legales. Puede ser cualquiera donde él reciba avisos.", autocomplete: "off", maxlength: 300, value: D.ajustes?.domicilio || "" }),
+    h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Guardar")));
 
   armar.cartel = () => [h("p", {}, "Una hoja con el código para que el público deje propina desde su teléfono. Imprímela o muéstrala en una pantalla cuando toque."), h("div", { class: "acciones" }, h("a", { class: "boton-claro", href: "/cartel/", target: "_blank", rel: "noopener" }, "Abrir el cartel"))];
 
@@ -920,12 +1152,15 @@
   armar.cuestionario = () => {
     const enlace = D.cuestionario_enlace, q = D.cuestionario, contestadas = q ? VD_PREGUNTAS.filter((p) => VD_ENPALABRAS(p, q.respuestas?.[p.id], q.respuestas)) : [];
     const respuesta = (p) => q.respuestas[p.id], visto = (p) => respuesta(p).dato || p.dato || []; // lo que se le mostró al contestar
+    const precios = deRespuestas("VD_TARIFAS_DE"), dias = diasDichos();
     const texto = () => contestadas.map((p) => [p.pregunta, ...visto(p), VD_ENPALABRAS(p, respuesta(p), q.respuestas)].join("\n")).join("\n\n");
     return [
-      h("p", {}, q?.terminado ? `Vicente lo envió (${cuando(q.terminado)}).${corrigio(q) ? ` Cambió sus respuestas ${elDia(q.actualizado)}.` : ""}` : contestadas.length ? `Va en ${contestadas.length} ${contestadas.length === 1 ? "respuesta" : "respuestas"}; la última la guardó ${/^(hoy|ayer)$/.test(cuando(q.actualizado)) ? cuando(q.actualizado) : `el ${cuando(q.actualizado)}`}. Falta que lo envíe.` : `Son ${VD_PREGUNTAS.length} preguntas cortas para completar su página. Las contesta en su teléfono.`),
+      h("p", {}, q?.terminado ? `Vicente lo envió (${cuando(q.terminado)}).${corrigio(q) ? ` Cambió sus respuestas ${elDia(q.actualizado)}.` : ""}` : contestadas.length ? `Va en ${contestadas.length} ${contestadas.length === 1 ? "respuesta" : "respuestas"}; la última la guardó ${/^(hoy|ayer)$/.test(cuando(q.actualizado)) ? cuando(q.actualizado) : `el ${cuando(q.actualizado)}`}. Falta que lo envíe.` : `Son ${VD_PREGUNTAS.length} preguntas cortas, o menos, porque solo salen las que le tocan. Las contesta en su teléfono.`),
       contestadas.length > 0 && h("details", { class: "mas" }, h("summary", { "data-foco": "respuestas" }, "Ver respuestas"),
-        h("dl", { class: "respuestas" }, contestadas.map((p) => h("div", {}, h("dt", {}, p.pregunta), visto(p).length > 0 && h("dd", { class: "nota" }, visto(p).join("\n")), h("dd", {}, VD_ENPALABRAS(p, respuesta(p), q.respuestas)), p.privado && h("dd", { class: "nota" }, "El domicilio es privado: no lo publiques.")))),
+        h("dl", { class: "respuestas" }, contestadas.map((p) => h("div", {}, h("dt", {}, p.pregunta), visto(p).length > 0 && h("dd", { class: "nota" }, visto(p).join("\n")), h("dd", {}, VD_ENPALABRAS(p, respuesta(p), q.respuestas)), p.id === "domicilio" && h("dd", { class: "nota" }, "Escríbelo en Ajustes, en «Correo y domicilio», para que lo vea quien contrata.")))),
         h("div", { class: "acciones" }, botonCopiar("Copiar todas las respuestas", texto))),
+      precios && h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: () => pasarPrecios(precios) }, "Pasar a mis precios")),
+      dias.length > 0 && h("details", { class: "mas" }, h("summary", { "data-foco": "agenda" }, "Agregar a la agenda"), bloque("agenda", "")),
       !resultados.cuestionario && h("p", { class: "nota" }, enlace?.vence < D.hoy ? `El enlace que creaste venció el ${fechaCorta(enlace.vence)}. Crea otro para que Vicente entre; sus respuestas siguen guardadas.` : enlace ? `El enlace que ya creaste ${enlace.vence ? `sirve hasta el ${fechaCorta(enlace.vence)}` : "sigue abierto"}. Si creas otro, ese deja de servir. Sus respuestas siguen guardadas.` : "El enlace sirve 60 días. Las respuestas se guardan solas."),
       h("div", { class: "acciones" }, h("button", { type: "button", class: contestadas.length ? "boton-claro" : "boton", "data-foco": "q-crear", async onclick(e) {
         const b = e.currentTarget;
@@ -933,7 +1168,7 @@
           try {
             const r = await api("POST", "cuestionario", {}), url = completo(r.url);
             D.cuestionario_enlace = { vence: r.vence };
-            resultado("cuestionario", `Enlace listo. Mándaselo a Vicente. Sirve hasta el ${fechaCorta(r.vence)}.`, { extra: entregar(url, `Hola, Vicente. Te paso las preguntas para completar tu página. Son ${VD_PREGUNTAS.length}, se guardan solas y puedes hacerlas en partes. El enlace es solo para ti: ${url}`) });
+            resultado("cuestionario", `Enlace listo. Mándaselo a Vicente. Sirve hasta el ${fechaCorta(r.vence)}.`, { extra: entregar(url, `Hola, Vicente. Te paso las preguntas para completar tu página. Son ${VD_PREGUNTAS.length} o menos, según lo que vayas contestando; se guardan solas y puedes hacerlas en partes. El enlace es solo para ti: ${url}`) });
           } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("cuestionario", explicar(x)); }
         });
       } }, q || enlace ? "Crear otro enlace" : "Crear enlace para Vicente"),
@@ -944,6 +1179,141 @@
     ];
   };
 
+  /* ---------- Del cuestionario a los precios y a la agenda ---------- */
+  /* Las dos lecturas viven en preguntas.js. Si no están, o una respuesta no se deja leer, solo faltan estos botones. */
+  function deRespuestas(funcion) {
+    try { return (D.cuestionario?.respuestas && window[funcion]?.(D.cuestionario.respuestas)) || null; } catch { return null; }
+  }
+  /* Escribe en el formulario de precios lo que contestó Vicente, sin guardarlo. Lo que no dijo queda vacío: así no se ofrece algo que ya no hace. */
+  function pasarPrecios({ formatos, precios, sonido, notas }) {
+    resultado("tarifas", "Estos son los precios que contestó Vicente. Todavía no se guardan. Revísalos y toca «Guardar precios».", { extra: notas?.length ? () => h("ul", {}, notas.map((x) => h("li", { class: "nota" }, x))) : null });
+    const f = $("#b-tarifas form"), poner = (id, v) => { const c = f.elements[id]; if (c) sinGuardar[id] = c.value = v == null ? "" : String(v); };
+    for (const [k, x] of Object.entries(formatos || {})) { poner(`horas-${k}`, x?.horas); poner(`musicos-${k}`, x?.musicos); }
+    for (const [z, porFormato] of Object.entries(precios || {})) for (const [k, n] of Object.entries(porFormato || {})) poner(`${z}-${k}`, n == null ? null : cifra(n));
+    poner("sonido", sonido);
+    $("input", f).dispatchEvent(new Event("input", { bubbles: true })); // calcula las otras monedas y cuida que nada repinte lo escrito
+    const caja = $("#b-tarifas .resultado");
+    $("#b-tarifas .cuerpo").prepend(caja); // el formulario es largo: el aviso va donde se empieza a leer
+    $("#b-tarifas").scrollIntoView({ block: "start", behavior: "instant" });
+    caja.focus({ preventScroll: true });
+  }
+
+  const QUE = { publico: "Presentación", privado: "Evento privado", europa: "Europa", descanso: "Descanso" };
+  const esFecha = (f) => /^\d{4}-\d\d-\d\d$/.test(f || "") && !isNaN(dia(f));
+  /* Los días que contestó Vicente y no han pasado; de un rango que ya empezó, lo que falta. */
+  const diasDichos = () => [deRespuestas("VD_DIAS_DE") || []].flat().map((d) => ({ ...d, hasta: d.hasta || d.desde }))
+    .filter((d) => QUE[d.que] && esFecha(d.desde) && esFecha(d.hasta) && d.hasta >= D.hoy && d.desde <= d.hasta && d.hasta <= masDias(D.hoy, 1100))
+    .map((d) => ({ ...d, desde: d.desde < D.hoy ? D.hoy : d.desde }));
+  /* Lo que falta por agregar. Una presentación pública solo repite a otra del mismo día; lo demás sobra si el día ya está ocupado. */
+  function diasPorAgregar(d) {
+    const faltan = [];
+    for (let f = d.desde; f <= d.hasta; f = masDias(f, 1)) if (!(d.que === "publico" ? tocaEn(f) : motivoDe(f) || vendida(f) || tocaEn(f))) faltan.push(f);
+    return faltan;
+  }
+  /* Junta días seguidos en tramos de hasta 120, que es lo que se puede bloquear de una vez. */
+  function enTramos(fechas) {
+    const tramos = [];
+    for (const f of fechas) { const t = tramos.at(-1); if (t && t.at(-1) === masDias(f, -1) && t.length < 120) t.push(f); else tramos.push([f]); }
+    return tramos.map((t) => [t[0], t.at(-1)]);
+  }
+  const fechaDia = (f, otra) => conFormato(f, { day: "numeric", month: "long", ...(f.slice(0, 4) !== otra.slice(0, 4) && { year: "numeric" }) }); // el año, solo si cambia
+  const rango = (d) => (d.desde === d.hasta ? fechaCorta(d.desde) : `Del ${fechaDia(d.desde, d.hasta)} al ${fechaDia(d.hasta, D.hoy)}`);
+  const agregarDias = (d, boton) => guardar("agenda", boton, async () => {
+    await traerDatos(); // pudo agregarse desde otro teléfono, o a medias en un intento anterior
+    const faltan = diasPorAgregar(d), motivo = [QUE[d.que], d.lugar, d.ciudad].filter(Boolean).join(", ");
+    if (d.que === "publico") for (const fecha of faltan) await api("POST", "concierto", { fecha, hora: "", lugar: d.lugar, ciudad: d.ciudad, enlace: "", antes: 0, despues: 0 });
+    else for (const [desde, hasta] of enTramos(faltan)) await api("POST", "bloqueo", { desde, hasta, motivo, ...(d.que === "europa" && { abierto: "europa" }) });
+  }, d.que === "publico" ? `${mayuscula(rango(d))} ya se anuncia en el sitio.` : `${mayuscula(rango(d))} ya está en la agenda.`);
+  armar.agenda = () => h("ul", { class: "filas" }, diasDichos().map((d) => {
+    const faltan = diasPorAgregar(d).length, sin = d.que !== "publico" ? "" : !(d.lugar?.length > 1) ? "Falta el lugar." : !(d.ciudad?.length > 1) ? "Falta la ciudad." : "", dias = faltan && 1 + Math.round((dia(d.hasta) - dia(d.desde)) / 864e5);
+    return h("li", { class: "con-quitar" },
+      h("div", {}, h("p", {}, h("strong", {}, mayuscula(rango(d)))), h("p", { class: "nota" }, [QUE[d.que], d.lugar, d.ciudad].filter(Boolean).join(", "), faltan > 0 && sin && `. ${sin}`, faltan > 0 && faltan < dias && `. ${faltan === 1 ? "Falta un día" : `Faltan ${faltan} días`}, los demás ya están ocupados.`)),
+      !faltan ? h("p", { class: "nota" }, "Ya está") : sin ? h("a", { class: "enlace", href: "#fechas/conciertos" }, "Ponerla en Fechas")
+        : h("button", { type: "button", class: "enlace", "aria-label": `Agregar ${rango(d)}`, onclick: (e) => agregarDias(d, e.currentTarget) }, "Agregar"));
+  }));
+
+  /* ---------- Avisos en este teléfono ---------- */
+  /*
+   * El navegador solo pide permiso cuando la persona toca «Avisarme aquí». `avisos` es lo que se sabe de este aparato: «no» (el navegador
+   * no puede), «instalar» (iPhone sin el panel en la pantalla de inicio), «bloqueado», «apagado», «activo» o «error»; vacío mientras se revisa.
+   */
+  const ua = navigator.userAgent || "", esApple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), esTelefono = esApple || /Android|Mobile/.test(ua);
+  const esteAparato = esTelefono ? "este teléfono" : "esta computadora";
+  const comoApp = () => navigator.standalone === true || Boolean(window.matchMedia?.("(display-mode: standalone)").matches);
+  let avisos = "", llaveAvisos = "", otrosConAvisos = [];
+  const faltanAvisos = () => esTelefono && (avisos === "apagado" || avisos === "instalar");
+  const suscripcion = async () => (await navigator.serviceWorker.getRegistration("/panel/"))?.pushManager.getSubscription();
+  function verAvisos(como) {
+    avisos = como;
+    repintar("avisos");
+    const invita = $("#invitacion");
+    if (invita) invita.hidden = !faltanAvisos();
+  }
+  async function revisarAvisos() {
+    if (!(navigator.serviceWorker && window.PushManager && window.Notification)) return verAvisos(esApple && !comoApp() ? "instalar" : "no");
+    if (Notification.permission === "denied") return verAvisos("bloqueado");
+    try {
+      const r = await api("GET", "avisos");
+      llaveAvisos = r.llave; otrosConAvisos = r.otros;
+      verAvisos(r.este && Notification.permission === "granted" && await suscripcion() ? "activo" : "apagado");
+    } catch (e) { if (e.codigo !== "sesion") verAvisos("error"); }
+  }
+  const activarAvisos = (boton) => trabajando(boton, async () => {
+    try {
+      const permiso = await Notification.requestPermission(); // va primero: Safari solo pregunta justo después de tocar el botón
+      if (permiso !== "granted") { avisos = permiso === "denied" ? "bloqueado" : "apagado"; return resultado("avisos", "No se dio el permiso, así que aquí no van a llegar.", { mal: true }); }
+      const registro = await navigator.serviceWorker.register("/panel/sw.js", { scope: "/panel/" });
+      await navigator.serviceWorker.ready;
+      await (await registro.pushManager.getSubscription())?.unsubscribe(); // la anterior puede estar dada de baja
+      const llave = Uint8Array.from(atob(llaveAvisos.replace(/-/g, "+").replace(/_/g, "/")), (x) => x.charCodeAt(0));
+      const { endpoint, keys } = (await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: llave })).toJSON();
+      await api("POST", "avisos", { endpoint, p256dh: keys.p256dh, auth: keys.auth });
+      avisos = "activo";
+      resultado("avisos", "Listo. Manda uno de prueba para ver que sí llegan.");
+    } catch (e) {
+      if (e.codigo === "sesion") return;
+      resultadoSinBorrar("avisos", e.codigo === "datos" ? "Este navegador manda sus avisos por un servicio que el panel no conoce. Prueba con Chrome, Firefox o Safari." : e.codigo ? explicar(e) : "El navegador no pudo activarlos. Si estás en modo incógnito, abre el panel en una ventana normal.");
+    }
+  });
+  const probarAvisos = (boton) => trabajando(boton, async () => {
+    try {
+      await api("POST", "avisos", { prueba: true });
+      resultado("avisos", `Va en camino. Si en un minuto no llega, revisa que ${esteAparato} no esté en silencio ni en «No molestar».`);
+    } catch (e) {
+      if (e.codigo === "sin_registro") avisos = "apagado";
+      if (e.codigo !== "sesion") resultado("avisos", explicar(e), { mal: true });
+    }
+  });
+  const quitarAvisos = (boton) => trabajando(boton, async () => {
+    try {
+      await api("DELETE", "avisos", {});
+      await olvidarSuscripcion();
+      avisos = "apagado";
+      resultado("avisos", `Listo. A ${esteAparato} ya no le llegan avisos.`);
+    } catch (e) { if (e.codigo !== "sesion") resultadoSinBorrar("avisos", explicar(e)); }
+  });
+  /* Del lado del navegador; si no se puede, no importa: el servidor ya no manda nada aquí. */
+  const olvidarSuscripcion = async () => { try { await (navigator.serviceWorker && await suscripcion())?.unsubscribe(); } catch { /* se queda como está */ } };
+  armar.avisos = () => {
+    if (!avisos) return h("p", { class: "nota" }, "Revisando…");
+    if (avisos === "no") return h("p", {}, esApple ? "Este iPhone no puede recibirlos. Hace falta iOS 16.4 o más nuevo." : "Este navegador no puede recibirlos. Prueba con Chrome, Firefox o Safari.");
+    if (avisos === "error") return [h("p", {}, "No se pudo revisar si están activos."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: (e) => trabajando(e.currentTarget, revisarAvisos) }, "Intentar de nuevo"))];
+    if (avisos === "instalar") return [h("p", {}, "En Safari toca Compartir, luego «Agregar a Inicio», y abre el panel desde el icono nuevo."),
+      h("p", {}, "Si ahí te pide entrar, crea un enlace en «Quién puede entrar», cópialo y pégalo.")];
+    if (avisos === "bloqueado") return h("p", {}, "Están bloqueados. ", esApple ? "Entra a Configuración, Notificaciones, busca Vicente Diablo y permítelas." : comoApp() ? "Mantén presionado el icono del panel, abre la información de la app y permite las notificaciones." : "Toca el icono que está junto a la dirección del sitio, abre los permisos y permite las notificaciones.", " Después vuelve a abrir el panel.");
+    const otros = otrosConAvisos.length > 0 && h("p", { class: "nota" }, `También ${otrosConAvisos.length === 1 ? "le" : "les"} llegan a ${enLista(otrosConAvisos.map((x) => `«${x}»`))}.`);
+    if (avisos === "activo") return [h("p", {}, `Están activos. ${mayuscula(esteAparato)} te avisa cuando llega algo, aunque el panel esté cerrado.`), otros,
+      h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", "data-foco": "probar", onclick: (e) => probarAvisos(e.currentTarget) }, "Mandar uno de prueba"), h("button", { type: "button", class: "enlace", "data-foco": "avisos", onclick: (e) => quitarAvisos(e.currentTarget) }, "Quitar"))];
+    return [h("p", {}, `Cuando llegue algo por atender, ${esteAparato} te avisa aunque el panel esté cerrado.`), otros,
+      h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", "data-foco": "avisos", onclick: (e) => activarAvisos(e.currentTarget) }, "Avisarme aquí"))];
+  };
+  /* Tocó un aviso con el panel ya abierto: lo lleva al apartado con datos recién leídos. */
+  navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+    if (typeof data?.ruta !== "string" || data.ruta[0] !== "#") return;
+    leido = 0;
+    if (location.hash === data.ruta) ponerAlDia(); else location.hash = data.ruta;
+  });
+
   armar.dispositivos = () => {
     const faltaOtro = () => {
       $("#b-dispositivos .mas").open = true;
@@ -953,10 +1323,11 @@
       if (d.actual && D.dispositivos.length === 1) return faltaOtro();
       if (!await confirmar(d.actual ? "¿Salir en este dispositivo?" : `¿Quitar «${d.nombre}»?`, d.actual ? "Para volver a entrar vas a necesitar un enlace nuevo, creado desde otro dispositivo que siga dentro." : "Deja de entrar al panel de inmediato y para volver necesita un enlace nuevo. También dejan de servir los enlaces de acceso que nadie ha usado.", d.actual ? "Sí, salir" : "Sí, quitar")) return;
       if (!d.actual) return guardar("dispositivos", boton, () => api("DELETE", "dispositivo", { id: d.id }), `«${d.nombre}» ya no puede entrar.`);
-      await trabajando(boton, async () => { try { await api("POST", "salir", {}); D = null; entrada("Saliste del panel en este dispositivo."); } catch (e) { if (e.codigo === "ultimo") faltaOtro(); else if (e.codigo !== "sesion") resultadoSinBorrar("dispositivos", explicar(e)); } });
+      await trabajando(boton, async () => { try { await api("POST", "salir", {}); olvidarSuscripcion(); D = null; entrada("Saliste del panel en este dispositivo."); } catch (e) { if (e.codigo === "ultimo") faltaOtro(); else if (e.codigo !== "sesion") resultadoSinBorrar("dispositivos", explicar(e)); } });
     };
     return [
-      h("ul", { class: "filas" }, D.dispositivos.map((d) => h("li", { class: "con-quitar" }, h("div", {}, h("p", {}, h("strong", {}, d.nombre)), h("p", { class: "nota" }, d.actual ? "Es este dispositivo" : `Entró por última vez: ${cuando(d.visto)}`)), h("button", { type: "button", class: "enlace", "aria-label": d.actual ? "Salir en este dispositivo" : `Quitar ${d.nombre}`, onclick: (e) => quitar(d, e.currentTarget) }, d.actual ? "Salir" : "Quitar")))),
+      h("ul", { class: "filas" }, D.dispositivos.map((d) => h("li", { class: "con-quitar" }, h("div", {}, h("p", {}, h("strong", {}, d.nombre)), h("p", { class: "nota" }, d.actual ? "Es este dispositivo" : `Entró por última vez ${elDia(d.visto)}`)), h("button", { type: "button", class: "enlace", "aria-label": d.actual ? "Salir en este dispositivo" : `Quitar ${d.nombre}`, onclick: (e) => quitar(d, e.currentTarget) }, d.actual ? "Salir" : "Quitar")))),
+      D.dispositivos.length === 1 && h("p", { class: "nota" }, "Solo este dispositivo puede entrar. Dale acceso a otro, por si este se pierde."),
       h("details", { class: "mas" }, h("summary", { "data-foco": "dar" }, "Dar acceso a otro dispositivo"),
         h("form", { novalidate: true, class: "formulario", onsubmit(e) {
           e.preventDefault();
@@ -968,13 +1339,13 @@
               resultado("dispositivos", `Enlace listo para «${nombre}». Sirve una sola vez y vence en 24 horas. Ábrelo en el dispositivo que va a entrar.`, { extra: entregar(url, `Este enlace te da acceso al panel de Vicente Diablo. Sirve una sola vez y vence en 24 horas: ${url}`) });
             } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("dispositivos", explicar(x)); }
           });
-        } }, campo({ id: "quien", etiqueta: "¿De quién es?", ayuda: "Por ejemplo: iPhone de Vicente. Quien entre puede ver y cambiar todo lo de este panel.", maxlength: 60, autocomplete: "off" }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Crear enlace de acceso")))),
+        } }, campo({ id: "quien", etiqueta: "¿De quién es?", ayuda: "Por ejemplo, iPhone de Vicente. Quien entre puede ver y cambiar todo lo de este panel.", maxlength: 60, autocomplete: "off" }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Crear enlace de acceso")))),
     ];
   };
 
   const verAjustes = () => [
     h("div", { class: "titulo" }, h("h1", { tabindex: "-1" }, "Ajustes")),
-    h("div", { class: "ajustes" }, bloque("cobros", "Cobros en línea"), bloque("tarifas", "Precios para reservar en línea"), bloque("cantidades", "Propinas sugeridas"), bloque("cartel", "Cartel con código QR"), bloque("cuestionario", "Cuestionario de Vicente"), bloque("correo", "Correo público"), bloque("dispositivos", "Quién puede entrar")),
+    h("div", { class: "ajustes" }, bloque("cobros", "Cobros en línea"), bloque("tarifas", "Precios para reservar en línea"), bloque("cantidades", "Propinas sugeridas"), bloque("cartel", "Cartel con código QR"), bloque("cuestionario", "Cuestionario de Vicente"), bloque("avisos", `Avisos en ${esteAparato}`), bloque("correo", "Correo y domicilio"), bloque("dispositivos", "Quién puede entrar")),
     h("p", { class: "salida" }, h("a", { href: "/", target: "_blank", rel: "noopener" }, "Ver el sitio")),
   ];
 
@@ -987,7 +1358,7 @@
     menu.hidden = false; document.body.classList.add("dentro");
     for (const a of menu.querySelectorAll("a")) { if (a.hash === `#${actual}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
     contenido.replaceChildren(...[
-      D.modo === "prueba" && h("p", { class: "modo" }, "Modo de prueba: no es dinero real."),
+      D.modo === "prueba" && h("p", { class: "modo" }, "Modo de prueba. No es dinero real."),
       ...vistas[actual](sub)].filter(Boolean));
     contenido.className = `v-${actual}`; contenido.setAttribute("aria-busy", "false");
     document.title = `${$("h1", contenido).textContent} · Panel de Vicente Diablo`;
@@ -1042,7 +1413,7 @@
     contenido.className = "v-entrada"; contenido.setAttribute("aria-busy", "false");
     document.title = "Panel · Vicente Diablo";
     const falla = h("p", { class: "falla", role: "alert", hidden: true });
-    const pedir = "Para entrar necesitas un enlace de acceso. Pídeselo a alguien que ya use el panel: lo crea en Ajustes, en «Quién puede entrar», y te lo manda.";
+    const pedir = "Para entrar necesitas un enlace de acceso. Pídeselo a alguien que ya use el panel. Lo crea en Ajustes, en «Quién puede entrar», y te lo manda.";
     contenido.replaceChildren(h("h1", { tabindex: "-1" }, "Panel de Vicente Diablo"), ...(token ? [
       h("p", {}, "Este enlace sirve una sola vez. Al entrar, este dispositivo queda con acceso y no te pide contraseña."),
       h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: (e) => trabajando(e.currentTarget, async () => {
@@ -1055,9 +1426,15 @@
         }
         await abrir();
       }) }, "Entrar en este dispositivo")), falla,
-    ] : [antes && h("p", {}, h("strong", {}, antes)), h("p", {}, pedir)].filter(Boolean)));
+    ] : [antes && h("p", {}, h("strong", {}, antes)), h("p", {}, pedir), comoApp() && pegarEnlace()].filter(Boolean)));
     if (antes) { $("h1", contenido).focus({ preventScroll: true }); decir(antes); }
   }
+  /* Abierto desde el icono no hay barra de direcciones, y en iPhone la sesión de Safari puede no pasar al icono: el enlace se pega aquí. */
+  const pegarEnlace = () => h("form", { novalidate: true, class: "formulario", onsubmit(e) {
+    e.preventDefault();
+    const c = e.currentTarget.elements.enlace, token = /(?:^|#)([A-Za-z0-9_-]{43})$/.exec(c.value.trim())?.[1];
+    if (revisar([[c, token ? "" : "Pega el enlace completo, como te lo mandaron."]])) entrada("", token);
+  } }, campo({ id: "enlace", etiqueta: "Tu enlace de acceso", inputmode: "url", autocomplete: "off", autocapitalize: "off", spellcheck: "false" }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Seguir")));
   async function abrir(token) {
     try { await traerDatos(); } catch (e) {
       if (e.codigo === "sesion") return entrada("", token);
@@ -1065,6 +1442,7 @@
       return contenido.replaceChildren(h("h1", {}, "El panel no abrió"), h("p", {}, e.codigo === "red" ? "No hay conexión." : "El servidor no respondió bien. Espera un momento."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: (x) => trabajando(x.currentTarget, () => abrir(token)) }, "Intentar de nuevo")));
     }
     mostrar(false);
+    revisarAvisos();
   }
 
   abrir(tomarToken());

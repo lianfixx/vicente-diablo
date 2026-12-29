@@ -1,13 +1,21 @@
 # /p es la dirección corta del código QR
 /p  /  302
+/p/  /  302
 /propina  /  302
+/propina/  /  302
 /donar  /  302
+/donar/  /  302
 /apoyar  /  301
 /apoyar/  /  301
 /contratar  /#contratar  301
 /contratar/  /#contratar  301
-/epk  /prensa/  302
-/epk/  /prensa/  302
+# La página de prensa se unió a la de contrataciones
+/prensa  /contrataciones/  301
+/prensa/  /contrataciones/  301
+/epk  /contrataciones/#material  302
+/epk/  /contrataciones/#material  302
+/legal  /legal/terminos/  302
+/legal/  /legal/terminos/  302
 /pago  /  301
 /pago/  /  301
 /legal/apoyo  /legal/propinas/  301

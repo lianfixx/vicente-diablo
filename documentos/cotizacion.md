@@ -14,7 +14,7 @@
 
 | Concepto | Cant. | Importe |
 |---|---:|---:|
-| Presentación en vivo, formato [solo / dúo / banda de __], [__] horas en [__] sets | 1 | $[_____] |
+| Presentación en vivo, formato [solo / dúo / trío / banda de __], [__] horas en [__] sets | 1 | $[_____] |
 | Equipo de sonido para hasta [__] personas | 1 | $[_____] |
 | Traslado redondo [origen → destino] | [__] | $[_____] |
 | Hospedaje ([__] habitaciones × [__] noches) | [__] | $[_____] |

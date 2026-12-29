@@ -3,7 +3,7 @@
  * La dirección que da Stripe caduca a los 120 días como máximo: se le pide la vigente cada vez.
  * Si no hay saldo por pagar o Stripe no responde, lleva a la cotización.
  */
-import { leerCotizacion, facturaVigente } from "../_cotizacion.js";
+import { leerCotizacion, facturaVigente, debeSaldo } from "../_cotizacion.js";
 import { ritmo } from "../_ritmo.js";
 
 export async function onRequestGet({ request, env }) {
@@ -11,7 +11,7 @@ export async function onRequestGet({ request, env }) {
   let destino;
   try {
     const c = await leerCotizacion(env, id);
-    if (c?.estado === "apartada" && c.factura) {
+    if (c && debeSaldo(c) && c.factura) {
       await ritmo(request, env, "saldo");
       const f = await facturaVigente(env, c.factura);
       if (f && f.status !== "void") destino = f.hosted_invoice_url;

@@ -32,9 +32,16 @@ export class ErrorStripe extends Error {
   }
 }
 
+/**
+ * El mismo entorno, con un máximo de llamadas a Stripe. Cloudflare permite 50 por solicitud, sumando lo que se hace en
+ * segundo plano: quien revisa muchas cosas a la vez se queda corto antes de quitarle el lugar a lo demás.
+ */
+export const conTope = (env, llamadas) => Object.create(env, { tope: { value: { quedan: llamadas } } });
+
 /** Llama a la API v1 de Stripe. Todo fallo, también el de red, sale como `ErrorStripe`. */
 export async function stripe(env, metodo, ruta, parametros = {}, { idempotencia } = {}) {
   if (!env.STRIPE_SECRET_KEY) throw new ErrorStripe({ error: { message: "Falta la llave de Stripe." } }, 0);
+  if (env.tope && --env.tope.quedan < 0) throw new ErrorStripe({ error: { message: "Se llegó al tope de llamadas a Stripe de esta solicitud." } }, 0);
   const cabeceras = { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Stripe-Version": VERSION_API };
   if (idempotencia) cabeceras["Idempotency-Key"] = idempotencia;
   let url = `https://api.stripe.com${ruta}`;
@@ -83,46 +90,57 @@ export const idiomaValido = (i) => (typeof i === "string" && Object.hasOwn(LOCAL
 /** El idioma como lo escribe Stripe; en español, el de América Latina: con el de España los importes salen «9.000,00». */
 export const idiomaDeStripe = (i) => LOCALES[idiomaValido(i)];
 
+/** Cómo sale el cobro en el estado de cuenta. En tarjeta Stripe lo arma con el prefijo de la cuenta, SISDIG, y la terminación. */
+export const EN_ESTADO_DE_CUENTA = { completo: "SISDIG VICENTE DIABLO", terminacion: "VICENTE DIABLO" };
 /**
- * `cargo`: Stripe puede recortar el nombre en el estado de cuenta, así que no se promete completo.
+ * `cargo`: quién cobra y con qué nombre aparece el cobro, para que nadie lo reclame por no reconocerlo.
  * `fuera`: propina en dólares o euros. `otra`: contratación en dólares o euros.
  */
 export const AVISO = {
   es: {
-    cargo: "En tu estado de cuenta aparece Sistemas Digitales, a veces abreviado.",
-    fuera: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos: no se le puede cobrar en otra moneda.",
+    cargo: "Cobra Sistemas Digitales por encargo de Vicente. En tu estado de cuenta aparece como SISDIG VICENTE DIABLO.",
+    fuera: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos, porque no se le puede cobrar en otra moneda.",
     otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos. Reserva de nuevo en pesos o pídelo por WhatsApp.",
   },
   en: {
-    cargo: "Your statement will show Sistemas Digitales, sometimes shortened.",
-    fuera: "If your card was issued by a Mexican bank, go back and choose pesos: it can’t be charged in another currency.",
+    cargo: "Sistemas Digitales collects the payment on Vicente’s behalf. Your statement will show SISDIG VICENTE DIABLO.",
+    fuera: "If your card was issued by a Mexican bank, go back and choose pesos. It can’t be charged in another currency.",
     otra: "If your card was issued by a Mexican bank, you have to pay in pesos. Book again in pesos or ask on WhatsApp.",
   },
   nl: {
-    cargo: "Op je afschrift staat Sistemas Digitales, soms afgekort.",
-    fuera: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s: in een andere munt afschrijven kan niet.",
+    cargo: "Sistemas Digitales int de betaling namens Vicente. Op je afschrift staat SISDIG VICENTE DIABLO.",
+    fuera: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s, want in een andere valuta afschrijven kan niet.",
     otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen. Boek opnieuw in peso’s of vraag het via WhatsApp.",
   },
   fr: {
-    cargo: "Ton relevé indique Sistemas Digitales, parfois en abrégé.",
-    fuera: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos : elle ne peut pas être débitée dans une autre monnaie.",
+    cargo: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Ton relevé indiquera SISDIG VICENTE DIABLO.",
+    fuera: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos. Elle ne peut pas être débitée dans une autre devise.",
     otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos. Refais ta réservation en pesos ou demande sur WhatsApp.",
   },
 };
 
-/** Texto junto al botón de pagar: quién cobra y, fuera de pesos, qué hacer con una tarjeta mexicana. */
+/** Texto junto al botón de pagar: cómo aparece el cobro y, fuera de pesos, qué hacer con una tarjeta mexicana. */
 export function avisoDePago(idioma, moneda, tipo) {
   const t = AVISO[idioma];
   if (moneda === "mxn") return t.cargo;
   return `${t.cargo} ${tipo === "propina" ? t.fuera : t.otra}`;
 }
 
+/** La página de Stripe con la cara del sitio. El icono va por dirección, y Stripe solo la abre si es https (en pruebas locales no). */
+const marca = (origen) => ({
+  display_name: "Vicente Diablo",
+  button_color: "#CC0033",
+  background_color: "#FFFFFF",
+  border_style: "rounded",
+  icon: origen.startsWith("https://") ? { type: "url", url: `${origen}/apple-touch-icon.png` } : undefined,
+});
+
 /**
  * Parámetros comunes de toda página de pago de este sitio. Solo tarjeta (incluye Apple Pay y Google Pay),
  * sin convertir la moneda: el importe que se ve es el que se eligió. Sin Link, para que Stripe no pida
  * guardar los datos ni el celular.
  */
-export function paginaDePago({ tipo, idioma, moneda, importe, nombre, descripcion, codigoFiscal, exito, regreso, metadata, resumen }) {
+export function paginaDePago({ origen, tipo, idioma, moneda, importe, nombre, descripcion, codigoFiscal, exito, regreso, metadata, resumen }) {
   const marcas = { sitio: SITIO, tipo, ...metadata };
   return {
     mode: "payment",
@@ -132,7 +150,7 @@ export function paginaDePago({ tipo, idioma, moneda, importe, nombre, descripcio
     wallet_options: { link: { display: "never" } },
     adaptive_pricing: { enabled: false },
     integration_identifier: `${SITIO}-${tipo}`,
-    branding_settings: { display_name: "Vicente Diablo" },
+    branding_settings: marca(origen),
     custom_text: { submit: { message: avisoDePago(idioma, moneda, tipo) } },
     success_url: exito,
     cancel_url: regreso,
@@ -145,7 +163,7 @@ export function paginaDePago({ tipo, idioma, moneda, importe, nombre, descripcio
         product_data: { name: nombre, description: descripcion || undefined, tax_code: codigoFiscal },
       },
     }],
-    payment_intent_data: { description: resumen, statement_descriptor_suffix: "VICENTE", metadata: marcas },
+    payment_intent_data: { description: resumen, statement_descriptor_suffix: EN_ESTADO_DE_CUENTA.terminacion, metadata: marcas },
     metadata: marcas,
   };
 }

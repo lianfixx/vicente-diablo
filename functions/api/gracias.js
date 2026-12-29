@@ -18,7 +18,7 @@ export const onRequestGet = manejar(async (contexto) => {
   const pagado = sesion.payment_status === "paid";
   let mensaje = false;
   if (tipo === "propina" && pagado) {
-    await registrarPropina(env, sesion);
+    await registrarPropina(env, sesion, enSegundoPlano(contexto));
     const p = await env.DB.prepare("SELECT nombre, mensaje FROM propinas WHERE id = ?").bind(sesion.id).first();
     mensaje = Boolean(p.nombre || p.mensaje);
   }
@@ -26,7 +26,7 @@ export const onRequestGet = manejar(async (contexto) => {
   if (tipo === "anticipo" && pagado) {
     let c = await leerCotizacion(env, cotizacion);
     if (c && c.pago !== idDe(sesion.payment_intent)) {
-      try { c = await confirmarAnticipo(env, sesion, url.origin, enSegundoPlano(contexto)); } catch (e) { console.error(e?.message); }
+      try { c = await confirmarAnticipo(env, sesion, url.origin, enSegundoPlano(contexto), { sinEsperar: true }); } catch (e) { console.error(e?.message); }
     }
     if (c) contratacion = { estado: c.estado, saldo: c.total - c.anticipo };
   }
