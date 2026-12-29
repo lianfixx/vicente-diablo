@@ -1,6 +1,6 @@
 /*
- * Vicente Diablo · discos con avance de 30 segundos y videos en vivo.
- * El sonido viene de Apple y el video de YouTube, y solo se piden cuando la persona los pulsa.
+ * Vicente Diablo · discos con avance de 30 segundos.
+ * El sonido viene de Apple y solo se pide cuando la persona lo pulsa.
  */
 (function () {
   "use strict";
@@ -62,24 +62,6 @@
   despues.addEventListener("click", () => lista.scrollBy({ left: paso(), behavior: suave() }));
   lista.addEventListener("scroll", orillas, { passive: true }); new ResizeObserver(orillas).observe(lista);
 
-  /* ---------- Videos ---------- */
-  const ventana = $("#video"), marco = $("#video-marco");
-  const videos = D.videos.map((v) => {
-    const img = Object.assign(crear("img"), { src: v.imagen, width: 1000, height: 562, alt: "", loading: "lazy" });
-    const boton = crear("button", "video-boton", img, Object.assign(crear("span"), { textContent: v.titulo }), crear("i", "", icono(TOCAR)));
-    boton.type = "button";
-    boton.addEventListener("click", () => {
-      audio.pause();
-      const f = document.createElement("iframe");
-      f.src = `https://www.youtube-nocookie.com/embed/${v.youtube}?autoplay=1&rel=0&hl=${VD.idioma}`;
-      f.title = v.titulo; f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
-      marco.replaceChildren(f); ventana.setAttribute("aria-label", v.titulo); ventana.showModal();
-    });
-    $("#videos").append(crear("li", "", boton));
-    return { v, boton };
-  });
-  ventana.addEventListener("close", () => marco.replaceChildren());
-  $("#video-cerrar").addEventListener("click", () => ventana.close());
-  ventana.addEventListener("click", (e) => { if (e.target === ventana) ventana.close(); });
-  pintores.push(() => videos.forEach(({ v, boton }) => boton.setAttribute("aria-label", t("musica.ver", { titulo: v.titulo }))));
+  // Al abrir un video se calla el disco (videos.js avisa).
+  addEventListener("vd-video", () => audio.pause());
 })();

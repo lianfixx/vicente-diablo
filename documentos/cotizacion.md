@@ -1,6 +1,6 @@
 # Cotización
 
-> Plantilla · versión del 22 de diciembre de 2026. Las cotizaciones se crean en el panel (`/panel/`) y
+> Plantilla · versión del 29 de diciembre de 2026. Las cotizaciones se crean en el panel (`/panel/`) y
 > el cliente las recibe como una dirección privada, donde ve el detalle y paga el anticipo. Esta hoja
 > sirve para preparar los números antes de crearla, o para mandarla por escrito si alguien la pide.
 > No llenar con datos reales dentro de este repositorio: es público.
@@ -14,7 +14,7 @@
 
 | Concepto | Cant. | Importe |
 |---|---:|---:|
-| Presentación en vivo, formato [solo / dúo / banda de __], [__] horas en [__] sets | 1 | $[_____] |
+| Presentación en vivo, formato [solo / dúo / trío / banda de __], [__] horas en [__] sets | 1 | $[_____] |
 | Equipo de sonido para hasta [__] personas | 1 | $[_____] |
 | Traslado redondo [origen → destino] | [__] | $[_____] |
 | Hospedaje ([__] habitaciones × [__] noches) | [__] | $[_____] |

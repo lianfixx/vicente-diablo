@@ -8,8 +8,9 @@ export const onRequestPost = manejar(async ({ request, env }) => {
   const d = await leerJSON(request);
   const c = {
     nombre: texto(d.nombre, 80), correo: limpiarCorreo(d.correo), hora: texto(d.hora, 5),
-    lugar: texto(d.lugar, 160), detalle: parrafo(d.detalle, 1000),
+    lugar: texto(d.lugar, 160), detalle: parrafo(d.detalle, 1000), telefono: texto(d.telefono, 31), // uno más del máximo, como en la reserva
   };
+  const digitos = c.telefono.replace(/\D/g, "").length;
   const porcentaje = d.porcentaje ?? 50;
   const idioma = d.idioma ?? "es";
   const moneda = typeof d.moneda === "string" && Object.hasOwn(COBRO_MINIMO, d.moneda) ? d.moneda : null;
@@ -23,6 +24,7 @@ export const onRequestPost = manejar(async ({ request, env }) => {
   const campos = [
     c.nombre.length < 2 && "nombre",
     c.correo && !correoValido(c.correo) && "correo",
+    c.telefono && !(digitos >= 8 && digitos <= 15 && c.telefono.length <= 30) && "telefono",
     !(fechaReal(d.fecha) && d.fecha > hoyMexico()) && "fecha", // se paga a más tardar un día antes
     c.hora && !horaValida(c.hora) && "hora",
     c.lugar.length < 2 && "lugar",
@@ -37,8 +39,8 @@ export const onRequestPost = manejar(async ({ request, env }) => {
 
   const id = aleatorio(16);
   await env.DB.prepare(
-    `INSERT INTO cotizaciones (id, creado, nombre, correo, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, ahoraISO(), c.nombre, c.correo, d.fecha, c.hora, c.lugar, c.detalle, moneda, d.total, anticipo, idioma).run();
+    `INSERT INTO cotizaciones (id, creado, nombre, correo, telefono, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, ahoraISO(), c.nombre, c.correo, c.telefono, d.fecha, c.hora, c.lugar, c.detalle, moneda, d.total, anticipo, idioma).run();
   return json({ id, url: `${new URL(request.url).origin}/cotizacion/?c=${id}` });
 });

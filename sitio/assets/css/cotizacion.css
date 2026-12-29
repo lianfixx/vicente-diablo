@@ -30,7 +30,7 @@ main > .bajada { margin-top: .75rem; }
 .cambiar { margin-top: .4rem; }
 .cambiar a { display: inline-block; padding-block: .45rem; color: var(--tinta); font-weight: 650; }
 form { display: grid; gap: 1.1rem; margin-top: 1.5rem; }
-.casilla { display: grid; grid-template-columns: 1.6rem 1fr; gap: .75rem; align-items: start; padding: .35rem 0; cursor: pointer; }
+.casilla { display: grid; grid-template-columns: 1.6rem 1fr; gap: .75rem; align-items: start; padding: .6rem 0; cursor: pointer; }
 .casilla input { width: 1.6rem; height: 1.6rem; margin: 0; }
 .boton-dar { min-height: 3.7rem; border-radius: 1rem; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.4rem; line-height: 1.1; }
 form .boton-dar { width: 100%; }
@@ -49,6 +49,7 @@ form .boton-dar { width: 100%; }
   .quien { bottom: 0; height: min(62svh, 40vw); translate: -40% 13%; }
   .lado { display: grid; grid-template-rows: auto 1fr; padding: 1.5rem clamp(2.5rem, 6vw, 6rem) 2.5rem; }
   main { width: 100%; align-self: center; }
+  main[aria-busy="true"] { align-self: start; } /* mientras lee, empieza arriba y no brinca */
 }
 /* Teléfono con la letra del navegador al doble: el importe se ve completo. */
 @media (max-width: 17rem) { main { overflow-wrap: anywhere; } form, .estado { grid-template-columns: minmax(0, 1fr); } .cuenta dd { white-space: normal; } .cuenta .hoy dd { font-size: 1.4rem; } }

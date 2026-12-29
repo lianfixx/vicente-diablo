@@ -6,7 +6,9 @@
 import { leerAjustes, estaAbierto, exigirAbierto } from "../_estado.js";
 import { ritmo } from "../_ritmo.js";
 import { stripe } from "../_stripe.js";
-import { leerCotizacion, diaOcupado, confirmarAnticipo, revisarSaldo, vencimiento } from "../_cotizacion.js";
+import { leerCotizacion, confirmarAnticipo, revisarSaldo, debeSaldo, vencimiento, pagoFuera } from "../_cotizacion.js";
+import { cobrado, faltaDevolver } from "../_cancelacion.js";
+import { diaOcupado } from "../_agenda.js";
 import { impedimento, valeHasta } from "../_tarifas.js";
 import { abrirAnticipo, cerrarAnterior, conStripe } from "../_pago.js";
 import { json, manejar, leerJSON, limpiarCorreo, correoValido, hoyMexico, enSegundoPlano, Falla } from "../_util.js";
@@ -15,7 +17,7 @@ export const onRequestGet = manejar(async (contexto) => {
   const { request, env } = contexto, url = new URL(request.url);
   let c = await leerCotizacion(env, url.searchParams.get("c"));
   if (!c) throw new Falla("no_encontrada", 404);
-  c = await revisarSaldo(env, c);
+  c = await revisarSaldo(env, c, enSegundoPlano(contexto));
   const ajustes = await leerAjustes(env);
   let ocupada = c.estado === "pendiente" && (await diaOcupado(env, c));
   const motivo = c.estado === "pendiente" && impedimento(env, ajustes, c);
@@ -24,7 +26,7 @@ export const onRequestGet = manejar(async (contexto) => {
     try {
       const sesion = await stripe(env, "GET", `/v1/checkout/sessions/${c.sesion}`);
       if (sesion.payment_status === "paid") {
-        c = await confirmarAnticipo(env, sesion, url.origin, enSegundoPlano(contexto));
+        c = await confirmarAnticipo(env, sesion, url.origin, enSegundoPlano(contexto), { sinEsperar: true });
         ocupada = c.estado === "pendiente";
       }
     } catch (e) { console.error(e?.message); }
@@ -37,9 +39,15 @@ export const onRequestGet = manejar(async (contexto) => {
     // Último día para pagar el anticipo; solo en las del panel que siguen pendientes.
     vale: valeHasta(c),
     // La dirección de Stripe caduca: /api/saldo lleva a la vigente.
-    factura_url: c.estado === "apartada" && c.factura_url ? `/api/saldo?c=${c.id}` : null,
-    // Otra persona apartó el día o Vicente lo bloqueó.
+    factura_url: debeSaldo(c) && c.factura_url ? `/api/saldo?c=${c.id}` : null,
+    // Pagó el anticipo por fuera: su saldo no llega por correo.
+    fuera: pagoFuera(c),
+    // Cancelada: lo que conserva Vicente, lo que falta regresarle y lo que ya se le regresó.
+    ...(c.estado === "cancelada" && c.pago ? { pagado: cobrado(c), por_devolver: faltaDevolver(c), compensar: c.compensar, devuelto: c.devuelto + c.saldo_devuelto } : {}),
+    // Otra persona apartó el día, Vicente lo bloqueó o ya no cabe con sus viajes.
     ocupada,
+    // Con quién se contrata: la ley pide decir su domicilio antes de pagar.
+    domicilio: ajustes.domicilio || "",
     // Una fecha que ya pasó no se puede pagar.
     abierto: estaAbierto(env, ajustes) && c.fecha >= hoyMexico() && !motivo,
     // Los cobros siguen abiertos, pero venció la cotización, cambió el precio o falta muy poco para la fecha.

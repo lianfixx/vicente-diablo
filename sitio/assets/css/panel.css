@@ -106,6 +106,11 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .contratos .mas { margin-top: .5rem; }
 .lista-ya { display: grid; gap: 1rem; width: 100%; max-width: 40rem; }
 
+/* ---------- Propuestas, agenda del cuestionario y avisos ---------- */
+.b-agenda { margin-top: 0; }
+.con-quitar > .nota { flex: none; }
+#invitacion { margin: -.75rem 0 1.5rem; max-width: none; }
+
 /* ---------- Calendario ---------- */
 .mes { display: flex; align-items: center; justify-content: space-between; max-width: 32rem; }
 .mes p { font-weight: 700; font-size: 1.15rem; font-stretch: 88%; }
@@ -120,6 +125,8 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .dia.hoy { font-weight: 800; text-decoration: underline; text-underline-offset: .25em; }
 .dia.bloqueado, .muestra.bloqueado { background: #DDE3E2; }
 .dia.bloqueado { text-decoration: line-through; }
+.dia.europa, .muestra.europa { background: #E9DDC4; }
+.dia.viaje, .muestra.viaje { background: repeating-linear-gradient(135deg, #DDE3E2 0 3px, transparent 3px 7px); }
 .dia.apartado, .muestra.apartado { background: var(--camisa); color: #fff; }
 .dia.apartado { font-weight: 700; }
 .dia.cotizado, .muestra.cotizado { border: 1.5px dashed var(--camisa); }
@@ -129,17 +136,25 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .muestra { position: relative; width: 1.1rem; height: 1.1rem; border-radius: .25rem; }
 
 /* ---------- Ajustes ---------- */
-/* Precios: tres formatos por renglón; el nombre de cada renglón va arriba para que quepa en celular, y el encabezado acompaña al bajar. */
-.precios { width: calc(100% + 1.2rem); margin-inline: -.6rem; table-layout: fixed; border-spacing: .6rem 0; }
+/* La comprobación de los cobros, renglón por renglón. */
+.comprobado { display: grid; gap: .4rem; margin-top: .75rem; }
+.comprobado li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); overflow-wrap: anywhere; }
+.comprobado li::before { content: "✓"; font-weight: 700; }
+.comprobado .mal::before { content: "✕"; }
+.comprobado .ojo::before { content: "!"; }
+
+/* Precios: un formato por columna; el nombre de cada renglón va arriba para que quepa en celular, y el encabezado acompaña al bajar. */
+.precios { width: calc(100% + .8rem); margin-inline: -.4rem; table-layout: fixed; border-spacing: .4rem 0; }
 .precios :is(th, td) { padding: 0; text-align: left; vertical-align: top; }
-.precios thead th { position: sticky; top: env(safe-area-inset-top); z-index: 1; padding: .4rem 0; background: var(--papel); box-shadow: .6rem 0 var(--papel); font-size: 1.15rem; font-stretch: 88%; font-weight: 700; }
+.precios thead th { position: sticky; top: env(safe-area-inset-top); z-index: 1; padding: .4rem 0; background: var(--papel); box-shadow: .4rem 0 var(--papel); font-size: 1.15rem; font-stretch: 88%; font-weight: 700; }
 .precios tbody th { padding: .9rem 0 .4rem; border-top: 1px solid var(--linea); font-weight: 600; }
 .precios .campo { gap: .3rem; margin-bottom: .9rem; }
-.precios input { padding-inline: .6rem; font-variant-numeric: tabular-nums; }
+.precios input { padding-inline: .45rem; font-variant-numeric: tabular-nums; }
 .precios .aviso .falla { margin: -.4rem 0 .9rem; }
 .vista { min-height: 2.8em; color: var(--gris); font-size: .9rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .vista .monto { display: block; }
 .precios ::placeholder, .b-tarifas .par ::placeholder { color: var(--gris); opacity: 1; font-style: italic; }
+@media (max-width: 30rem) { .precios ::placeholder { font-size: .8rem; font-stretch: 75%; } }
 .ajustes > .bloque { padding-top: 1.5rem; margin-top: 1.75rem; border-top: 1px solid var(--linea); }
 .ajustes > .bloque:first-child { padding-top: 1.5rem; }
 .salida { max-width: none; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
@@ -216,3 +231,74 @@ dialog p { margin: .75rem 0 1.5rem; }
 .revision .sin { color: var(--gris); }
 .enlace[aria-busy="true"] { opacity: .55; cursor: progress; }
 @media (max-width: 22rem) { .recibido td .monto { white-space: normal; overflow-wrap: anywhere; } }
+
+/* ---------- Cuestionario completo: opciones en renglón, cantidades, fechas y tabla de precios. Todo va bajo .cuestionario para no tocar el panel ---------- */
+html:has(body.cuestionario) { scroll-padding: 5rem 0 calc(6rem + env(safe-area-inset-bottom)); } /* lo enfocado no queda bajo el avance ni los botones */
+.cuestionario h1 + .privado { width: fit-content; margin-top: .7rem; padding: .1rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--camisa) 10%, transparent); color: var(--camisa); font-size: .95rem; font-weight: 600; }
+.cuestionario .privado + .nota { margin-top: .6rem; font-size: 1.0625rem; }
+.cuestionario .campo legend { padding: 0; margin-bottom: .4rem; }
+.cuestionario fieldset.campo > .ayuda { margin-bottom: .4rem; }
+.cuestionario :is(.par-botones, .pasos) button { padding-inline: .5rem; }
+.cuestionario .pasos .falla:not([hidden]) { max-width: 40rem; margin: 0 auto .6rem; }
+.cuestionario .suelto { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.cuestionario .opciones small { display: block; color: var(--gris); font-size: .95rem; font-weight: 400; line-height: 1.4; }
+.cuestionario .aviso-suave { padding: .8rem 1rem; background: var(--sal); border-radius: var(--radio); }
+
+/* Opciones cortas. «--b» fija cuántas caben por renglón en celular; sin ella van en uno solo. El texto baja de línea antes que salirse. */
+.cuestionario .toques { display: flex; flex-wrap: wrap; gap: .5rem .4rem; }
+.cuestionario .toque { position: relative; flex: 1 1 var(--b, 0); display: flex; }
+.cuestionario .toque > span:not(.oculto) { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: .35rem .15rem; border: 1.5px solid var(--borde); border-radius: var(--radio); font-size: 1rem; font-weight: 500; font-stretch: 92%; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .cuestionario .toque:hover > span:not(.oculto) { background: var(--sal); } }
+.cuestionario .toque > :checked + span:not(.oculto) { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.cuestionario .toque > :focus-visible + span { outline: 3px solid var(--camisa); outline-offset: 2px; }
+.cuestionario .toque > input { inset: 50% auto auto 50%; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; }
+
+/* Cantidad con su signo y, al lado, «Que me pregunten» */
+.cuestionario .con-signo { position: relative; min-width: 0; }
+.cuestionario .con-signo > span { position: absolute; inset: 0 auto 0 .85rem; display: grid; place-items: center; color: var(--gris); pointer-events: none; }
+.cuestionario .con-signo > input { padding-left: 1.9rem; font-variant-numeric: tabular-nums; }
+.cuestionario .con-signo.despues > span { inset: 0 .85rem 0 auto; }
+.cuestionario .con-signo.despues > input { padding-inline: .85rem 2.2rem; }
+.cuestionario .campo input:disabled { background: var(--sal); border-color: var(--linea); color: transparent; }
+.cuestionario .precio { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.cuestionario .precio .toque > span { padding-inline: .7rem; }
+
+/* Fechas ocupadas */
+.cuestionario .filas-dias { display: grid; gap: 1rem; justify-items: start; }
+.cuestionario .filas-dias > ul { width: 100%; }
+.cuestionario .filas-dias .con-quitar p + p { color: var(--gris); }
+.cuestionario :is(.fila, .fila-datos) { display: grid; gap: 1.15rem; }
+.cuestionario .fila { padding: .35rem 0 .6rem; }
+.cuestionario .fila-datos:empty { display: none; }
+
+/* Tabla de precios */
+.cuestionario .tabla { display: grid; gap: 1.4rem; }
+.cuestionario :is(.tabla, .revision) h2 { font-size: 1.15rem; line-height: 1.25; font-stretch: 88%; letter-spacing: 0; }
+.cuestionario .tabla-titulo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; }
+.cuestionario .tabla-titulo .enlace { flex: none; }
+.cuestionario .tabla dl { margin: 0; }
+.cuestionario .tabla dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--linea); }
+.cuestionario .tabla dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cuestionario .tabla p { max-width: none; padding: .45rem 0; border-top: 1px solid var(--linea); }
+
+/* Revisión por partes */
+.cuestionario .revision > section + section { margin-top: 2rem; }
+.cuestionario .revision h2 { padding-bottom: .5rem; }
+.cuestionario .revision section > .con-quitar:last-child { border-bottom: 1px solid var(--linea); }
+.cuestionario .revision .con-quitar .enlace { margin-top: -.5rem; } /* alineado con el primer renglón */
+
+@media (min-width: 40rem) { .cuestionario .toques { --b: 0 !important; } }
+@media (max-width: 23.5rem) { .cuestionario .fila .par { grid-template-columns: minmax(0, 1fr); } }
+/* Mientras lee, el contenido ya ocupa el lugar que va a tener junto al menú. */
+@media (min-width: 60rem) { .panel:not(.dentro) main[aria-busy="true"] { margin-left: 14rem; padding: 2rem clamp(2rem, 4vw, 4rem) 4rem; } }
+@media (max-width: 25rem) { .semana, .dias { gap: 2px; width: calc(100% + .8rem) !important; margin-inline: -.4rem; } } /* los días, del tamaño de un dedo */
+/* Teléfono con la letra al doble: el menú, el calendario y los precios caben. */
+@media (max-width: 17rem) {
+  .menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .menu a { font-size: min(1em, 4.6vw); }
+  .dia, .semana { font-size: min(1em, 5vw); }
+  .precios :is(thead th, .vista) { font-size: min(1em, 4vw); overflow-wrap: anywhere; }
+  .precios input { padding-inline: .2rem; font-size: min(1em, 4.6vw); }
+}
+/* Con cuatro respuestas, una debajo de otra y del mismo ancho. */
+#confirmar .acciones:has(> :nth-child(4)) { display: grid; grid-template-columns: minmax(0, 1fr); }

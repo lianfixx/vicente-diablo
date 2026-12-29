@@ -6,7 +6,11 @@
  * quedó, aunque ya hayan pasado las 24 h que Stripe recuerda las claves de idempotencia.
  */
 import { SITIO, hoyMexico, sumarDias, ahoraISO, fechaLarga, huella } from "./_util.js";
-import { stripe, esDelSitio, idDe, idiomaDeStripe, AVISO } from "./_stripe.js";
+import { stripe, esDelSitio, idDe, idiomaDeStripe, AVISO, EN_ESTADO_DE_CUENTA } from "./_stripe.js";
+import { VIAJE, CERRADA, ocupada } from "./_agenda.js";
+import { contar, noticias } from "./_noticias.js";
+
+export { fechaOcupada } from "./_agenda.js";
 
 /** Días antes de la presentación en que vence el saldo. */
 const SALDO_DIAS_ANTES = 7;
@@ -32,24 +36,14 @@ export const leerCotizacion = (env, id) =>
     ? env.DB.prepare("SELECT * FROM cotizaciones WHERE id = ?").bind(id).first()
     : null;
 
-/** Condición SQL; la fecha va en ?1. */
-export const OCUPADA = `(EXISTS (SELECT 1 FROM cotizaciones o WHERE o.fecha = ?1 AND o.estado IN ('apartada','liquidada'))
-  OR EXISTS (SELECT 1 FROM bloqueos b WHERE b.fecha = ?1))`;
+/** El anticipo sigue en manos de Vicente: ni se devolvió completo ni se perdió con el banco. */
+export const anticipoEnPie = (c) => c.devuelto < c.anticipo && c.disputa_estado !== "lost";
+/** ¿Todavía se le cobra el saldo? Al contrato en pie, o al que se canceló a última hora y se dejó por cobrar. */
+export const debeSaldo = (c) => !c.saldo_pagado && c.total > c.anticipo && ((c.estado === "apartada" && anticipoEnPie(c)) || (c.estado === "cancelada" && c.por_cobrar === 1));
 
-/** Condición SQL; la fecha va en ?1. Aparte, porque un concierto solo estorba a las reservas del sitio. */
-export const CON_CONCIERTO = "EXISTS (SELECT 1 FROM conciertos k WHERE k.fecha = ?1)";
-
-/** Verdadero si la fecha ya está apartada o Vicente la bloqueó; con `conciertos`, también si ese día toca en público. */
-export async function fechaOcupada(env, fecha, conciertos = false) {
-  const r = await env.DB.prepare(`SELECT (${OCUPADA}${conciertos ? ` OR ${CON_CONCIERTO}` : ""}) AS ocupada`).bind(fecha).first();
-  return Boolean(r.ocupada);
-}
-
-/**
- * ¿Ya no se puede pagar el anticipo de esta cotización? Un concierto solo estorba a las reservas del sitio:
- * en las del panel Vicente ya decidió que alcanza a hacer las dos cosas.
- */
-export const diaOcupado = (env, c) => fechaOcupada(env, c.fecha, c.origen === "sitio");
+/** Con qué empieza `pago` cuando el anticipo no entró por Stripe (functions/api/panel/pagado.js). Su saldo tampoco se factura ahí. */
+export const FUERA = "fuera-";
+export const pagoFuera = (c) => Boolean(c.pago?.startsWith(FUERA));
 
 const haceDias = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
 /**
@@ -58,7 +52,7 @@ const haceDias = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
  * Antes de borrar pregunta a Stripe: si alguien pagó y el aviso no llegó, la registra. Va de diez en diez y nunca falla:
  * la que no se pueda revisar se queda para la próxima.
  */
-export async function limpiarReservas(env, origen) {
+export async function limpiarReservas(env, origen, fondo) {
   const hoy = hoyMexico(), anotar = (e) => console.error(e?.message);
   try {
     const { results } = await env.DB.prepare(
@@ -68,8 +62,8 @@ export async function limpiarReservas(env, origen) {
     await Promise.all(results.map(async (c) => {
       const s = c.sesion && (await buscar(env, `/v1/checkout/sessions/${c.sesion}`));
       if (s?.payment_status !== "paid") return env.DB.prepare("DELETE FROM cotizaciones WHERE id = ? AND pago IS NULL AND sesion IS ?").bind(c.id, c.sesion).run();
-      if (c.fecha < hoy) return enConflicto(env, c.id, s.id, idDe(s.payment_intent), idDe(s.customer));
-      return confirmarAnticipo(env, s, origen);
+      if (c.fecha < hoy) return enConflicto(env, c.id, s.id, idDe(s.payment_intent), idDe(s.customer), fondo);
+      return confirmarAnticipo(env, s, origen, fondo);
     }).map((p) => p.catch(anotar)));
   } catch (e) {
     anotar(e);
@@ -79,10 +73,11 @@ export async function limpiarReservas(env, origen) {
 /* ---------- anticipo pagado ---------- */
 
 /**
- * Aparta la fecha, cierra las otras páginas de pago de ese día y manda la factura. Devuelve la cotización.
- * Con `aparte`, lo que depende de Stripe sigue después de responder: la persona no espera la factura.
+ * Aparta la fecha, cierra las páginas de pago que ya no caben y manda la factura. Devuelve la cotización.
+ * `fondo` es `enSegundoPlano(contexto)` y sirve para avisar al teléfono. Con `sinEsperar`, lo que depende de Stripe también
+ * sigue después de responder: la persona no espera la factura.
  */
-export async function confirmarAnticipo(env, sesion, origen, aparte) {
+export async function confirmarAnticipo(env, sesion, origen, fondo, { sinEsperar = false } = {}) {
   const id = sesion.metadata.cotizacion;
   const pago = idDe(sesion.payment_intent);
   const cliente = idDe(sesion.customer);
@@ -90,33 +85,37 @@ export async function confirmarAnticipo(env, sesion, origen, aparte) {
   // Un pago sin su cotización no debe pasar en silencio: Stripe reintenta y avisa del fallo.
   if (!c) throw new Error("El pago no corresponde a ninguna cotización");
 
-  if (c.estado === "pendiente") c = (await apartar(env, c, sesion.id, pago, cliente)) || (await leerCotizacion(env, id));
+  if (c.estado === "pendiente") {
+    const apartada = await apartar(env, c, sesion.id, pago, cliente);
+    if (apartada) contar(env, fondo, noticias.apartada(apartada));
+    c = apartada || (await leerCotizacion(env, id));
+  }
   // La fecha se vendió, se bloqueó o la cotización se canceló mientras esta persona pagaba.
-  if (!c.pago) c = await enConflicto(env, id, sesion.id, pago, cliente);
+  if (!c.pago) c = await enConflicto(env, id, sesion.id, pago, cliente, fondo);
   if (c.pago !== pago) {
-    await registrarPagoDoble(env, c, sesion.id, pago, cliente);
+    await registrarPagoDoble(env, c, sesion.id, pago, cliente, fondo);
     return c;
   }
-  const resto = trasApartar(env, c, origen);
-  if (aparte) aparte(resto);
+  const resto = trasApartar(env, c, origen, fondo);
+  if (sinEsperar) fondo(resto);
   else await resto;
   return c;
 }
 
-async function trasApartar(env, c, origen) {
+async function trasApartar(env, c, origen, fondo) {
   if (c.estado === "apartada" || c.estado === "liquidada") await cerrarPaginas(env, c.fecha);
-  if (c.estado === "apartada") await facturarSaldo(env, c, origen);
+  if (debeSaldo(c)) await facturarSaldo(env, c, origen, fondo);
 }
 
-/** Aparta la fecha en una sola instrucción; el índice único de D1 es la última barrera. */
-async function apartar(env, c, sesion, pago, cliente) {
+/** Aparta la fecha en una sola instrucción, si todavía cabe; el índice único de D1 es la última barrera. */
+export async function apartar(env, c, sesion, pago, cliente) {
   const saldo = c.total - c.anticipo;
   const ahora = ahoraISO();
   try {
     return await env.DB.prepare(
-      `UPDATE cotizaciones SET estado = ?2, sesion = ?3, pago = ?4, cliente = ?5, anticipo_pagado = ?6, saldo_pagado = ?7, factura_vence = ?8
-       WHERE id = ?9 AND estado = 'pendiente' AND NOT ${OCUPADA} RETURNING *`,
-    ).bind(c.fecha, saldo > 0 ? "apartada" : "liquidada", sesion, pago, cliente, ahora,
+      `UPDATE cotizaciones SET estado = ?1, sesion = ?2, pago = ?3, cliente = ?4, anticipo_pagado = ?5, saldo_pagado = ?6, factura_vence = ?7
+       WHERE id = ?8 AND estado = 'pendiente' AND NOT ${CERRADA} RETURNING *`,
+    ).bind(saldo > 0 ? "apartada" : "liquidada", sesion, pago, cliente, ahora,
       saldo > 0 ? null : ahora, saldo > 0 ? vencimiento(c.fecha) : null, c.id).first();
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) return null;
@@ -125,21 +124,23 @@ async function apartar(env, c, sesion, pago, cliente) {
 }
 
 /** Condición SQL de `mover`: al contrato le toca otra factura del saldo. El día del evento ya no: vencería después. */
-const OTRA_FACTURA = "saldo_pagado IS NULL AND total > anticipo AND (estado = 'conflicto' OR (estado = 'apartada' AND ?1 > ?10))";
+const OTRA_FACTURA = "saldo_pagado IS NULL AND total > anticipo AND (estado IN ('conflicto','cancelada') OR (estado = 'apartada' AND ?1 > ?10))";
 /**
  * Cambia el día, la hora o el lugar de un contrato pagado, en una sola instrucción. Null si el día se ocupó o el contrato
- * cambió mientras tanto. Uno que pagó y se quedó sin fecha («conflicto») queda apartado o liquidado en la que se le ponga.
+ * cambió mientras tanto. Uno que pagó y se quedó sin fecha («conflicto»), o que se canceló y va a usar lo pagado en otra, queda
+ * apartado o liquidado en la que se le ponga.
  * `factura_url` se vacía para que `facturarSaldo` haga la factura nueva, ahora o al reintentar.
  */
 export async function mover(env, c, { fecha, hora, lugar, region = c.region, detalle = c.detalle }) {
   try {
     return await env.DB.prepare(
       `UPDATE cotizaciones SET fecha = ?1, hora = ?2, lugar = ?3, region = ?11, detalle = ?12,
-         estado = CASE WHEN estado <> 'conflicto' THEN estado WHEN saldo_pagado IS NULL AND total > anticipo THEN 'apartada' ELSE 'liquidada' END,
+         estado = CASE WHEN estado NOT IN ('conflicto','cancelada') THEN estado WHEN saldo_pagado IS NULL AND total > anticipo THEN 'apartada' ELSE 'liquidada' END,
+         cancelo = '', por_devolver = 0, compensar = 0, por_cobrar = 0,
          factura_url = CASE WHEN ${OTRA_FACTURA} THEN NULL ELSE factura_url END,
          factura_vence = CASE WHEN ${OTRA_FACTURA} THEN ?4 ELSE factura_vence END
        WHERE id = ?5 AND estado = ?6 AND fecha = ?7 AND hora = ?8 AND lugar = ?9
-         AND ((fecha = ?1 AND estado <> 'conflicto') OR NOT ${OCUPADA}) RETURNING *`,
+         AND ((fecha = ?1 AND estado NOT IN ('conflicto','cancelada')) OR NOT ${ocupada("?1")}) RETURNING *`,
     ).bind(fecha, hora, lugar, vencimiento(fecha), c.id, c.estado, c.fecha, c.hora, c.lugar, hoyMexico(), region, detalle).first();
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) return null;
@@ -147,11 +148,12 @@ export async function mover(env, c, { fecha, hora, lugar, region = c.region, det
   }
 }
 
-async function enConflicto(env, id, sesion, pago, cliente) {
+async function enConflicto(env, id, sesion, pago, cliente, fondo) {
   const fila = await env.DB.prepare(
     `UPDATE cotizaciones SET estado = 'conflicto', sesion = ?, pago = ?, cliente = ?, anticipo_pagado = ?
      WHERE id = ? AND estado IN ('pendiente','cancelada') AND pago IS NULL RETURNING *`,
   ).bind(sesion, pago, cliente, ahoraISO(), id).first();
+  if (fila) contar(env, fondo, noticias.conflicto(fila));
   return fila || leerCotizacion(env, id);
 }
 
@@ -159,11 +161,12 @@ async function enConflicto(env, id, sesion, pago, cliente) {
  * Segundo pago de una misma cotización (no debería ocurrir: al abrir una página de pago se cierra la anterior).
  * Queda como fila aparte en «conflicto» para que se vea en el panel y se devuelva.
  */
-async function registrarPagoDoble(env, c, sesion, pago, cliente) {
-  await env.DB.prepare(
-    `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, telefono, origen, region, formato, horas, musicos, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
-     SELECT ?1, ?2, nombre, correo, telefono, origen, region, formato, horas, musicos, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6`,
-  ).bind(`doble-${(await huella(pago || sesion)).slice(0, 32)}`, ahoraISO(), sesion, pago, cliente, c.id).run();
+async function registrarPagoDoble(env, c, sesion, pago, cliente, fondo) {
+  const fila = await env.DB.prepare(
+    `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
+     SELECT ?1, ?2, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6 RETURNING *`,
+  ).bind(`doble-${(await huella(pago || sesion)).slice(0, 32)}`, ahoraISO(), sesion, pago, cliente, c.id).first();
+  if (fila) contar(env, fondo, noticias.doble(fila));
 }
 
 /* ---------- factura del saldo ---------- */
@@ -173,40 +176,56 @@ const T = {
   es: {
     concepto: (c) => `Saldo de la presentación de Vicente Diablo · ${dia(c)}`,
     descripcion: (c) => `Saldo de la presentación de Vicente Diablo el ${dia(c)}${c.hora ? ` a las ${c.hora}` : ""} en ${c.lugar}.`,
-    pie: (o) => `${AVISO.es.cargo} Condiciones: ${o}/legal/terminos/`,
+    pie: (contrato, condiciones) => `${AVISO.es.cargo} Tu contrato está en ${contrato} y las condiciones en ${condiciones}`,
   },
   en: {
     concepto: (c) => `Balance for Vicente Diablo’s performance · ${dia(c)}`,
     descripcion: (c) => `Balance for Vicente Diablo’s performance on ${dia(c)}${c.hora ? ` at ${c.hora}` : ""}, ${c.lugar}.`,
-    pie: (o) => `${AVISO.en.cargo} Terms: ${o}/legal/terminos/`,
+    pie: (contrato, condiciones) => `${AVISO.en.cargo} Your contract is at ${contrato} and the terms are at ${condiciones}`,
   },
   nl: {
     concepto: (c) => `Restbedrag voor het optreden van Vicente Diablo · ${dia(c)}`,
     descripcion: (c) => `Restbedrag voor het optreden van Vicente Diablo op ${dia(c)}${c.hora ? ` om ${c.hora}` : ""}, ${c.lugar}.`,
-    pie: (o) => `${AVISO.nl.cargo} Voorwaarden: ${o}/legal/terminos/`,
+    pie: (contrato, condiciones) => `${AVISO.nl.cargo} Je contract staat op ${contrato} en de voorwaarden op ${condiciones}`,
   },
   fr: {
     concepto: (c) => `Solde du concert de Vicente Diablo · ${dia(c)}`,
     descripcion: (c) => `Solde du concert de Vicente Diablo le ${dia(c)}${c.hora ? ` à ${c.hora}` : ""}, ${c.lugar}.`,
-    pie: (o) => `${AVISO.fr.cargo} Conditions : ${o}/legal/terminos/`,
+    pie: (contrato, condiciones) => `${AVISO.fr.cargo} Ton contrat est sur ${contrato} et les conditions sur ${condiciones}`,
   },
 };
 
 const descripcionDe = (c) => (T[c.idioma] || T.es).descripcion(c);
+/** Pie de las dos facturas, la del anticipo y la del saldo: cómo aparece el cobro y la dirección privada de su contrato. */
+export const pieDeFactura = (origen, c) => (T[c.idioma] || T.es).pie(`${origen}/cotizacion/?c=${c.id}`, `${origen}/legal/terminos/`);
 
-/** ¿Sigue apartada y con los mismos datos? Pudieron cancelarla o cambiarla de día mientras se hacía la factura. */
+/** ¿Se le sigue cobrando y con los mismos datos? Pudieron cancelarla o cambiarla de día mientras se hacía la factura. */
 async function sigueIgual(env, c) {
   const a = await leerCotizacion(env, c.id);
-  return a.estado === "apartada" && ["fecha", "hora", "lugar"].every((k) => a[k] === c[k]);
+  return debeSaldo(a) && ["fecha", "hora", "lugar"].every((k) => a[k] === c[k]);
 }
 
 /** Lo de una factura se guarda solo si el contrato sigue en el mismo día, hora y lugar: si lo movieron, quien lo movió hace la suya. */
 const MISMO = "id = ? AND fecha = ? AND hora = ? AND lugar = ?";
 const mismo = (c) => [c.id, c.fecha, c.hora, c.lugar];
 
+/** Factura el saldo. Si no sale, el fallo se propaga y se avisa al teléfono una sola vez, no en cada reintento de Stripe. */
+export async function facturarSaldo(env, c, origen, fondo) {
+  if ((c.factura && c.factura_url) || pagoFuera(c)) return;
+  try {
+    await mandarFactura(env, c, origen, fondo);
+  } catch (e) {
+    if (e?.codigo === "idempotency_key_in_use") return; // la página de gracias y el aviso de Stripe coincidieron: la manda el otro
+    const nueva = await env.DB.prepare(
+      "UPDATE cotizaciones SET factura_fallo = ? WHERE id = ? AND factura_fallo IS NULL AND factura_url IS NULL AND saldo_pagado IS NULL AND (estado = 'apartada' OR por_cobrar = 1) RETURNING *",
+    ).bind(ahoraISO(), c.id).first().catch(() => null);
+    if (nueva) contar(env, fondo, noticias.factura(nueva));
+    throw e;
+  }
+}
+
 /** Crea, cierra y envía la factura del saldo. `factura_url` se guarda al final: es la señal de que ya se envió. */
-export async function facturarSaldo(env, c, origen) {
-  if (c.factura && c.factura_url) return;
+async function mandarFactura(env, c, origen, fondo) {
   let f = c.factura ? await facturaVigente(env, c.factura) : null;
   // El contrato cambió de día, hora o lugar. Stripe no deja corregir el vencimiento de una factura abierta: se anula y sale otra.
   if (f && !["paid", "void"].includes(f.status) && f.description !== descripcionDe(c)) {
@@ -244,8 +263,11 @@ export async function facturarSaldo(env, c, origen) {
     }
     await stripe(env, "POST", `/v1/invoices/${f.id}/send`, {}, { idempotencia: `${SITIO}-enviar-${f.id}-${hoyMexico()}` });
   }
-  await env.DB.prepare(`UPDATE cotizaciones SET factura_url = ? WHERE ${MISMO}`).bind(f.hosted_invoice_url || "", ...mismo(c)).run();
-  if (f.status === "paid") await saldoPagado(env, conMarca(f, c));
+  // Con los días que faltaban al mandarla se sabe qué recordatorios ya no hacen falta.
+  await env.DB.prepare(
+    `UPDATE cotizaciones SET factura_url = ?, factura_fallo = NULL, recordado = CAST(julianday(factura_vence) - julianday(?) AS INTEGER) WHERE ${MISMO}`,
+  ).bind(f.hosted_invoice_url || "", hoyMexico(), ...mismo(c)).run();
+  if (f.status === "paid") await saldoPagado(env, conMarca(f, c), fondo);
 }
 
 /** La factura con la marca de este contrato: corregida en Stripe puede venir sin ella. */
@@ -257,25 +279,30 @@ async function crearFactura(env, c, origen) {
   let f = previas.data.find((x) => esDelSitio(x) && x.metadata.tipo === "saldo" && x.metadata.cotizacion === c.id && x.status !== "void" && x.description === descripcionDe(c));
   if (!f) {
     const vence = vencimiento(c.fecha);
-    const descripcion = descripcionDe(c);
     // En qué idioma le escribe Stripe. Si no se puede guardar, la factura sale igual.
     await stripe(env, "POST", `/v1/customers/${c.cliente}`, { preferred_locales: [idiomaDeStripe(c.idioma)] }).catch((e) => console.error(e.message));
-    f = await stripe(env, "POST", "/v1/invoices", {
-      customer: c.cliente,
-      currency: c.moneda,
-      collection_method: "send_invoice",
-      due_date: horaLimite(vence),
-      auto_advance: false,
-      automatic_tax: conImpuestos(env) ? { enabled: true } : undefined,
-      description: descripcion,
-      footer: (T[c.idioma] || T.es).pie(origen),
-      metadata: { sitio: SITIO, tipo: "saldo", cotizacion: c.id, fecha: c.fecha },
-    }, { idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || "primera"}-${(await huella(descripcion)).slice(0, 12)}` });
+    f = await stripe(env, "POST", "/v1/invoices", parametrosFactura(env, c, origen, vence), {
+      idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || "primera"}-${(await huella(descripcionDe(c))).slice(0, 12)}`,
+    });
     await env.DB.prepare(`UPDATE cotizaciones SET factura_vence = ? WHERE ${MISMO}`).bind(vence, ...mismo(c)).run();
   }
   await env.DB.prepare(`UPDATE cotizaciones SET factura = ? WHERE ${MISMO}`).bind(f.id, ...mismo(c)).run();
   return f;
 }
+
+/** La factura del saldo, todavía sin concepto. La comprobación del panel hace una igual y la borra. */
+export const parametrosFactura = (env, c, origen, vence, tipo = "saldo") => ({
+  customer: c.cliente,
+  currency: c.moneda,
+  collection_method: "send_invoice",
+  due_date: horaLimite(vence),
+  auto_advance: false,
+  automatic_tax: conImpuestos(env) ? { enabled: true } : undefined,
+  description: descripcionDe(c),
+  footer: pieDeFactura(origen, c),
+  statement_descriptor: EN_ESTADO_DE_CUENTA.completo,
+  metadata: { sitio: SITIO, tipo, cotizacion: c.id, fecha: c.fecha },
+});
 
 const agregarConcepto = (env, c, f) => stripe(env, "POST", "/v1/invoiceitems", {
   customer: c.cliente,
@@ -314,29 +341,48 @@ export async function anularFactura(env, id) {
   else if (f?.status === "open" || f?.status === "uncollectible") await stripe(env, "POST", `/v1/invoices/${f.id}/void`);
 }
 
-/** `invoice.paid` del saldo. Si la cotización ya no estaba apartada, queda en conflicto para devolverlo. */
-export async function saldoPagado(env, factura) {
+/**
+ * `invoice.paid` del saldo. Una cancelada que se dejó por cobrar sigue cancelada, ya sin deuda; cualquier otra que ya no
+ * estaba apartada queda en conflicto para devolverlo.
+ */
+export async function saldoPagado(env, factura, fondo) {
   const c = await cotizacionDe(env, factura);
   if (!c) return;
   const pagada = factura.status_transitions?.paid_at; // el aviso puede llegar días después
-  await env.DB.prepare(
+  const fila = await env.DB.prepare(
     `UPDATE cotizaciones SET saldo_pagado = ?1, factura = ?2, factura_url = COALESCE(?3, factura_url),
-       estado = CASE estado WHEN 'apartada' THEN 'liquidada' ELSE 'conflicto' END
-     WHERE id = ?4 AND saldo_pagado IS NULL`,
-  ).bind(pagada ? new Date(pagada * 1000).toISOString() : ahoraISO(), factura.id, factura.hosted_invoice_url || null, c.id).run();
+       estado = CASE WHEN estado = 'apartada' THEN 'liquidada' WHEN estado = 'cancelada' AND por_cobrar = 1 THEN estado ELSE 'conflicto' END
+     WHERE id = ?4 AND saldo_pagado IS NULL RETURNING *`,
+  ).bind(pagada ? new Date(pagada * 1000).toISOString() : ahoraISO(), factura.id, factura.hosted_invoice_url || null, c.id).first();
+  if (fila) contar(env, fondo, fila.estado === "conflicto" ? noticias.saldoSinContrato(fila) : noticias.saldo(fila));
+}
+
+/** El saldo se pagó por fuera. Si tiene factura abierta, queda pagada en Stripe para que nadie la pague otra vez. */
+export async function saldarFuera(env, c) {
+  const f = c.factura ? await facturaVigente(env, c.factura) : null;
+  if (f?.status === "open" || f?.status === "uncollectible") return saldoPagado(env, conMarca(await stripe(env, "POST", `/v1/invoices/${f.id}/pay`, { paid_out_of_band: true }), c));
+  if (f?.status === "draft") await anularFactura(env, f.id);
+  await env.DB.prepare(
+    "UPDATE cotizaciones SET saldo_pagado = ?, factura_fallo = NULL, estado = CASE WHEN estado = 'apartada' THEN 'liquidada' ELSE estado END WHERE id = ? AND saldo_pagado IS NULL",
+  ).bind(ahoraISO(), c.id).run();
 }
 
 /**
  * El aviso de Stripe puede no llegar: antes de cobrarle a quien ya pagó se pregunta por su factura y, si está pagada, se registra.
- * Devuelve la cotización como quedó. Nunca falla: si Stripe no responde, se queda como estaba.
+ * Devuelve la cotización como quedó y la factura, si la hay.
  */
-export async function revisarSaldo(env, c) {
-  if (c.estado !== "apartada" || !c.factura) return c;
+export async function consultarSaldo(env, c, fondo) {
+  if (!debeSaldo(c) || !c.factura) return { c, factura: null };
+  const factura = await facturaVigente(env, c.factura);
+  if (factura?.status !== "paid") return { c, factura };
+  await saldoPagado(env, conMarca(factura, c), fondo);
+  return { c: await leerCotizacion(env, c.id), factura };
+}
+
+/** Lo mismo, sin fallar nunca: si Stripe no responde, la cotización se queda como estaba. */
+export async function revisarSaldo(env, c, fondo) {
   try {
-    const f = await facturaVigente(env, c.factura);
-    if (f?.status !== "paid") return c;
-    await saldoPagado(env, conMarca(f, c));
-    return await leerCotizacion(env, c.id);
+    return (await consultarSaldo(env, c, fondo)).c;
   } catch (e) {
     console.error(e?.message);
     return c;
@@ -391,18 +437,20 @@ export const PAGINAS = 35;
 /** Duran 31 minutos: las que se abrieron antes de este momento ya vencieron. */
 export const desdeAbiertas = () => new Date(Date.now() - 40 * 60_000).toISOString();
 
+/** Hasta dónde llega un cambio en la agenda: el viaje de una reserva alcanza los días de junto. */
+const ALCANCE = Math.max(...Object.values(VIAJE));
 /**
- * Cierra las páginas de pago abiertas de los días que ya no están libres: cada pago que entre ahí habría que
- * devolverlo y Stripe se queda con su comisión. Nunca falla: si una no se cierra, su pago queda en «conflicto».
- * Con `soloSitio` no toca las cotizaciones del panel.
+ * Después de un cambio en la agenda entre dos días, cierra las páginas de pago abiertas que ya no caben: cada pago que
+ * entre ahí habría que devolverlo y Stripe se queda con su comisión. Nunca falla: si una no se cierra, su pago queda
+ * en «conflicto».
  */
-export async function cerrarPaginas(env, desde, hasta = desde, { soloSitio = false } = {}) {
+export async function cerrarPaginas(env, desde, hasta = desde) {
   const anotar = (e) => console.error(e?.message);
   try {
     const { results } = await env.DB.prepare(
       `SELECT sesion FROM cotizaciones WHERE estado = 'pendiente' AND sesion IS NOT NULL AND fecha BETWEEN ? AND ? AND aceptado >= ?
-         ${soloSitio ? "AND origen = 'sitio'" : ""} ORDER BY aceptado DESC LIMIT ${PAGINAS}`,
-    ).bind(desde, hasta, desdeAbiertas()).all();
+         AND ${CERRADA} ORDER BY aceptado DESC LIMIT ${PAGINAS}`,
+    ).bind(sumarDias(desde, -ALCANCE), sumarDias(hasta, ALCANCE), desdeAbiertas()).all();
     // Sin consultarlas antes, para gastar una sola llamada en cada una: si ya no estaba abierta, Stripe lo rechaza con 400.
     await Promise.all(results.map((p) => stripe(env, "POST", `/v1/checkout/sessions/${p.sesion}/expire`).catch((e) => e.estado === 400 || anotar(e))));
   } catch (e) {

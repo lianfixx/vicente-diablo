@@ -48,7 +48,7 @@
   function soplar() {
     cuadro = 0;
     viento += (scrollY - ultimo) * 0.05 - giro * 0.09 - viento * 0.07; ultimo = scrollY;
-    giro = Math.max(-16, Math.min(16, giro + viento));
+    giro = Math.max(-8, Math.min(8, giro + viento)); // con más giro, las hojas de papel se enciman
     picado.style.setProperty("--viento", `${giro.toFixed(2)}deg`);
     if (cerca && (Math.abs(viento) > 0.02 || Math.abs(giro) > 0.05)) cuadro = requestAnimationFrame(soplar);
   }

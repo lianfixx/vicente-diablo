@@ -66,10 +66,13 @@ def enlaces():
 
 
 def traducciones():
-    """Cada clave de sitio/assets/js/textos.js existe y no está vacía en es, en, nl y fr,
+    """Cada clave de textos.js y textos-contrataciones.js existe y no está vacía en es, en, nl y fr,
     y cada data-t del HTML tiene su clave."""
-    fuente = (RAIZ / "sitio/assets/js/textos.js").read_text(encoding="utf-8")
-    bloques = dict(re.findall(r"\n  (es|en|nl|fr): \{(.*?)\n  \},", fuente, re.S))
+    bloques = {}
+    for archivo in ("textos.js", "textos-contrataciones.js"):
+        fuente = (RAIZ / "sitio/assets/js" / archivo).read_text(encoding="utf-8")
+        for lengua, bloque in re.findall(r"\n  (es|en|nl|fr): \{(.*?)\n  \},", fuente, re.S):
+            bloques[lengua] = bloques.get(lengua, "") + bloque
     claves = {}
     for lengua in ("es", "en", "nl", "fr"):
         pares = re.findall(r'"([^"]+)":\s*"((?:[^"\\]|\\.)*)"', bloques.get(lengua, ""))

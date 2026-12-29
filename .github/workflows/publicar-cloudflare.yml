@@ -51,7 +51,9 @@ jobs:
         run: python3 pruebas/verificar.py
       - name: Probar las funciones
         if: steps.llave.outputs.lista == 'si'
-        run: node pruebas/servidor.mjs
+        run: |
+          node pruebas/servidor.mjs
+          node pruebas/preguntas.mjs
       # Antes de publicar: el código nuevo cuenta con las tablas nuevas. Si falla, no se publica.
       - name: Actualizar la base de datos (D1)
         if: steps.llave.outputs.lista == 'si'

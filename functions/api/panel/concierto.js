@@ -1,8 +1,10 @@
 /*
  * POST /api/panel/concierto · anuncia una presentación pública en la portada. DELETE {id} la quita.
- * `antes` y `despues` (0 a 7) son días de viaje: se bloquean los que estén libres y `ocupados` dice cuáles se quedaron como estaban.
+ * `antes` y `despues` (0 a 7) son días de viaje: se cierran los que estén libres, también los de una temporada en Europa, y
+ * `ocupados` dice cuáles se quedaron como estaban.
  */
-import { cerrarPaginas, OCUPADA } from "../../_cotizacion.js";
+import { cerrarPaginas } from "../../_cotizacion.js";
+import { ocupada } from "../../_agenda.js";
 import { json, manejar, leerJSON, texto, fechaReal, horaValida, hoyMexico, sumarDias, aleatorio, enSegundoPlano, Falla } from "../../_util.js";
 
 /** Solo direcciones https: nada de «javascript:» en la portada. */
@@ -37,16 +39,16 @@ export const onRequestPost = manejar(async (contexto) => {
   const [primero, ultimo] = [sumarDias(d.fecha, -antes), sumarDias(d.fecha, despues)];
   const viaje = [];
   for (let f = primero; f <= ultimo; f = sumarDias(f, 1)) if (f !== d.fecha && f >= hoy) viaje.push(f);
-  const bloquear = env.DB.prepare(`INSERT INTO bloqueos (fecha, motivo) SELECT ?1, ?2 WHERE NOT ${OCUPADA} RETURNING fecha`);
+  const bloquear = env.DB.prepare(
+    `INSERT INTO bloqueos (fecha, motivo) SELECT ?1, ?2 WHERE NOT ${ocupada("?1")}
+     ON CONFLICT (fecha) DO UPDATE SET motivo = excluded.motivo, abierto = '' RETURNING fecha`,
+  );
   const [, ...altas] = await env.DB.batch([
     env.DB.prepare("INSERT INTO conciertos (id, fecha, hora, lugar, ciudad, enlace) VALUES (?, ?, ?, ?, ?, ?)").bind(id, d.fecha, hora, lugar, ciudad, enlace),
     ...viaje.map((f) => bloquear.bind(f, `Viaje a ${ciudad}`)),
   ]);
-  // Quien estuviera por pagar ese día desde el sitio ya no puede; en las del panel, Vicente decidió hacer las dos cosas.
-  const aparte = enSegundoPlano(contexto);
-  aparte(cerrarPaginas(env, d.fecha, d.fecha, { soloSitio: true }));
-  if (antes) aparte(cerrarPaginas(env, primero, sumarDias(d.fecha, -1)));
-  if (despues) aparte(cerrarPaginas(env, sumarDias(d.fecha, 1), ultimo));
+  // Quien estuviera por pagar esos días ya no puede. El del concierto, solo en el sitio: en las del panel, Vicente decidió hacer las dos cosas.
+  enSegundoPlano(contexto)(cerrarPaginas(env, primero, ultimo));
   return json({ ok: true, id, viaje: viaje.filter((_, i) => altas[i].results.length), ocupados: viaje.filter((_, i) => !altas[i].results.length) });
 });
 

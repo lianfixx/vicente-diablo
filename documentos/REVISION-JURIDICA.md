@@ -1,4 +1,4 @@
-# Revisión jurídica · 30 de noviembre de 2026, actualizada el 22 de diciembre de 2026
+# Revisión jurídica · 30 de noviembre de 2026, actualizada el 29 de diciembre de 2026
 
 > Las secciones 1 y 2 son la revisión del 30 de noviembre, hecha sobre el sitio anterior; donde citan
 > `config.js`, `/contratar`, `/epk` o `sitio/legal/apoyo/` hablan de archivos que ya no existen. Su
@@ -106,8 +106,8 @@ negocios restringidos de Stripe (versión del 22/09/2026).
 - **Ley Monetaria art. 8:** una deuda en moneda extranjera que se paga en México se cumple entregando su
   equivalente en pesos al tipo de cambio del día y lugar del pago.
 - **Regla práctica:** los eventos en México se cotizan en pesos. Dólares y euros, solo para eventos
-  fuera del país. Si alguna cotización para México sale en dólares, hay que mostrar también el total
-  en pesos en el detalle.
+  fuera del país. Si algo para México se paga en dólares o euros, se muestra también el total en
+  pesos junto al precio, antes de pagar.
 - El monto total con impuestos y cargos se informa antes de pagar (LFPC art. 7 Bis).
 
 ### Sistemas Digitales cobra por encargo de Vicente
@@ -141,8 +141,9 @@ negocios restringidos de Stripe (versión del 22/09/2026).
 - **Cinco días hábiles para revocar, LFPC art. 56:** cuentan desde el pago. No aplica si el evento es
   dentro de diez días hábiles o menos.
 - **Quién ofrece, LFPC art. 76 Bis fr. III:** antes de contratar hay que dar domicilio físico, teléfono y
-  un medio para reclamar. El sitio da ciudad y WhatsApp y ofrece el domicilio completo a quien lo pida.
-  Es una solución provisional: lo correcto es publicarlo o ponerlo en cada cotización.
+  un medio para reclamar. El domicilio se escribe en el panel y sale en la reserva, en cada
+  cotización y en los textos legales. Mientras no esté, el sitio da la ciudad y ofrece el domicilio a
+  quien lo pida, y el panel lo pide antes de encender los cobros.
 - **Si Vicente falla, LFPC arts. 92 Bis y 92 Ter:** la bonificación mínima es el 20 % de lo pagado, sin
   perjuicio de los daños. Las condiciones y el contrato decían cosas distintas sobre la pena y los
   daños; ahora dicen lo mismo.
@@ -159,16 +160,40 @@ negocios restringidos de Stripe (versión del 22/09/2026).
   que avisarles.
 - **Aviso simplificado, art. 16 fr. II:** en la cotización hay una nota junto al correo con responsable,
   finalidad y cómo limitar el uso; en el mensaje de la propina, quién lo lee y cómo pedir que se borre.
-  Ambas enlazan el aviso completo. Falta el domicilio completo del responsable (sección 4).
+  Ambas enlazan el aviso completo. Falta el domicilio completo del responsable (sección 5).
 
-## 4. Pendientes que no se pueden cerrar desde aquí
+## 4. Lo nuevo del 29 de diciembre de 2026
+
+Artículos cotejados ese día en los textos vigentes de la Cámara de Diputados.
+
+- **Quién vende y dónde (LFPC art. 76 Bis fr. III).** Junto al botón de pagar se dice con quién se contrata,
+  su domicilio y quién cobra por su encargo. La página de pago de Stripe también dice quién cobra.
+- **Sonido.** Antes de pagar se dice quién lo pone, y queda en el contrato. Sin ese dato no se guardan precios.
+- **Total en pesos.** Si el evento es en México y se paga en dólares o euros, se muestra también el total en
+  pesos.
+- **Cancelaciones.** El panel calcula lo que toca devolver con las mismas reglas de las condiciones: cinco
+  días hábiles, más de 30 días, entre 30 y 8, 7 o menos, y lo que nadie puede evitar.
+- **Enfermedad o accidente comprobados.** Cuentan como caso fortuito en las condiciones y en el contrato.
+- **Imagen y voz (LFDA arts. 87, 118 y 121; reforma del 14/05/2026).** Una grabación profesional, una
+  transmisión en vivo o un uso en publicidad se acuerdan antes y por escrito. Nadie puede imitar la voz o la
+  imagen de Vicente con inteligencia artificial sin su permiso.
+- **Propuestas de negocios (LFPDPPP arts. 15 y 16 fr. II).** El formulario lleva el aviso simplificado. Se
+  borran a los 12 meses, igual que las cotizaciones que nadie pagó. El aviso al teléfono no lleva el nombre
+  de quien escribe.
+- **Personas en Europa.** El aviso de privacidad termina con un resumen en inglés, neerlandés y francés. El
+  documento completo sigue en español.
+- **Noches fijas.** Tocar cada semana en el mismo lugar, con horario y órdenes del dueño, puede ser relación
+  de trabajo aunque el papel diga otra cosa (LFT arts. 20, 21, 304 y 305). La plantilla de contrato es para
+  un evento suelto; para una temporada hace falta otra.
+
+## 5. Pendientes que no se pueden cerrar desde aquí
 
 1. **Domicilio completo de Vicente** para el aviso y las condiciones (LFPDPPP art. 15 fr. I; LFPC art.
    76 Bis fr. III). Se pregunta en el cuestionario. También falta un correo de contacto; mientras, el
    único medio es el WhatsApp.
 2. **Quién es Sistemas Digitales.** Falta el nombre de su titular, su domicilio y su régimen fiscal. No se
    inventaron: los da Emi.
-3. **Stripe:** activar la cuenta y confirmar por escrito que acepta cobrar por encargo de Vicente
+3. **Stripe:** confirmar por escrito que acepta cobrar por encargo de Vicente. La cuenta ya está activa
    (sección 3).
 4. **Acuerdo entre Emi y Vicente** sobre los cobros, por escrito y con fecha cierta, y las dos consultas al
    SAT de la sección 3. Releer las reglas cuando salga la RMF 2027.

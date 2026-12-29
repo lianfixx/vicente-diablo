@@ -1,4 +1,4 @@
-/* Vicente Diablo · próximas fechas, en la portada y en prensa. Se cargan desde el panel; sin fechas, la sección no aparece. */
+/* Vicente Diablo · próximas fechas en la portada. Se cargan desde el panel; sin fechas, la sección no aparece. */
 (function () {
   "use strict";
   const VD = window.VD, seccion = document.getElementById("fechas");

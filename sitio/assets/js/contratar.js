@@ -2,17 +2,20 @@
  * Vicente Diablo · el pacto: zona, formato, día y pago de la mitad en la misma sección.
  * Los precios y los días ocupados vienen de /api/estado; el servidor vuelve a calcular el precio antes de cobrar.
  * Si no hay precios publicados, los cobros están apagados, falta poco o es otro país, la reserva sigue por WhatsApp.
- * Una marca paga igual que una fiesta y además puede pedir cotización; con un festival el precio es la referencia y el trato se habla.
+ * Festivales, casinos, bares, marcas y disqueras tienen su propia página, /contrataciones/.
  */
 (function () {
   "use strict";
   const VD = window.VD, forma = document.getElementById("reserva");
   if (!VD || !forma) return;
   const { $, $$, t, estado, dinero, enPalabras, pintores } = VD;
+  // Los enlaces de antes traían la respuesta puesta: /?quien=festival#contratar
+  if (/^(marca|festival)$/.test(VD.consulta.get("quien"))) { location.replace(`/contrataciones/?para=${VD.consulta.get("quien")}`); return; }
+  const FORMATOS = ["solo", "duo", "trio", "banda"];
   const ZONA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
   const CAMPOS = ["lugar", "nombre", "hora", "telefono", "correo", "acepto"];
   const campo = (n) => document.getElementById(`r-${n}`);
-  const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas");
+  const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas"), sinDia = $("#r-dia");
   const cuerpo = $("#calendario tbody"), semana = $("#calendario thead tr");
   let fecha = "", mes = "", enviando = false, zonaTocada = false, clave = "", foco = "";
 
@@ -24,17 +27,23 @@
   const sumar = (f, dias) => { const d = new Date(`${f}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); };
   const mesMas = (m, n) => { const d = new Date(`${m}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
   const limiteDias = () => sumar(hoy(), estado.reserva?.maximoDias || 540);
-  const ocupada = (f) => estado.ocupadas.includes(f);
-  const libre = (f) => f > hoy() && f <= limiteDias() && !ocupada(f);
-
   const elegido = (n) => $(`input[name=${n}]:checked`, forma).value;
+  /** La misma regla que aplica el servidor (functions/_agenda.js): lo ocupado, sus días de viaje y la temporada en Europa. */
+  function ocupada(f) {
+    const zona = elegido("region"), viaje = estado.reserva?.viaje?.[zona] || 0, enEuropa = estado.temporada.includes(f);
+    if (estado.ocupadas.includes(f) || (enEuropa && /^(costa|mexico)$/.test(zona))) return true;
+    if (zona === "europa" && !enEuropa && FORMATOS.some((x) => estado.reserva?.precios?.europa?.[x])) return true;
+    for (let i = -viaje; i <= viaje; i += 1) if (i && estado.comprometidas.includes(sumar(f, i))) return true;
+    return false;
+  }
+  const enPlazo = (f) => f > hoy() && f <= limiteDias();
+  const libre = (f) => enPlazo(f) && !ocupada(f);
   const precio = (formato) => estado.reserva?.precios?.[elegido("region")]?.[formato]?.[VD.moneda] ?? null;
   /** Sin precio en ninguna zona, las horas y los músicos que guarda el panel son relleno: no se publican. */
   const conPrecio = (formato) => Object.values(estado.reserva?.precios || {}).some((zona) => zona[formato]);
   const pronto = () => fecha && fecha < sumar(hoy(), estado.reserva?.minimoDias || 15);
-  const festival = () => elegido("quien") === "festival";
   /** Se puede pagar aquí si hay precio para esa zona y ese formato, y el día no está encima. */
-  const enLinea = () => !festival() && Boolean(precio(elegido("formato"))) && !pronto();
+  const enLinea = () => Boolean(precio(elegido("formato"))) && !pronto();
 
   /* ---------- Calendario ---------- */
   function pintarCalendario() {
@@ -61,9 +70,10 @@
           const b = document.createElement("button");
           b.type = "button"; b.textContent = Number(f.slice(8)); b.dataset.fecha = f; b.tabIndex = f === ancla ? 0 : -1;
           b.setAttribute("aria-pressed", String(f === fecha));
-          b.setAttribute("aria-label", enPalabras(f, { weekday: "long", day: "numeric", month: "long" }) + (ocupada(f) ? `, ${t("contratar.dia.ocupado")}` : ""));
+          const tachado = enPlazo(f) && ocupada(f);
+          b.setAttribute("aria-label", enPalabras(f, { weekday: "long", day: "numeric", month: "long" }) + (tachado ? `, ${t("contratar.dia.ocupado")}` : ""));
           if (!libre(f)) b.setAttribute("aria-disabled", "true");
-          if (ocupada(f)) b.className = "ocupado";
+          if (tachado) b.className = "ocupado";
           td.append(b);
         }
         tr.append(td);
@@ -78,8 +88,9 @@
     $(`[data-fecha="${f}"]`, cuerpo)?.focus();
   }
   cuerpo.addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b || b.getAttribute("aria-disabled")) return;
-    fecha = foco = b.dataset.fecha; zonaTocada = true; decir(""); pintar();
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.getAttribute("aria-disabled")) { noEsta(b.matches(".ocupado")); return; }
+    fecha = foco = b.dataset.fecha; zonaTocada = true; decir(""); noEsta(false); pintar();
     $(`[data-fecha="${fecha}"]`, cuerpo)?.focus({ preventScroll: true });
   });
   cuerpo.addEventListener("keydown", (e) => {
@@ -92,32 +103,38 @@
   [["#mes-antes", -1], ["#mes-despues", 1]].forEach(([id, n]) => $(id).addEventListener("click", (e) => { if (e.currentTarget.getAttribute("aria-disabled") !== "true") pasarMes(n); }));
 
   /* ---------- Pantalla ---------- */
+  /** Un día tachado no se puede elegir, y se dice por qué junto al calendario. */
+  const noEsta = (si) => { sinDia.textContent = si ? t("contratar.dia.no") : ""; sinDia.hidden = !si; };
   function pintar() {
-    if (fecha && !libre(fecha)) fecha = "";
+    if (fecha && !libre(fecha)) { if (ocupada(fecha)) noEsta(true); fecha = ""; }
     pintarCalendario();
     const r = estado.reserva, region = elegido("region"), formato = elegido("formato"), total = precio(formato), linea = enLinea();
-    ["solo", "duo", "banda"].forEach((f) => {
+    const hayPrecios = FORMATOS.some(precio); // si en esta zona no hay ninguno, basta con decirlo una vez abajo
+    FORMATOS.forEach((f) => {
       const d = r?.formatos?.[f], c = precio(f);
-      $(`[data-detalle=${f}]`).textContent = d && conPrecio(f) ? t(d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas, musicos: d.musicos }) : "";
-      $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : r && region !== "otro" ? t("formato.no") : "";
+      $(`[data-detalle=${f}]`).textContent = d && conPrecio(f) ? t(f === "banda" && d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas.toLocaleString(VD.local), musicos: d.musicos }) : "";
+      $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : hayPrecios ? t("formato.no") : "";
     });
     $("#contratar-bajada").textContent = t(linea || !estado.leido ? "contratar.bajada" : "contratar.bajada.wa");
     cuentas.hidden = !linea;
-    aviso.textContent = linea ? "" : festival() && precio(formato) ? t("contratar.festival") : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
+    aviso.textContent = linea ? "" : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
     aviso.hidden = !aviso.textContent;
-    $("#trato-prensa").hidden = elegido("quien") === "fiesta";
-    $("label[for=r-nombre]", forma).textContent = t(elegido("quien") === "marca" ? "contratar.nombre.marca" : "contratar.nombre");
-    $("#r-cotizar").hidden = elegido("quien") !== "marca"; $("#r-cotizar p").hidden = !linea; // sin pago aquí, el mensaje ya pide la cotización
+    $("#r-cotizar").hidden = !linea;
     if (linea) {
       const mitad = Math.round(total * r.anticipo / 100);
       $("#trato-resumen").textContent = [t(`formato.${formato}`), t(`zona.${region}`), fecha && enPalabras(fecha, { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(", ");
       $("#trato-total").textContent = dinero(total, VD.moneda); poner($("#trato-hoy"), dinero(mitad, VD.moneda)); $("#trato-resto").textContent = dinero(total - mitad, VD.moneda);
+      // En México el precio también se dice en pesos: es la moneda en que cobra un banco de aquí.
+      const pesos = VD.moneda !== "mxn" && region !== "europa" && r.precios[region][formato].mxn;
+      $("#trato-pesos").textContent = pesos ? t("contratar.pesos", { monto: dinero(pesos, "mxn") }) : ""; $("#trato-pesos").hidden = !pesos;
+      $("#trato-sonido").textContent = t(`contratar.sonido.${r.sonido}`);
       $("#trato-prueba").hidden = !r.prueba;
       boton.textContent = enviando ? t("donar.abriendo") : fecha ? t("contratar.boton", { monto: dinero(mitad, VD.moneda) }) : t("contratar.boton.fecha");
-    } else boton.textContent = t(festival() ? "contratar.boton.festival" : "contratar.boton.wa");
+    } else boton.textContent = t("contratar.boton.wa");
     $$("[data-pago]", forma).forEach((e) => { e.hidden = !linea; });
     boton.classList.toggle("quieto", linea && !fecha);
     boton.setAttribute("aria-busy", String(enviando));
+    $("#r-quien").textContent = t("contratar.quien", { domicilio: estado.domicilio || "Puerto Escondido, Oaxaca, México" });
     $("#r-nota").textContent = t(linea ? "contratar.nota" : "contratar.nota.wa");
   }
   function decir(claveTexto) {
@@ -149,18 +166,19 @@
   // Con algo ya elegido o escrito, cambiar de idioma no mueve la zona ni, con ella, el precio.
   forma.addEventListener("input", () => { zonaTocada = true; });
   forma.addEventListener("change", (e) => {
-    if (["quien", "region", "formato"].includes(e.target.name)) { decir(""); pintar(); }
+    if (["region", "formato"].includes(e.target.name)) { decir(""); noEsta(false); pintar(); }
   });
 
   /** Una clave por intento: si se pulsa dos veces o se vuelve de Stripe, el servidor reconoce que es la misma reserva. */
   const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  const porWhatsApp = () => VD.wa(t({ marca: "contratar.mensaje.marca", festival: "contratar.mensaje.festival" }[elegido("quien")] || "contratar.mensaje", {
-    zona: t(`zona.${elegido("region")}`), lugar: campo("lugar").value.trim() ? `, ${campo("lugar").value.trim()}` : "",
-    fecha: fecha ? enPalabras(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : t("contratar.definir"), formato: t(`formato.${elegido("formato")}`),
+  /** El mensaje se arma con lo que lleve escrito: {lugar}, {cuando} y {formato} son frases completas. */
+  const redactar = (claveTexto) => VD.wa(t(claveTexto, {
+    lugar: campo("lugar").value.trim() || t(`contratar.mensaje.${elegido("region")}`),
+    cuando: fecha ? t("contratar.mensaje.dia", { fecha: enPalabras(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) : t("contratar.mensaje.sindia"),
+    formato: t(`contratar.mensaje.${elegido("formato")}`),
   }));
-
-  // El mensaje se arma al tocar el enlace, con lo que lleve escrito.
-  $("#r-cotizar a").addEventListener("click", (e) => { e.currentTarget.href = porWhatsApp(); });
+  const porWhatsApp = () => redactar("contratar.mensaje");
+  $("#r-cotizar a").addEventListener("click", (e) => { e.currentTarget.href = redactar("contratar.mensaje.factura"); });
 
   forma.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -183,7 +201,7 @@
     try {
       const { url } = await VD.enviar("/api/reserva", {
         region: elegido("region"), formato, moneda: VD.moneda, total: precio(formato), fecha, hora: campo("hora").value,
-        horas: estado.reserva.formatos[formato].horas, musicos: estado.reserva.formatos[formato].musicos,
+        horas: estado.reserva.formatos[formato].horas, musicos: estado.reserva.formatos[formato].musicos, sonido: estado.reserva.sonido,
         lugar: campo("lugar").value.trim(), nombre: campo("nombre").value.trim(), correo: campo("correo").value.trim(), telefono: telefono(),
         idioma: VD.idioma, acepto: true, sitio: $("#r-sitio").value, clave,
       });
@@ -193,7 +211,7 @@
       const { codigo, cuerpo: c = {} } = error;
       if (codigo === "precio") {
         // Vicente cambió el precio o lo que incluye mientras la página estaba abierta: se muestra lo nuevo y se vuelve a pedir el pago.
-        if (Number.isInteger(c.total)) { estado.reserva.precios[elegido("region")][formato][VD.moneda] = c.total; Object.assign(estado.reserva.formatos[formato], { horas: c.horas, musicos: c.musicos }); }
+        if (Number.isInteger(c.total)) { estado.reserva.precios[elegido("region")][formato][VD.moneda] = c.total; Object.assign(estado.reserva.formatos[formato], { horas: c.horas, musicos: c.musicos }); estado.reserva.sonido = c.sonido; }
         decir("contratar.error.precio");
       } else if (["ritmo", "lleno", "pagada"].includes(codigo)) decir(`contratar.error.${codigo}`);
       else if (codigo === "fecha_fuera") estado.reserva.hoy = sumar(fecha, 1 - estado.reserva.minimoDias); // la página quedó abierta de un día para otro: ese día ya va por WhatsApp
@@ -211,18 +229,15 @@
   /* Al volver de Stripe el navegador puede cargar la página de nuevo: se conserva lo elegido y la clave, para no abrir otra reserva. */
   const LLAVE = "vd-reserva";
   function guardar() {
-    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, quien: elegido("quien"), region: elegido("region"), formato: elegido("formato"), lugar: campo("lugar").value })); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, region: elegido("region"), formato: elegido("formato"), lugar: campo("lugar").value })); } catch { /* sin almacenamiento */ }
   }
   try {
     const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
     if (g && /^\d{4}-\d\d-\d\d$/.test(g.fecha)) {
       ({ clave, fecha } = g); zonaTocada = true; campo("lugar").value = g.lugar;
-      ["quien", "region", "formato"].forEach((n) => { const x = $$(`input[name=${n}]`, forma).find((r) => r.value === g[n]); if (x) x.checked = true; });
+      ["region", "formato"].forEach((n) => { const x = $$(`input[name=${n}]`, forma).find((r) => r.value === g[n]); if (x) x.checked = true; });
     }
   } catch { /* nada guardado */ }
-  // Un enlace puede traer ya la respuesta: /?quien=festival#contratar
-  const deEnlace = $$("input[name=quien]", forma).find((r) => r.value === VD.consulta.get("quien"));
-  if (deEnlace) deEnlace.checked = true;
 
   let idiomaPintado = "";
   pintores.push(() => {
@@ -230,6 +245,7 @@
     idiomaPintado = VD.idioma;
     pintar();
     if (!falla.hidden) decir(falla.dataset.clave);
+    if (!sinDia.hidden) noEsta(true);
     CAMPOS.forEach((n) => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, true); });
   });
 })();

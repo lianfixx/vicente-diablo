@@ -1,5 +1,33 @@
 # Registro de cambios
 
+## 2026-12-29 · Página para negocios, cobros completos y cuestionario
+- Agente: Claude Code
+- Solicitud: Emi, 29/12/2026: auditar todo; que funcione cada botón; dejar todo listo para operar; configurar Stripe; títulos y redacción sin aspecto de plantilla y sin dos puntos de más; un cuestionario para Vicente completo y claro; que se vea bien en cualquier pantalla, simétrico y limpio; y una página más profesional para casinos, antros, bares, festivales y disqueras. Autoriza publicar cuando esté listo.
+- Página nueva `/contrataciones/`: videos, dónde lo han programado, formatos, sus discos, material para anunciarlo y un formulario que pide lo que toca a cada quien (festival, casino u hotel, bar o antro, marca, disquera). No publica precios. Sustituye a `/prensa/`, que redirige, y se llega por el menú, por la portada, por «Contratar» y por el pie. Un telón de papel cierra una página y abre la otra; con movimiento reducido es un enlace normal.
+- Portada:
+  - Títulos y textos reescritos en los 4 idiomas. Contratar es solo para fiestas particulares, y los negocios tienen su puerta.
+  - Formato de trío. El calendario cierra los días de viaje de cada zona y abre Europa solo en temporada; al tocar un día tachado dice por qué.
+  - Márgenes, columnas y tarjetas parejas; cuatro formatos en dos renglones; menú en un solo renglón.
+- Panel:
+  - «Propuestas»: se contestan por WhatsApp o correo, se vuelven cotización, se marcan como atendidas o se borran. Al crear la cotización, la propuesta queda atendida sola. Se borran solas a los 12 meses.
+  - Avisos al teléfono, cifrados y sin terceros, de propinas, reservas, pagos y propuestas. Se activan en Ajustes.
+  - Devoluciones y reclamaciones de Stripe a la vista. Recordatorios del saldo. «Comprobar» revisa cuenta, permisos y webhook sin encender los cobros.
+  - Cancelar a última hora deja el saldo por cobrar; el cliente puede pagarlo desde su enlace, y mientras deba no se borran sus datos.
+  - Del cuestionario se pasan los precios al formulario y los días a la agenda.
+- Cuestionario de Vicente: 39 preguntas en nueve partes, una por pantalla; las que no le tocan no salen. Contrataciones, horas, sonido, precios por formato y zona, con quién toca y cuánto cambia, noches fijas, festivales, trato, imagen y música, agenda, viajes, papeles, contacto y permisos. Calcula su tabla de precios para que la apruebe o corrija, y guarda el texto que aceptó y el día.
+- Contratos y dinero:
+  - Al cancelar, el panel pregunta quién canceló, calcula lo que toca devolver según las condiciones y lo deja por atender hasta que se devuelve. Un contrato con el anticipo devuelto no cambia de fecha ni cobra el saldo.
+  - Los pagos por transferencia o en efectivo se anotan con «Ya me pagó por fuera»; si había factura, se cierra.
+  - Quién pone el sonido se elige con los precios, se dice antes de pagar y queda en el contrato.
+  - El domicilio de Vicente se escribe en el panel y sale en la reserva, en las cotizaciones y en los textos legales. Antes de encender los cobros reales, el panel dice qué falta.
+- Condiciones y aviso de privacidad, vigentes desde hoy: qué se guarda de una propuesta y por cuánto tiempo, qué pasa si no se paga el saldo, enfermedad o accidente comprobados, y cómo se cuentan los daños cuando ya hubo bonificación (LFPC, art. 92 Ter).
+- Stripe, cuenta «Sistemas Digitales», con autorización de Emi: marca, nombre y prefijo del estado de cuenta (`SISDIG`), recibos y facturas en español con la nota de que no son un CFDI, sin conversión automática de moneda, métodos de pago, depósitos semanales y siete eventos en el webhook. En los cargos de este sitio aparece «SISDIG VICENTE DIABLO». Los cobros reales siguen apagados.
+- Contrato y cotización modelo: trío, enfermedad o accidente, saldo sin pagar, espera y descarga, transmisiones y uso de voz e imagen con inteligencia artificial.
+- Se quitó `sitio/images/vicente-live-celular.webp`, que ya no se usaba.
+- Archivos: `sitio/`, `functions/`, `datos/0003_operacion.sql`, `datos/0004_propuestas.sql`, `herramientas/`, `documentos/`, `pruebas/`, `.github/workflows/publicar-cloudflare.yml`, `README.md`.
+- Verificación: `pruebas/servidor.mjs` (953), `pruebas/preguntas.mjs` (90), `pruebas/verificar.py` y `pruebas/navegador.js` en local y contra la vista previa. Ahí se pagó una reserva con la tarjeta de prueba de Stripe, de punta a punta: anticipo, fecha apartada, contrato y botón del saldo. Seis revisiones independientes (botones, textos, pantallas, servidor, legal y operación), con sus hallazgos corregidos. Medido en 13 anchos, de 320 a 1920 px, y en los 4 idiomas. No se probó en Safari ni en teléfonos físicos, ni un cobro con dinero real.
+- Pendiente: que Stripe confirme por escrito que acepta cobrar por encargo del músico, o una cuenta a nombre de Vicente; sus respuestas, sus precios, su domicilio y quién pone el sonido; y encender los cobros. Las noches fijas necesitan otro modelo de contrato.
+
 ## 2026-12-25 · Cuenta de Stripe activa y permisos de Cloudflare
 - Agente: Claude Code
 - Solicitud: Emi, 25/12/2026: ya terminó lo de Stripe; resolver con su autorización qué hacer con la otra credencial de Cloudflare.
