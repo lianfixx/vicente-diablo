@@ -31,7 +31,8 @@ export const onRequestPost = manejar(async (contexto) => {
   // Sin cambios no se le manda otra factura.
   if (!sinFecha && Object.keys(nuevo).every((k) => nuevo[k] === c[k])) return json({ ok: true });
   const recuperada = ["conflicto", "cancelada"].includes(d.antes?.estado) && !sinFecha; // otro dispositivo ya le puso fecha
-  if (recuperada || (d.antes && Object.keys(nuevo).some((k) => (d.antes[k] || "") !== c[k]))) throw new Falla("estado", 409);
+  const yaCancelada = c.estado === "cancelada" && d.antes && d.antes.estado !== "cancelada"; // lo canceló otro dispositivo
+  if (recuperada || yaCancelada || (d.antes && Object.keys(nuevo).some((k) => (d.antes[k] || "") !== c[k]))) throw new Falla("estado", 409);
 
   // Lo que incluye una reserva del sitio nombra la zona: en otro lugar ya no sería cierta.
   const zona = c.region && nuevo.lugar !== c.lugar ? { region: "", detalle: describir(c.idioma, { ...c, region: "" }) } : {};

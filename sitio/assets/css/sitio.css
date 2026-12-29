@@ -283,8 +283,8 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .trato-aviso { font-weight: 600; font-size: 1.125rem; line-height: 1.4; }
 #trato-resumen { margin-top: .4rem; }
 .trato dl { margin: .8rem 0 1rem; }
-.trato dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding-block: .4rem; }
-.trato dd { margin: 0 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trato dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding-block: .4rem; }
+.trato dd { flex: none; margin: 0 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .trato .hoy { margin-block: .15rem; padding-block: .7rem; border-block: 2px dotted var(--borde); }
 .trato .hoy dt { font-weight: 700; }
 .trato .hoy dd { font-family: var(--titular); font-weight: 400; font-size: 1.6rem; line-height: 1; color: var(--rojo); }
@@ -524,7 +524,7 @@ html { scroll-padding-bottom: 6rem; }
 @media (orientation: landscape) and (max-height: 30rem) and (min-width: 34rem) and (max-width: 59.99rem) { .atajos { display: none; } }
 @media (min-width: 60rem) { .atajos { display: none; } } /* en computadora esas dos puertas ya están en el menú */
 @media (max-width: 47.99rem) and (max-height: 46rem) { .donar { min-height: calc(100svh + 3.6rem); } } /* en pantallas bajas manda la foto: los atajos quedan justo debajo */
-.cotizar a { display: inline-block; padding-block: .45rem; color: var(--tinta); font-weight: 650; }
+.cotizar a { display: inline-block; padding-block: .55rem; color: var(--tinta); font-weight: 650; }
 .cotizar { margin-top: -1.2rem; max-width: none; text-align: center; }
 
 /* En neerlandés, la jota de «wil je» se mete bajo la ele y se lee una sola palabra. */
@@ -642,7 +642,7 @@ ul.par { margin: 1.6rem 0 .9rem; padding: 0; list-style: none; }
 .listo .acciones { margin-top: 1.6rem; }
 .material .par { margin-top: 1.8rem; }
 .material .par p { margin-top: .9rem; }
-.material .acciones, .material [data-copiar] { margin-top: 1.2rem; }
+.material .par .acciones, .material [data-copiar] { margin-top: 1.2rem; }
 .material .redes { margin: 0; padding: 0; }
 .escenario > main { display: block; padding-bottom: clamp(11rem, 20vw, 17rem); }
 @media (min-width: 40rem) { .videos { grid-template-columns: 1fr 1fr; } }
@@ -677,6 +677,7 @@ ul.par { margin: 1.6rem 0 .9rem; padding: 0; list-style: none; }
 }
 #propina .nota a { display: inline-block; padding-block: .75rem; margin-block: -.55rem; }
 .pie a { padding-block: .6rem; }
+@media (max-width: 19rem) { .trato dl div { flex-wrap: wrap; } }
 /* Letra del teléfono al doble: aquí van las que tienen que ganarle a las reglas de arriba. */
 @media (max-width: 17rem) {
   #propuesta .zonas { grid-template-columns: minmax(0, 1fr); }

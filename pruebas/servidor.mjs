@@ -2669,6 +2669,44 @@ await grupo("cancelar a última hora: anular la factura o dejarla por cobrar", a
 });
 
 /* ---------- cuánto se devuelve ---------- */
+await grupo("una pantalla vieja no deshace lo que hizo otra, y una factura anulada a mano se repone", async () => {
+  const env = entorno(), panel = await panelDe(env), nuevo = contratos(env, panel), hoy = hoyMexico();
+  const factura = (id) => S.facturas.get(estadoDe(env, id).factura), visto = (id) => { const { estado, fecha, hora, lugar } = estadoDe(env, id); return { estado, fecha, hora, lugar }; };
+  const pide = async (ruta, x) => { const r = await panel("POST", ruta, x); return r.estado === 200 ? 200 : [r.estado, r.d.error]; };
+
+  const a = await nuevo(), antes = visto(a);
+  await panel("POST", "cancelar", { id: a, quien: "vicente" });
+  const debe = estadoDe(env, a), otra = { id: a, fecha: sumarDias(FECHA, 40), hora: antes.hora, lugar: antes.lugar };
+  es("cancelada en un teléfono: el otro no la revive sin verlo", [await pide("mover", { ...otra, antes }), estadoDe(env, a).estado, estadoDe(env, a).compensar === debe.compensar && debe.compensar > 0], [[409, "estado"], "cancelada", true]);
+  es("viéndola cancelada, sí se le pone otra fecha", [await pide("mover", { ...otra, antes: visto(a) }), estadoDe(env, a).estado], [200, "apartada"]);
+
+  const b = await nuevo();
+  env.DB.filas("UPDATE cotizaciones SET fecha = ?, factura_vence = ? WHERE id = ?", sumarDias(hoy, 5), sumarDias(hoy, 1), b);
+  await panel("POST", "cancelar", { id: b, saldo: "cobrar" });
+  es("ni perdona el saldo que el otro dejó por cobrar", [await pide("cancelar", { id: b, estado: "apartada", fecha: sumarDias(hoy, 5), quien: "cliente", saldo: "anular" }), estadoDe(env, b).por_cobrar, factura(b).status], [[409, "estado"], 1, "open"]);
+  es("«Ya no se lo cobro» sí", [await pide("cancelar", { id: b, saldo: "anular" }), estadoDe(env, b).por_cobrar, factura(b).status], [200, 0, "void"]);
+
+  const c = await nuevo(), primera = factura(c);
+  primera.status = "void";
+  await pedir(env, "GET", `/api/saldo?c=${c}`);
+  es("anulada en Stripe: el cliente ya no ve un botón que no cobra", (await pedir(env, "GET", `/api/cotizacion?c=${c}`)).d.factura_url, null);
+  es("y el panel manda otra", [await pide("factura", { id: c }), factura(c).status, factura(c).id !== primera.id], [200, "open", true]);
+
+  const r = await reservar(env, { fecha: sumarDias(FECHA, 60) });
+  await pagado(env, pagar(paginaDe(r).id));
+  await panel("POST", "cancelar", { id: r.d.id });
+  es("cancelada, la misma pestaña puede volver a reservar ese día", (await reservar(env, { fecha: sumarDias(FECHA, 60) })).estado, 200);
+
+  // Dos errores seguidos de Stripe: cada intento lleva otra clave, porque la primera repite su error un día entero.
+  const d = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(FECHA, 80) })).d.id, claves = () => S.llamadas.filter((l) => l.metodo === "POST" && l.ruta === "/v1/invoices").map((l) => l.clave);
+  S.falla = (l) => l.metodo === "POST" && l.ruta === "/v1/invoices"; S.llamadas.length = 0;
+  await pagado(env, pagar((await abrirPago(env, d)).id));
+  await new Promise((f) => setTimeout(f, 3)); await pide("factura", { id: d }); await new Promise((f) => setTimeout(f, 3)); await pide("factura", { id: d });
+  S.falla = null;
+  es("cada intento es nuevo para Stripe", [claves().length >= 3, new Set(claves().slice(-2)).size], [true, 2]);
+  es("y al volver sale una sola factura", [await pide("factura", { id: d }), [...S.facturas.values()].filter((f) => f.metadata.cotizacion === d).length], [200, 1]);
+});
+
 await grupo("cancelar: cuánto se devuelve según las condiciones", async () => {
   // Días hábiles con los descansos de la ley: 1 de enero, primer lunes de febrero, 25 de diciembre.
   es("días hábiles", [sumarHabiles("2026-12-24", 1), sumarHabiles("2026-12-29", 5), sumarHabiles("2027-01-29", 1), sumarHabiles("2030-09-30", 1)], ["2026-12-28", "2027-01-06", "2027-02-02", "2030-10-02"]);
@@ -3075,6 +3113,17 @@ await grupo("pantalla del panel: propuestas", async () => {
   p = await pantalla(env, panel, "#contratos");
   es("al borrar a un cliente avisa que se va su propuesta", (await p.confirmar(`[data-foco=o-${contrato}]`)).includes("También se borra completa la propuesta que mandó."));
   es("y se va", guardadas(env).some((x) => x.id === dos), false);
+
+  // Lo que se copió de una persona no aparece en la cotización nueva de otra.
+  const tres = guardadas(env).find((x) => x.empresa === "Foro 3").id;
+  await p.tocar(`#c-${tres} [href=#contratos/nueva]`); await p.ir("#contratos/nueva"); await p.ir("#contratos");
+  await p.tocar("#contenido .titulo a"); await p.ir("#contratos/nueva");
+  es("«Nueva cotización» empieza vacía", [p.$("#nombre").value, p.$("#lugar").value, p.$("#contenido").textContent.includes("Lo que pidió")], ["", "", false]);
+
+  const sinPagar = (await panel("POST", "cotizacion", { ...COTIZACION, nombre: "Leo Ruiz", fecha: sumarDias(FECHA, 9) })).d.id;
+  p = await pantalla(env, panel, "#contratos");
+  await p.confirmar(`[data-foco=x-${sinPagar}]`, "click", "si");
+  es("al cancelar una sin pagar dice qué pasó", [p.texto("#b-lista .resultado p"), estadoDe(env, sinPagar).estado], ["Cancelaste la contratación de Leo Ruiz.", "cancelada"]);
 });
 
 await grupo("pantalla del panel: del cuestionario a los precios y la agenda", async () => {
@@ -3112,6 +3161,7 @@ await grupo("pantalla del panel: del cuestionario a los precios y la agenda", as
   const de = (f) => env.DB.filas("SELECT motivo FROM bloqueos WHERE fecha = ?", f)[0]?.motivo;
   es("cada bloqueo con su motivo, sin pisar el que había", [de(dia(5)), de(dia(8)), de(dia(9)), de(dia(10)), de(dia(140)), de(dia(141)) ?? null], ["Evento privado, Puebla", "Familia", "Descanso", "Europa", "Europa", null]);
   es("lo de Europa va marcado y en tramos de 120 días", p.red.enviado.map((x) => x.datos), [{ desde: dia(10), hasta: dia(129), motivo: "Europa", abierto: "europa" }, { desde: dia(130), hasta: dia(140), motivo: "Europa", abierto: "europa" }]);
+  es("y queda como agregada, sin botón", [fila(2).endsWith("Ya está"), filas()[2].querySelector("button")], [true, null]);
   // Se agrega desde dos teléfonos: el segundo tiene la lista vieja.
   env.DB.filas("DELETE FROM conciertos");
   p = await pantalla(env, panel, "#ajustes", lee);

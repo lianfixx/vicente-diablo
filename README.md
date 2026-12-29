@@ -104,6 +104,8 @@ npx wrangler pages deploy --branch nuevo    # vista previa
 npx wrangler pages deploy --branch main     # producción
 ```
 
+Si algo sale mal, en Cloudflare entra a Workers & Pages, `vicente-diablo`, Deployments. En la publicación de producción anterior abre el menú de tres puntos y elige «Rollback to this deployment». Regresa el sitio y las funciones, no la base; para la base está «Respaldo». Después corrige `main`, porque el siguiente cambio se vuelve a publicar.
+
 ## Qué falta para cobrar
 
 Con una llave de prueba todo está abierto. Con la llave real no se cobra nada hasta terminar estos pasos. Al 29/12/2026 está hecho todo lo que se podía hacer sin Vicente y sin Stripe:

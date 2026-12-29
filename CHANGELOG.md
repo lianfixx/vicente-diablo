@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 2026-12-29 · Segunda revisión: arreglos después de publicar
+- Agente: Claude Code
+- Solicitud: Emi, 29/12/2026: que funcione absolutamente todo y publicarlo cuando esté listo.
+- Cómo se hizo: otra revisión independiente (seis revisores y tres que comprobaron cada hallazgo), en parte sobre la versión recién publicada. Se corrigió lo que seguía en pie.
+- Panel: al cancelar una cotización sin pagar vuelve a decir qué pasó. Un dispositivo con la pantalla vieja ya no revive un contrato que otro canceló ni perdona un saldo que se dejó por cobrar. «Nueva cotización» empieza vacía. Una temporada en Europa queda como agregada. Si la factura del saldo se anula a mano en Stripe, se puede mandar otra. Si alguien pide factura fiscal, dice qué datos pedirle.
+- Sitio: después de pagar, la portada ya no dice que ese día está ocupado. En `/contrataciones/`, los botones que llevan al formulario lo abren otra vez después de mandar una propuesta, y «Mandar otra» ya no conserva datos del evento anterior. Importes de la reserva parejos a la derecha, cotización centrada en tableta y cuestionario sin desbordes con la letra al doble.
+- Condiciones de contratación: resumen en inglés, neerlandés y francés. El saldo se describe como enlace de pago, no como factura.
+- `README.md`: cómo regresar a la publicación anterior.
+- Archivos: `sitio/`, `functions/`, `herramientas/generar.py`, `pruebas/servidor.mjs`, `README.md`.
+- Verificación: `pruebas/servidor.mjs` (965, once nuevas), `pruebas/preguntas.mjs` (90), `pruebas/verificar.py` y `pruebas/navegador.js` contra la vista previa.
+- Pendiente: si una devolución falla en el banco del cliente, el panel no lo dice; se ve en Stripe. Es poco frecuente. Lo demás, en las entradas siguientes.
+
+## 2026-12-29 · Publicación de la página para negocios y los cobros
+- Agente: Claude Code
+- Solicitud: Emi, 29/12/2026: dejar todo hecho, conectado y funcionando; publicarlo cuando esté listo.
+- Publicación: PR 14 (ef3ec6e) en https://vicente-diablo.pages.dev, desde `publicar-cloudflare.yml`. Los 87 archivos publicados son iguales a los de `main`. Se aplicaron las migraciones `0003_operacion.sql` y `0004_propuestas.sql`. Los cobros reales siguen apagados.
+- El enlace del cuestionario que ya existía abre las preguntas nuevas y vence el 23/02/2027. No había respuestas anteriores.
+- Archivos: `CHANGELOG.md`.
+- Verificación: `pruebas/navegador.js` contra la vista previa → aprobado (326). Ahí se pagaron con la tarjeta de prueba de Stripe una reserva y dos propinas. En producción, 21 direcciones con la respuesta esperada, cinco pantallas sin errores ni desbordes, y una propuesta de prueba que llegó a la base y se borró. Los datos de prueba del día también se quitaron de la vista previa. No se probó en Safari, en teléfonos físicos ni con dinero real.
+- Pendiente: lo de la entrada siguiente.
+
 ## 2026-12-29 · Página para negocios, cobros completos y cuestionario
 - Agente: Claude Code
 - Solicitud: Emi, 29/12/2026: auditar todo; que funcione cada botón; dejar todo listo para operar; configurar Stripe; títulos y redacción sin aspecto de plantilla y sin dos puntos de más; un cuestionario para Vicente completo y claro; que se vea bien en cualquier pantalla, simétrico y limpio; y una página más profesional para casinos, antros, bares, festivales y disqueras. Autoriza publicar cuando esté listo.

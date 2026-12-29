@@ -274,7 +274,7 @@ window.VD_TEXTOS_MAS = {
     "neg.formato.p2": "De ton côté, il faut un espace à l’abri de la pluie, une alimentation électrique adaptée, un accès pour le matériel et les autorisations. Dis-lui quelle sono tu as et il te dira ce qu’il lui faut en plus.",
     "neg.discos": "Ses disques",
     "neg.discos.p": "Jazzectro est sorti en 2022 et Me dicen El Diablo en 2024. Il a aussi sorti des singles, comme Loco por tu amor.",
-    "neg.discos.boton": "Je suis d’un label",
+    "neg.discos.boton": "Je travaille pour un label",
     "prop.titulo": "Envoie-lui ta proposition",
     "prop.bajada": "Le prix dépend de la ville, des musiciens, des heures et des soirées. Tu reçois un devis écrit avec ce qui est compris et ce qui ne l’est pas.",
     "prop.fiesta": "C’est une fête privée ? Ça se réserve sur la page d’accueil.",

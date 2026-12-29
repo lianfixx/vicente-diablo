@@ -389,9 +389,12 @@
         } catch { /* se reintenta */ }
       }
       if (g.caso === "comprobando") g.caso = "neutro";
+      // Ya pagó: que la portada no le enseñe su propia fecha como un día ocupado.
+      if (["anticipo", "completo"].includes(g.caso)) try { sessionStorage.removeItem("vd-reserva"); } catch { /* sin almacenamiento */ }
       pintarGracias();
       if (["propina", "anticipo", "completo"].includes(g.caso)) confeti();
     })();
+    $("#m-texto").addEventListener("input", () => { if ($("#m-texto").value.trim()) avisar(""); });
     forma2.addEventListener("submit", async (e) => {
       e.preventDefault();
       const boton = $("button", forma2), mensaje = $("#m-texto").value.trim();

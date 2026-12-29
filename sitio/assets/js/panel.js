@@ -179,7 +179,7 @@
       try {
         const r = await tarea();
         await releer();
-        const d = typeof dicho === "function" ? dicho(r) : { texto: dicho };
+        const dijo = typeof dicho === "function" ? dicho(r) : dicho, d = typeof dijo === "string" ? { texto: dijo } : dijo;
         resultado(id, d.texto, d);
       } catch (e) { if (e.codigo !== "sesion") resultadoSinBorrar(id, explicar(e)); }
     });
@@ -658,7 +658,7 @@
         par("Correo", c.correo),
         sitio && par("Lo pidió", mayuscula(elDia(c.creado))),
         activa && c.vale && !c.caducada && par("Vale", `hasta el ${fechaCorta(c.vale)}`)),
-      activa && (c.caducada ? h("p", { class: "nota" }, `Su enlace ya no sirve para pagar porque ${sitio ? "cambiaste o quitaste los precios, o faltan menos de 15 días" : "cada cotización vale 30 días y a más tardar hasta un día antes del evento"}. Si todavía quiere, `, h("a", { href: "#contratos/nueva", onclick: () => { borrador = otraVez(c); } }, "hazle una cotización nueva"), ".") : sinCobro()),
+      activa && (c.caducada ? h("p", { class: "nota" }, `Su enlace ya no sirve para pagar porque ${sitio ? "cambiaste o quitaste los precios, o faltan menos de 15 días" : "cada cotización vale 30 días y a más tardar hasta un día antes del evento"}. Si todavía quiere, `, h("a", { href: "#contratos/nueva", onclick: () => { borrador = { ...otraVez(c), ajeno: true }; } }, "hazle una cotización nueva"), ".") : sinCobro()),
       claveDudosa(c) && h("p", { class: "nota" }, avisoClave(c).trim()),
       c.telefono && !numeroWhatsapp(c.telefono) && h("p", { class: "nota" }, "El teléfono no trae la clave de su país. Al abrir WhatsApp vas a tener que elegir el contacto."),
       sinFactura(c) && h("p", { class: "nota" }, "La factura del saldo no ha salido."),
@@ -694,11 +694,12 @@
     if (sub) abierta = sub;
     // Una propuesta sin atender va primero: es lo que trae a la gente aquí desde el aviso.
     const partes = [bloque("lista", "Contrataciones"), bloque("propuestas", "Propuestas")];
-    return [h("div", { class: "titulo" }, h("h1", { tabindex: "-1" }, "Contratos"), h("a", { class: "boton", href: "#contratos/nueva" }, "Nueva cotización")), ...(propuestas().some((p) => !p.atendida) ? partes.reverse() : partes)];
+    return [h("div", { class: "titulo" }, h("h1", { tabindex: "-1" }, "Contratos"), h("a", { class: "boton", href: "#contratos/nueva", onclick: () => { if (borrador.ajeno) borrador = {}; } }, "Nueva cotización")), ...(propuestas().some((p) => !p.atendida) ? partes.reverse() : partes)];
   };
 
   /* ---------- Propuestas de foros ---------- */
   const PARA = { festival: "Festival o foro", casino: "Casino u hotel", bar: "Bar o antro", marca: "Marca", disquera: "Disquera o editora" };
+  const CFDI = "La necesita. Antes de que pague, pídele RFC, nombre o razón social, régimen fiscal y código postal. El recibo de Stripe no es una factura fiscal.";
   const PIDE = { interes: "Interés", cancion: "Canción", uso: "Uso", formato: "Formato", duracion: "Tiempo", aforo: "Cupo", sonido: "Sonido", espacio: "Espacio", hospedaje: "Hospedaje", trato: "Trato", presupuesto: "Ofrece" };
   const GRACIAS = {
     es: ["Hola, {nombre}. Recibimos tu propuesta de {empresa} para Vicente Diablo. Gracias por escribir. ¿Cuándo te queda bien platicarla?", "Tu propuesta para Vicente Diablo"],
@@ -725,7 +726,7 @@
     return h("li", {}, h("details", { open: abierta === p.id, id: `c-${p.id}`, ontoggle: (e) => { if (e.currentTarget.open) abierta = p.id; else if (abierta === p.id) abierta = ""; } },
       h("summary", { "data-foco": p.id }, h("span", { class: "quien" }, p.empresa), h("span", { class: "donde" }, [p.ciudad, p.cuando].filter(Boolean).join(". ")), h("span", { class: "como" }, PARA[p.para] || "")),
       h("dl", { class: "ficha" },
-        Object.entries(PIDE).map(([k, nombre]) => par(nombre, d[k])), d.factura && par("Factura", "La necesita"), par("Agrega", d.mas),
+        Object.entries(PIDE).map(([k, nombre]) => par(nombre, d[k])), d.factura && par("Factura", CFDI), par("Agrega", d.mas),
         par("Escribe", p.nombre), par("Correo", p.correo),
         par("Teléfono", p.telefono && h("a", { href: `tel:${numeroWhatsapp(p.telefono) ? `+${numeroWhatsapp(p.telefono)}` : p.telefono.replace(/\D/g, "")}` }, p.telefono)),
         par("Llegó", mayuscula(elDia(p.creado))), p.atendida && par("Atendida", mayuscula(elDia(p.atendida)))),
@@ -734,7 +735,7 @@
       h("div", { class: "acciones" },
         p.telefono && h("a", { class: "boton", href: whatsapp(hola, p.telefono), ...afuera }, "WhatsApp"),
         h("a", { class: p.telefono ? "boton-claro" : "boton", href: `mailto:${encodeURIComponent(p.correo).replace("%40", "@")}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(hola)}` }, "Correo"),
-        h("a", { class: "boton-claro", href: "#contratos/nueva", onclick: () => { if (borrador.de !== p.id) borrador = { de: p.id, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: deDonde(p), idioma: p.idioma }; } }, "Hacer cotización"),
+        h("a", { class: "boton-claro", href: "#contratos/nueva", onclick: () => { if (borrador.de !== p.id) borrador = { de: p.id, ajeno: true, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: deDonde(p), idioma: p.idioma }; } }, "Hacer cotización"),
         h("button", { type: "button", class: "enlace", "data-foco": `a-${p.id}`, onclick: (e) => marcar(p, !p.atendida, e.currentTarget) }, p.atendida ? "Regresar a sin atender" : "Atendida"),
         h("button", { type: "button", class: "enlace peligro", "data-foco": `b-${p.id}`, onclick: (e) => borrarPropuesta(p, e.currentTarget) }, "Borrar"))));
   }
@@ -762,7 +763,7 @@
     // Viene de una propuesta: lo que pidieron queda a la vista mientras se le pone precio.
     const pedida = propuestas().find((p) => p.id === b.de), dato = (a, x) => x && h("div", {}, h("dt", {}, a), h("dd", {}, x));
     const f = h("form", { novalidate: true, class: "formulario" }, sinCobro(),
-      pedida && h("details", { class: "mas pedida", open: true }, h("summary", {}, `Lo que pidió ${pedida.empresa}`), h("dl", { class: "ficha" }, dato("Cuándo", pedida.cuando), Object.entries(PIDE).map(([k, nombre]) => dato(nombre, pedida.datos?.[k])), pedida.datos?.factura && dato("Factura", "La necesita"), dato("Agrega", pedida.datos?.mas))),
+      pedida && h("details", { class: "mas pedida", open: true }, h("summary", {}, `Lo que pidió ${pedida.empresa}`), h("dl", { class: "ficha" }, dato("Cuándo", pedida.cuando), Object.entries(PIDE).map(([k, nombre]) => dato(nombre, pedida.datos?.[k])), pedida.datos?.factura && dato("Factura", CFDI), dato("Agrega", pedida.datos?.mas))),
       campo({ id: "nombre", etiqueta: "Cliente", ayuda: "Como quieres que lo lea en su cotización.", maxlength: 80, autocomplete: "off", value: b.nombre || "" }),
       h("div", { class: "par" },
         campo({ id: "fecha", etiqueta: "Fecha", type: "date", min: masDias(D.hoy, 1), value: b.fecha || "" }),
@@ -792,7 +793,7 @@
       choque.textContent = [...avisosDe(e.fecha.value), otras?.length && `Ese día también está cotizado a ${otras.join(" y a ")}. Lo aparta quien pague primero.`].filter(Boolean).join(" ");
       choque.hidden = !choque.textContent; manda.hidden = !manda.textContent;
     };
-    f.addEventListener("input", () => { borrador = { ...Object.fromEntries(new FormData(f)), de: b.de }; cuentas(); });
+    f.addEventListener("input", () => { borrador = { ...Object.fromEntries(new FormData(f)), de: b.de, ajeno: b.ajeno }; cuentas(); });
     f.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, x.trim()])), total = centavos(v.total), p = Number(v.porcentaje);
@@ -993,7 +994,7 @@
     const comprobar = h("button", { type: "button", class: "boton-claro", "data-foco": "comprobar", onclick: (e) => comprobarCobros(e.currentTarget) }, "Comprobar");
     if (D.modo === "prueba") return [h("p", {}, "Están abiertos en modo de prueba. Se puede recorrer todo el pago, pero no se mueve dinero. Al conectar la cuenta real quedan apagados hasta que los enciendas aquí."), h("div", { class: "acciones" }, comprobar)];
     return [
-      h("p", {}, D.cobros ? "Están encendidos. Cualquiera puede dejar propina y tus clientes pagan su anticipo en línea." : "Están apagados. No se puede dejar propina ni pagar anticipos en línea; el sitio manda a WhatsApp. Los saldos ya facturados sí se pueden pagar."),
+      h("p", {}, D.cobros ? "Están encendidos. Cualquiera puede dejar propina y tus clientes pagan su anticipo en línea." : "Están apagados. No se puede dejar propina ni pagar anticipos en línea; el sitio manda a WhatsApp. Quien ya tenía abierta la página de pago todavía puede terminar, y los saldos que ya se mandaron sí se pueden pagar."),
       h("div", { class: "acciones" }, h("button", { type: "button", class: D.cobros ? "boton-claro" : "boton", "data-foco": "cobros", onclick: (e) => cambiarCobros(!D.cobros, "cobros", e.currentTarget) }, D.cobros ? "Apagar cobros" : "Encender cobros"), comprobar),
       h("p", { class: "nota" }, "Comprobar revisa la conexión con Stripe de principio a fin. No cobra, no manda correos y no cambia nada."),
     ];
@@ -1209,7 +1210,7 @@
   /* Lo que falta por agregar. Una presentación pública solo repite a otra del mismo día; lo demás sobra si el día ya está ocupado. */
   function diasPorAgregar(d) {
     const faltan = [];
-    for (let f = d.desde; f <= d.hasta; f = masDias(f, 1)) if (!(d.que === "publico" ? tocaEn(f) : motivoDe(f) || vendida(f) || tocaEn(f))) faltan.push(f);
+    for (let f = d.desde; f <= d.hasta; f = masDias(f, 1)) if (!(d.que === "publico" ? tocaEn(f) : motivoDe(f) || (d.que === "europa" && enEuropa(f)) || vendida(f) || tocaEn(f))) faltan.push(f);
     return faltan;
   }
   /* Junta días seguidos en tramos de hasta 120, que es lo que se puede bloquear de una vez. */
