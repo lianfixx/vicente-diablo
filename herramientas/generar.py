@@ -62,12 +62,12 @@ INDEX = (SITIO / "index.html").read_text(encoding="utf-8")
 CABECERA = re.search(r"<a class=\"saltar\".*?</header>", INDEX, re.S).group(0)
 PIE = re.search(r"<footer class=\"pie\">.*?</footer>", INDEX, re.S).group(0)
 VENTANA = re.search(r'<dialog class="video".*?</dialog>', INDEX, re.S).group(0)
-VIDEOS = re.findall(r'<li><a class="video-boton".*?</li>', INDEX, re.S)
 # En páginas interiores el menú apunta a la portada.
 CABECERA_INT = re.sub(r'href="#(?!contenido)', 'href="/#', CABECERA)
 
 
-def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase="", cabeza="", guiones=(), final="", imagen=("og", "Vicente Diablo ríe frente al micrófono con camisa de flores")):
+def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase="", cabeza="", guiones=(), final="", imagen=("og", ES["foto.donar"]), cielo=None):
+    """`cielo` es el número del cielo de papel (cielo.js) con el que abre una página que lo lleva, como la portada."""
     robots = "" if indexar else '\n<meta name="robots" content="noindex">'
     canon = f"""
 <meta property="og:title" content="{html.escape(titulo)}">
@@ -83,13 +83,13 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase=""
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{DOMINIO}{ruta}">""" if indexar else ""
     return f"""<!doctype html>
-<html lang="es-MX">
+<html lang="es-MX"{f' data-nivel="{cielo}"' if cielo else ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{html.escape(titulo)}</title>
 <meta name="description" content="{html.escape(descripcion)}">{robots}
-<meta name="theme-color" content="{"#CC0033" if roja else "#1F0B12" if clase == "escenario" else "#FFFFFF"}">{canon}
+<meta name="theme-color" content="{"#CC0033" if roja else "#FCE49A" if cielo else "#FFFFFF"}">{canon}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>{cabeza}
@@ -97,7 +97,7 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase=""
 <link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/telon.js"></script>
 {"".join(f'<script src="/assets/js/{g}.js" defer></script>' + chr(10) for g in ("textos", *(g for g in guiones if g.startswith("textos")), "datos", "app", *(g for g in guiones if not g.startswith("textos"))))}</head>
-<body class="interna{" roja" if roja else ""}{f" {clase}" if clase else ""}">
+<body class="{clase if cielo else "interna" + (" roja" if roja else "") + (f" {clase}" if clase else "")}">
 {CABECERA_INT}
 <main id="contenido"{"" if clase else ' class="interior"'}>
 {cuerpo}
@@ -268,102 +268,122 @@ def gracias():
 <p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
 <p class="acciones"><a class="boton" id="g-escribir" href="/contacto/?motivo=2" data-t="gracias.escribir" hidden>Decirnos qué prefieres</a><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
 </section>
-<figure class="baile"><img srcset="/images/vicente-acordeon-800.webp 800w, /images/vicente-acordeon.webp 1400w" sizes="(min-width: 60rem) 46vw, 100vw" src="/images/vicente-acordeon-800.webp" width="800" height="533" alt="" data-t-alt="foto.fiesta"></figure>"""
+<svg class="figura cara" viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg>"""
     destino = SITIO / "gracias" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
 
 
 def contrataciones():
-    """La página para festivales, casinos, bares, marcas, gobiernos y disqueras. Cada dato sale de fuentes públicas (enlazadas aquí y en CHANGELOG.md)."""
+    """La página para festivales, casinos, bares, empresas, gobiernos y disqueras. Cada dato sale de fuentes públicas (enlazadas aquí y en CHANGELOG.md)."""
     afuera = 'target="_blank" rel="noopener"'
-    todos = "festival casino bar marca gobierno"
+    quienes = ("festival", "casino", "bar", "marca", "gobierno", "disquera")
+    todos = " ".join(quienes[:-1])
+    spotify = "https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM"
 
-    def opciones(grupo, claves):
-        """Lo que se manda va en español, porque lo lee Vicente; lo que se ve, en el idioma de la página."""
-        return f'<option value="" data-t="prop.{"interes.0" if grupo == "interes" else "sinelegir"}"></option>' + "".join(
-            f'<option value="{html.escape(ES[f"prop.{k}"])}" data-t="prop.{k}"></option>' for k in claves)
+    def para(q):
+        """Quién ve cada cosa. Sin JavaScript se queda como la ve un festival."""
+        return f' data-para="{q}"{"" if "festival" in q.split() else " hidden"}' if q else ""
 
-    def campo(n, control, quienes="", falla=False, ancho=False, texto=""):
-        para = f' data-para="{quienes}"' if quienes else ""
-        aviso = f'<p class="falla" id="p-{n}-f" hidden></p>' if falla else ""
-        return f'<div class="campo{" campo-ancho" if ancho else ""}"{para}><label for="p-{n}" data-t="{texto or f"prop.{n}"}"></label>{control}{aviso}</div>'
+    def hueco(n, control, q="", frase="", que="", clase=""):
+        """Un renglón de la carta: la frase, lo que se pide y dónde se escribe."""
+        falla = f'<p class="falla" id="p-{n}-f" hidden></p>' if f'"p-{n}-f"' in control else ""
+        return (f'<div class="hueco{clase}"{para(q)}><label for="p-{n}"><b id="p-{n}-d" data-t="{frase or f"carta.{n}"}"></b> <span id="p-{n}-q" data-t="{que or f"carta.{n}.que"}"></span></label>'
+                f'{control}{falla}</div>')
 
-    def escribir(n, largo, extra="", obligatorio=False, tipo="text", **mas):
-        describe = " ".join([f"p-{n}-f"] * bool(mas.get("falla")) + [f"p-{n}-a"] * bool(mas.get("ejemplo")))
-        control = f'<input id="p-{n}" name="{n}" type="{tipo}" maxlength="{largo}"{f" {extra}" if extra else ""}{" aria-required=" + chr(34) + "true" + chr(34) if obligatorio else ""}{f" aria-describedby={chr(34)}{describe}{chr(34)}" if describe else ""}>'
-        if mas.pop("ejemplo", False):
-            control += f'<p class="ayuda" id="p-{n}-a"></p>'
-        return campo(n, control, **mas)
-
-    def lista(n, grupo, claves, quienes, texto="", obligatorio=False, falla=False, ancho=False):
+    def escribir(n, largo, extra='autocomplete="off"', obligatorio=False, tipo="text", **mas):
         requerido = ' aria-required="true"' if obligatorio else ""
-        describe = f' aria-describedby="p-{n}-f"' if falla else ""
-        return campo(n, f'<select id="p-{n}" name="{n}"{requerido}{describe}>{opciones(grupo, claves)}</select>', quienes, falla, ancho, texto)
+        describe = f' aria-describedby="p-{n}-f"' if obligatorio or tipo == "tel" else ""
+        return hueco(n, f'<input id="p-{n}" name="{n}" type="{tipo}" maxlength="{largo}" {extra}{requerido}{describe}>', **mas)
 
-    donde = "".join(f'<li{f" data-fecha={chr(34)}{f}{chr(34)}" if f else ""}><a href="{u}" {afuera}><b{t}</b><span data-t="{p}"></span></a></li>' for f, u, t, p in (
-        ("2027-02-18", "https://musicon.nl/event/latin-night-live-vicente-diablo/", ' data-t="neg.musicon">', "neg.musicon.p"),
-        ("", "https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/", ">Amsterdam Dance Event", "neg.ade.p"),
-        ("", "https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/", ' data-t="neg.pollenca">', "neg.pollenca.p"),
+    def elegir(n, valores, obligatorio=False, inicial=("", "carta.elegir"), **mas):
+        """Lo que se manda va en español, porque lo lee Vicente; lo que se ve, en el idioma de la página."""
+        requerido = ' aria-required="true" aria-describedby="p-{n}-f"'.format(n=n) if obligatorio else ""
+        opciones = "".join(f'<option value="{html.escape(v)}" data-t="{k}"></option>' for v, k in (inicial, *((v, f"carta.{n}.{i}") for i, v in enumerate(valores, 1))))
+        return hueco(n, f'<select id="p-{n}" name="{n}"{requerido}>{opciones}</select>', **mas)
+
+    puas = "".join(f'<label><input type="radio" name="para" value="{q}" form="propuesta-forma"{" checked" if q == "festival" else ""}><span class="pua" data-t="pua.{q}"></span></label>' for q in quienes)
+    remite = f'<select id="p-quien" autocomplete="off">{"".join(f"""<option value="{q}" data-t="carta.para.{q}"></option>""" for q in quienes)}</select>'
+    donde = "".join(f'<li{f" data-fecha={chr(34)}{f}{chr(34)}" if f else ""}><a href="{u}" {afuera}><b{t}</b><span><span data-t="{p}"></span>{mas}</span></a></li>' for f, u, t, p, mas in (
+        ("2027-02-18", "https://musicon.nl/event/latin-night-live-vicente-diablo/", ' data-t="neg.musicon">', "neg.musicon.p", '<u data-t="fechas.enlace"></u>'),
+        ("", "https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/", ">Amsterdam Dance Event", "neg.ade.p", ""),
+        ("", "https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/", ' data-t="neg.pollenca">', "neg.pollenca.p", ""),
+        ("", "https://www.fodors.com/world/mexico-and-central-america/mexico/oaxaca/places/puerto-escondido/things-to-do/nightlife", ' data-t="neg.atemoztli">', "neg.cita", "<u>Fodor’s Travel</u>"),
     ))
-    quienes = "".join(f'<label><input type="radio" name="para" value="{k}"{" checked" if k == "festival" else ""}><span data-t="prop.{k}"></span></label>' for k in ("festival", "casino", "bar", "marca", "gobierno", "disquera"))
-    cuerpo = f"""<section class="foro" aria-labelledby="foro-titulo">
-<div class="foro-foto"><img srcset="/images/vicente-foro-760.webp 760w, /images/vicente-foro-1200.webp 1200w, /images/vicente-foro.webp 2200w" sizes="(min-width: 60rem) 118vw, 150vw" src="/images/vicente-foro-1200.webp" width="1200" height="800" alt="" data-t-alt="foto.solo" fetchpriority="high"></div>
-<div class="foro-texto"><h1 id="foro-titulo" data-t="neg.titulo"></h1>
-<p class="entrada" data-t="neg.bajada"></p>
-<p class="acciones"><a class="boton-dar" href="#propuesta" data-t="neg.proponer"></a><a class="boton-claro" href="#verlo" data-t="neg.verlo"></a></p></div>
-</section>
-<section class="tramo" id="verlo" aria-labelledby="verlo-t"><h2 id="verlo-t" data-t="neg.videos"></h2>
-<ul class="par videos">{VIDEOS[0]}{VIDEOS[1]}</ul><p class="nota" data-t="musica.youtube"></p></section>
-<section class="tramo donde" aria-labelledby="donde-t"><div><h2 id="donde-t" data-t="neg.donde"></h2>
-<figure class="cita"><blockquote data-t="neg.cita"></blockquote><figcaption><a href="https://www.fodors.com/world/mexico-and-central-america/mexico/oaxaca/places/puerto-escondido/things-to-do/nightlife" {afuera}>Fodor’s Travel</a>, <span data-t="neg.cita.de"></span></figcaption></figure></div>
-<ul id="donde-lista">{donde}</ul></section>
-<section class="tramo par" aria-labelledby="formato-t">
-<div class="mitad"><img src="/images/formato-grupo.webp" width="1280" height="882" alt="" data-t-alt="foto.banda" loading="lazy"><h2 id="formato-t" data-t="neg.formato"></h2><p data-t="neg.formato.p"></p><p data-t="neg.formato.p2"></p></div>
-<div class="mitad"><div class="portadas"><img src="/images/disco-jazzectro.webp" width="640" height="640" alt="" loading="lazy"><img src="/images/disco-me-dicen-el-diablo.webp" width="640" height="640" alt="" loading="lazy"></div><h2 data-t="neg.discos"></h2><p data-t="neg.discos.p"></p>
-<p class="enlaces"><a href="https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM" {afuera}>Spotify</a> <a href="https://music.apple.com/mx/artist/vicente-diablo/1616558530" {afuera}>Apple Music</a> <a href="#propuesta" data-elige="disquera" data-t="neg.discos.boton"></a></p></div>
-</section>
-<section class="propuesta" id="propuesta" aria-labelledby="propuesta-t">
-<div class="pacto"><h2 id="propuesta-t" data-t="prop.titulo"></h2><p data-t="prop.bajada"></p>
-<p class="enlaces"><a href="/#contratar" data-t="prop.fiesta"></a> <a href="/contacto/" data-t="pie.dudas"></a></p></div>
-<div class="hoja">
-<form id="propuesta-forma" method="dialog" novalidate>
-<fieldset class="paso"><legend data-t="prop.para"></legend><div class="zonas">{quienes}</div><p class="nota" id="p-ayuda" role="status"></p></fieldset>
-<div class="datos">
-{lista("interes", "interes", [f"interes.{i}" for i in range(1, 6)], "disquera", obligatorio=True, falla=True, ancho=True)}
-{escribir("empresa", 80, 'autocomplete="organization"', True, falla=True, texto="prop.empresa.festival")}
-{escribir("ciudad", 80, 'autocomplete="off"', True, falla=True, quienes=todos)}
-{escribir("cuando", 100, 'autocomplete="off"', True, falla=True, ejemplo=True, ancho=True)}
-{escribir("nombre", 80, 'autocomplete="name"', True, falla=True)}
-{escribir("correo", 120, 'autocomplete="email" spellcheck="false"', True, "email", falla=True)}
-{escribir("telefono", 30, 'autocomplete="tel"', tipo="tel", falla=True, ancho=True)}
-<div class="campo campo-ancho trampa" aria-hidden="true"><label for="p-sitio">Sitio web</label><input id="p-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
+    discos = "".join(f'<li><img src="/images/disco-{d}.webp" width="640" height="640" alt="" loading="lazy"><b>{t}</b><span>{a}</span></li>' for d, t, a in (
+        ("dirt-surf", "Dirt Surf", 2026), ("loco-por-tu-amor", "Loco por tu amor", 2026), ("me-dicen-el-diablo", "Me dicen El Diablo", 2024), ("jazzectro", "Jazzectro", 2022)))
+    si_no = ("Sí", "Una parte", "No")
+    triangulo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>'
+    cuerpo = f"""<section class="donar" id="portada" aria-labelledby="frase">
+<div class="arriba">
+<canvas class="cielo" id="cielo" aria-hidden="true"></canvas>
+<h1 id="frase"><span data-t="frase.fija"></span> <span class="palabra" id="palabra"><span data-t="frase.festival"></span></span></h1>
+<svg class="olas olas-anchas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+<path class="ola-1" d="M-80 304C120 230 440 222 684 336S980 700 1200 724 1450 660 1680 700V960H-80Z"/>
+<path class="ola-2" d="M-80 338C110 262 420 258 664 374S960 738 1180 764 1460 712 1680 740V960H-80Z"/>
+<path class="ola-3" d="M-80 368C100 296 400 290 644 408S940 776 1160 802 1470 760 1680 784V960H-80Z"/>
+<path class="ola-4" d="M-80 386C96 316 392 310 632 428S930 798 1150 826 1474 788 1680 812V960H-80Z"/>
+</svg>
+<svg class="olas olas-chicas" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+<path class="ola-1" d="M-40 34C20 6 70 8 120 34S230 60 280 34 380 10 440 32V110H-40Z"/>
+<path class="ola-2" d="M-40 48C10 66 60 66 110 46S210 18 270 44 390 64 440 44V110H-40Z"/>
+<path class="ola-3" d="M-40 66C20 42 80 44 130 64S240 84 300 62 400 48 440 62V110H-40Z"/>
+<path class="ola-4" d="M-40 78C20 56 80 58 130 76S240 94 300 74 400 60 440 74V110H-40Z"/>
+</svg>
+<div class="escena"><div class="sala"><div class="marco" id="sol" data-foto="festival">
+<img srcset="/images/vicente-foro-760.webp 760w, /images/vicente-foro-1200.webp 1200w, /images/vicente-foro.webp 2200w" sizes="(min-width: 60rem) 60vw, 92vw" src="/images/vicente-foro-1200.webp" width="1200" height="800" alt="" data-t-alt="foto.solo" data-de="festival" fetchpriority="high">
+<a class="ver" id="ver" href="https://www.youtube.com/watch?v=jdfA8uPL8L0" data-video="jdfA8uPL8L0" {afuera}>{triangulo}<span data-t="neg.videos"></span></a>
+<a class="ver" id="oir" href="{spotify}" {afuera} hidden>{triangulo}<span data-t="neg.oir"></span></a>
+</div></div></div>
 </div>
-<details class="mas"><summary data-t="prop.mas.t"></summary><div class="datos">
-{lista("formato", "formato", ["formato.solo", "formato.duo", "formato.trio", "formato.banda", "formato.el"], todos)}
-{lista("duracion", "duracion", [f"duracion.{i}" for i in range(1, 5)], todos)}
-{lista("aforo", "aforo", [f"aforo.{i}" for i in range(1, 5)], "festival bar marca gobierno")}
-{escribir("espacio", 60, 'autocomplete="off"', quienes="casino")}
-{lista("sonido", "sonido", ["si", "parte", "no"], todos)}
-{lista("hospedaje", "hospedaje", ["si", "parte", "no"], "festival casino gobierno")}
-{lista("trato", "trato", [f"trato.{i}" for i in range(1, 5)], "bar")}
-{escribir("cancion", 100, 'autocomplete="off"', quienes="disquera")}
-{escribir("uso", 120, 'autocomplete="off"', ejemplo=True, quienes="marca disquera")}
-{escribir("presupuesto", 60, 'autocomplete="off"')}
-<div class="campo campo-ancho"><label for="p-mas" data-t="prop.mas"></label><textarea id="p-mas" name="mas" maxlength="600" rows="3"></textarea></div>
-<label class="casilla campo-ancho" data-para="{todos}"><input type="checkbox" id="p-factura" name="factura"><span data-t="prop.factura"></span></label>
+<div class="eleccion">
+<p class="toca" data-t="frase.toca"></p>
+<fieldset><legend class="remate" data-t="frase.quien"></legend><svg class="cola" id="cola" aria-hidden="true"><path/></svg><div class="puas">{puas}</div></fieldset>
+<a class="boton-dar" id="proponer" href="#propuesta" data-t="frase.boton"></a>
+<p class="nota" id="nota" data-t="frase.nota"></p>
+</div>
+</section>
+<section class="tramo"{para(todos)} aria-labelledby="donde-t"><h2 id="donde-t" data-t="neg.donde"></h2><ul id="donde-lista">{donde}</ul></section>
+<section class="tramo"{para("disquera")} aria-labelledby="discos-t"><div><h2 id="discos-t" data-t="neg.discos"></h2><p class="enlaces"><a href="{spotify}" {afuera}>Spotify</a> <a href="https://music.apple.com/mx/artist/vicente-diablo/1616558530" {afuera}>Apple Music</a></p></div><ul id="discos-lista">{discos}</ul></section>
+<section class="tramo carta" id="propuesta" aria-labelledby="carta-t">
+<div id="carta-pie"><h2 id="carta-t" data-t="carta.titulo"></h2><p class="enlaces"><a href="/#contratar" data-t="carta.fiesta"></a></p></div>
+<form id="propuesta-forma" method="dialog" novalidate>
+<noscript><p data-t="carta.sinjs"></p></noscript>
+<div class="renglones">
+{hueco("quien", remite, frase="carta.para", que="carta.para.que")}
+{elegir("interes", ("Publicar música con él", "Usar una canción en cine, serie o anuncio", "Grabar una colaboración", "Editar sus canciones", "Otra cosa"), True, q="disquera")}
+{escribir("empresa", 80, 'autocomplete="organization"', True, frase="carta.empresa.festival", que="carta.empresa.que.festival")}
+{escribir("cancion", 100, q="disquera")}
+{escribir("ciudad", 80, obligatorio=True, q=todos)}
+{escribir("cuando", 100, obligatorio=True, frase="carta.cuando.festival", que="carta.cuando.que.festival")}
+{elegir("formato", ("Solo", "Dúo", "Trío", "Banda"), inicial=("Que él proponga", "carta.formato.0"), q=todos)}
+{elegir("aforo", ("Hasta 100", "De 101 a 300", "De 301 a 1,000", "Más de 1,000"), q="festival casino gobierno")}
+{elegir("trato", ("Cantidad fija", "Porcentaje de la entrada", "Una parte fija y un porcentaje"), inicial=("Lo hablamos", "carta.trato.0"), q="bar")}
+{escribir("uso", 120, q="marca disquera", frase="carta.uso.marca", que="carta.uso.que.marca")}
+{escribir("nombre", 80, 'autocomplete="name"', True)}
+{escribir("correo", 120, 'autocomplete="email" spellcheck="false"', True, "email")}
+</div>
+<label class="casilla"{para(todos)}><input type="checkbox" id="p-factura" name="factura"><span data-t="carta.factura"></span></label>
+<details class="mas"><summary data-t="carta.mas"></summary><div class="renglones">
+{elegir("duracion", ("Un set de 45 minutos", "Un set de 60 a 90 minutos", "Dos sets", "Tres sets o más"), q=todos)}
+{escribir("espacio", 60, q="casino")}
+{elegir("sonido", si_no, q=todos)}
+{elegir("hospedaje", si_no, q="festival casino gobierno")}
+{escribir("presupuesto", 60)}
+{escribir("telefono", 30, 'autocomplete="tel"', tipo="tel")}
+{hueco("mas", '<textarea id="p-mas" name="mas" maxlength="600" rows="2"></textarea>', frase="carta.tambien", que="carta.tambien.que", clase=" entero")}
 </div></details>
+<div class="trampa" aria-hidden="true"><label for="p-sitio">Sitio web</label><input id="p-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
 <p class="falla" id="p-falla" role="alert" hidden></p>
-<button class="boton-dar" id="p-enviar" type="submit" data-t="prop.enviar"></button>
-<p class="nota" id="p-nota"><span data-t="prop.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
+<button class="boton-dar" id="p-enviar" type="submit" data-t="frase.boton"></button>
+<p class="nota"><span data-t="carta.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
 </form>
-<div class="listo" id="p-listo" hidden><h3 tabindex="-1" data-t="prop.listo.t"></h3><p data-t="prop.listo.p"></p><p class="acciones"><button class="boton-claro" id="p-otra" type="button" data-t="prop.listo.otra"></button></p></div>
-</div></section>"""
+<div class="listo" id="p-listo" hidden><h2 tabindex="-1" data-t="carta.listo.t"></h2><p data-t="carta.listo.p"></p><button class="boton-claro" id="p-otra" type="button" data-t="carta.listo.otra"></button></div>
+</section>"""
     destino = SITIO / "contrataciones" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    foto = '\n<link rel="preload" as="image" imagesrcset="/images/vicente-foro-760.webp 760w, /images/vicente-foro-1200.webp 1200w, /images/vicente-foro.webp 2200w" imagesizes="(min-width: 60rem) 118vw, 150vw" fetchpriority="high">'
-    destino.write_text(rellenar(pagina("/contrataciones/", ES["neg.pestana"], ES["neg.descripcion"], cuerpo, clase="escenario", cabeza=foto,
-                                       guiones=("textos-contrataciones", "videos", "contrataciones"), final="\n" + VENTANA, imagen=("og-contrataciones", ES["foto.solo"]))), encoding="utf-8")
+    destino.write_text(rellenar(pagina("/contrataciones/", ES["neg.pestana"], ES["neg.descripcion"], cuerpo, clase="portada negocios", cielo=5,
+                                       guiones=("textos-contrataciones", "cielo", "videos", "contrataciones"), final="\n" + VENTANA, imagen=("og-contrataciones", ES["foto.solo"]))), encoding="utf-8")
 
 
 # Cómo se describe a Vicente en la ficha que leen los buscadores.

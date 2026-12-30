@@ -7,11 +7,12 @@
 (() => {
   "use strict";
   const $ = (s, en = document) => en.querySelector(s);
-  const { aplica, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, cantidad, dinero, unir, PREGUNTEN, PUBLICA, PRIVADA, EUROPA } = VD_REGLAS;
+  const { aplica, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, dias, cantidad, dinero, unir, marcaDe, CONFIANZA, DIAS_PERSONAL, PREGUNTEN, PUBLICA, PRIVADA, EUROPA } = VD_REGLAS;
   const contenido = $("#contenido"), sigue = $("#sigue"), atras = $("#atras"), falla = $("#falla");
   const PENDIENTE = "vd-cuestionario-cambios";
   const token = location.hash.slice(1);
   let R = {}, terminado = false; // respuestas y si ya las envió
+  let borra = "";                // hasta qué día se queda lo personal que ya envió
   let servidor = {};             // lo último que se sabe que tiene el servidor
   let pendientes = {};           // pregunta → { valor (null si se borró), antes: [lo que tenía o pudo quedar en el servidor] }
   let paso = "inicio";           // "inicio", el id de una pregunta, "revision" o "fin"
@@ -56,9 +57,9 @@
     const r = await fetch("/api/cuestionario", { headers: { Authorization: `Bearer ${token}` } });
     if (sinAcceso(r)) return false;
     if (!r.ok) throw new Error(String(r.status));
-    const { respuestas, terminado: ya } = await r.json();
+    const { respuestas, terminado: ya, borra: hasta } = await r.json();
     servidor = respuestas && typeof respuestas === "object" && !Array.isArray(respuestas) ? respuestas : {};
-    terminado ||= !!ya;
+    terminado ||= !!ya; borra = hasta || borra;
     return true;
   }
   /* Lo que faltó guardar vale solo si nadie cambió esa pregunta desde otro lado. La que está a la vista sí se conserva. */
@@ -129,7 +130,7 @@
   });
 
   /* ---------- Controles ---------- */
-  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 80 KB del servidor
+  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 160 KB del servidor
   const limpio = (v) => (typeof v === "string" ? v.trim() : "");
   const nada = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
   /* Lo que ya viene escrito vale como respuesta cuando toca «Siguiente», no antes. */
@@ -227,7 +228,7 @@
     grupo: () => null,
     filas: (p) => {
       const caja = h("div", { class: "filas-dias" }), TOPE = 40;
-      let filas = [...(suya(p).filas || [])], abierta = -1;
+      let filas = [...(suya(p).filas || [])], abierta = R[p.id] == null && filas.length === 1 ? 0 : -1; // la que ya viene escrita se abre para completarla
       // Una lista vacía también es respuesta: quitó la que ya venía.
       const guarda = () => { const v = { ...suya(p), filas: filas.map((f) => Object.fromEntries(Object.entries(f).filter(([, x]) => !nada(x)))) }; poner(p, v); };
       const pinta = (foco) => {
@@ -238,14 +239,17 @@
       };
       const editor = (f, i) => {
         const pon = (k, v) => { f = filas[i] = { ...f, [k]: v }; guarda(); };
-        const dia = (k, etiqueta) => h("div", { class: "campo", "data-campo": `r-${k}-${i}` }, h("label", { for: `r-${k}-${i}` }, etiqueta), h("input", { type: "date", id: `r-${k}-${i}`, value: f[k] || "", oninput: (e) => pon(k, e.currentTarget.value) }));
-        const texto = (k, etiqueta) => escrito({ id: `r-${k}-${i}`, etiqueta, valor: f[k], maximo: 80, alCambiar: (v) => pon(k, v) });
+        const dia = (k, etiqueta, tipo = "date") => h("div", { class: "campo", "data-campo": `r-${k}-${i}` }, h("label", { for: `r-${k}-${i}` }, etiqueta), h("input", { type: tipo, id: `r-${k}-${i}`, value: f[k] || "", oninput: (e) => pon(k, e.currentTarget.value) }));
+        const texto = (k, etiqueta, maximo = 80) => escrito({ id: `r-${k}-${i}`, etiqueta, valor: f[k], maximo, alCambiar: (v) => pon(k, v) });
+        const camino = (k, etiqueta) => toques({ id: `r-${k}-${i}`, etiqueta, opciones: [["Ninguno", "0"], "1", "2", "3"], valor: f[k], alCambiar: (v) => pon(k, v) });
         const cuerpo = h("div", { class: "fila-datos" });
         const segun = () => cuerpo.replaceChildren(...(!f.que ? [] : [
           variosDias(f) ? h("div", { class: "par" }, dia("desde", "Desde"), dia("hasta", "Hasta")) : dia("desde", "Día"),
           [PUBLICA, PRIVADA].includes(f.que) && texto("lugar", f.que === PUBLICA ? "Lugar" : "Lugar, si lo quieres decir"),
           ([PUBLICA, PRIVADA].includes(f.que) || f.que === EUROPA) && texto("ciudad", "Ciudad"),
-        ].filter(Boolean)));
+          f.que === PUBLICA && [dia("hora", "Hora, si ya la sabes", "time"), texto("enlace", "Enlace de los boletos, si hay", 300)],
+          [PUBLICA, PRIVADA].includes(f.que) && [camino("antes", "Días que necesitas para llegar"), camino("despues", "Días para regresar")],
+        ].flat().filter(Boolean)));
         segun();
         return h("div", { class: "fila", role: "group", "aria-label": `Fecha ${i + 1}` },
           toques({ id: `r-que-${i}`, etiqueta: "¿Qué es?", columnas: 2, opciones: p.que, valor: f.que, alCambiar: (v) => { pon("que", v); segun(); } }), cuerpo,
@@ -315,22 +319,22 @@
     if (paso === "inicio") {
       const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
       return pantalla({}, h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
-        h("p", {}, hechas ? `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.` : "Con esto tu página puede cotizar, apartar fechas y preparar tus contratos sin preguntarte cada vez."),
-        h("p", {}, `${hechas ? "" : "Toma unos 25 minutos y casi todo se contesta con un toque. Solo te preguntamos por quienes tú marques, sean fiestas, bares, festivales o empresas. "}Se guarda solo. Puedes dejarlo a medias y volver con este mismo enlace. Si no quieres escribir, usa el micrófono de tu teclado.`),
-        h("p", {}, "Lo que dice «Privado» no se publica."),
+        hechas ? h("p", {}, `Qué bueno que volviste. Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : [
+          h("p", {}, "Queremos conocerte bien para que tu página conteste como lo harías tú. Con lo que nos cuentes, ella da tus precios, aparta tus fechas y prepara tus contratos. Tú te ocupas de tocar."),
+          h("p", {}, "Contesta como si lo platicaras. Casi todo es tocar una opción y, donde hay que escribir, puedes dictarle al teléfono. Si haces de todo, toma cerca de una hora. Se guarda solo y puedes hacerlo en ratos, siempre con este mismo enlace.")],
+        R._borrado ? h("p", {}, "Lo personal que contestaste ya se borró.") : CONFIANZA.map((x) => h("p", {}, x)),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
-          hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo")),
-        h("p", { class: "nota" }, "Tus respuestas las reciben Emi y Sistemas Digitales, que lleva tu página. Se usan para tu página, tus contratos y para contestarle a quien te quiera contratar. Para corregirlas o borrarlas, escríbele a Emi."),
-        h("p", { class: "nota" }, h("a", { class: "suelto", href: "/legal/privacidad/", target: "_blank", rel: "noopener" }, "Aviso de privacidad"))));
+          hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
     }
     if (paso === "fin") {
       const pide = porMandar(R), faltan = faltantes().length;
       const mensaje = `Hola, Emi. Ya contesté las preguntas de mi página. Te mando ${unir(pide.map((x) => x[1]))}.`;
-      return pantalla({}, h("h1", {}, "Gracias, Vicente. Ya quedó"), h("div", { class: "pregunta" },
+      return pantalla({}, h("h1", {}, faltan > 0 ? "Gracias, Vicente. Ya casi queda" : "Gracias, Vicente. Ya quedó"), h("div", { class: "pregunta" },
         faltan > 0 && h("p", {}, faltan === 1 ? "Te faltó una pregunta que sí necesitamos. Con este mismo enlace la contestas cuando quieras." : `Te faltaron ${faltan} preguntas que sí necesitamos. Con este mismo enlace las contestas cuando quieras.`),
+        h("p", {}, `${R._borrado ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre con este enlace y se borra a más tardar el ${dias(borra)}.` : ""} Lo que escribamos de tu historia te lo enseñamos antes de publicarlo.`.trim()),
         h("p", {}, "Ahora mándale esto a Emi por WhatsApp."),
         h("ul", { class: "conocido" }, pide.map((x) => h("li", {}, x[0]))),
-        h("p", {}, "Si alguien te cancela o te cambia un día, avísale a Emi ese mismo día."),
+        h("p", {}, "De aquí en adelante, si alguien te busca por fuera, mándale el enlace de tu página. Si te cancelan o te cambian un día, avísale a Emi ese mismo día."),
         h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan ? "Contestar lo que falta" : "Ver o cambiar mis respuestas"))));
     }
     if (paso === "revision") {
@@ -339,24 +343,25 @@
       const renglon = (x, dice, accion, de) => h("div", { class: "con-quitar" }, h("div", {}, h("p", {}, x.pregunta), h("p", { class: contestada(x) && de !== "falta" ? null : "sin" }, dice)), h("button", { type: "button", class: "enlace", "data-ir": de === "falta" ? null : x.id, "aria-label": `${accion}, ${x.pregunta}`, onclick: () => ir(x.id, [["revision", de === "falta" ? "" : x.id]]) }, accion));
       const lista = (titulo, renglones) => renglones.length > 0 && h("section", {}, h("h2", {}, titulo), renglones);
       return pantalla({ avance: true, pie: true }, h("h1", {}, "Revisa y envía"), h("p", { class: "nota" }, faltan.length ? `Contestaste ${hechas} de ${todas.length}. Puedes enviarlo así y terminar después.` : "Ya está todo lo que necesitamos. Puedes cambiar lo que quieras antes de enviarlo."),
+        todas.some((x) => x.borra && contestada(x)) && h("p", { class: "nota" }, "Cuando lo envíes, lo personal ya no se vuelve a abrir con este enlace. Si quieres cambiar algo de eso, hazlo ahora."),
         h("form", { id: "pregunta", class: "revision", novalidate: true, onsubmit: (e) => { e.preventDefault(); terminar(); } },
           lista("Esto sí nos falta", faltan.map((x) => renglon(x, leFalta(x, R), contestada(x) ? "Completar" : "Contestar", "falta"))),
           // Lo que no ha contestado y sí hace falta ya está arriba: aquí no se repite.
           partes.map((parte) => lista(parte, todas.filter((x) => x.parte === parte && (contestada(x) || !x.obligatoria)).map((x) => renglon(x, VD_ENPALABRAS(x, R[x.id], R) || "Sin contestar", contestada(x) ? "Cambiar" : "Contestar"))))));
     }
     if (!p || !aplica(p, R)) return regreso.length ? volver() : ir(siguiente(p) || "revision", [], true); // dejó de aplicar: a la que sigue
-    // Según lo que marca cambia cuántas le tocan, así que se cuenta otra vez con cada respuesta.
-    contar = () => { const l = lasSuyas(), i = l.indexOf(p) + 1; $("#donde").textContent = `${p.parte}, ${i} de ${l.length}`; $("#barra").value = i / (l.length + 1); };
+    // El número es de su parte y la barra, de todo. Según lo que marca cambia cuántas le tocan, así que se cuenta otra vez con cada respuesta.
+    contar = () => { const l = lasSuyas(), deLaParte = l.filter((x) => x.parte === p.parte); $("#donde").textContent = `${p.parte}, ${deLaParte.indexOf(p) + 1} de ${deLaParte.length}`; $("#barra").value = (l.indexOf(p) + 1) / (l.length + 1); };
     contar();
     if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     const ayuda = typeof p.ayuda === "function" ? p.ayuda(R) : p.ayuda, aviso = p.aviso && h("p", { class: "aviso-suave" }, p.aviso.texto);
     if (aviso) condicionales.push([aviso, () => p.aviso.si(R, suya(p))]);
-    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), p.reservada && h("p", { class: "privado" }, "Privado"), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
+    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), marcaDe(p, R) && h("p", { class: "marca" }, marcaDe(p, R)), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
       h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit(e) {
         e.preventDefault();
         if (R[p.id] == null && p.puesto) poner(p, p.puesto);
         if (!hayDudas(p)) avanzar();
-      } }, p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt]) => h("img", { src, alt, width: 300, height: 300 }))), dibujar[p.tipo](p), campos(p), p.nota && h("p", { class: "nota" }, p.nota), aviso && h("div", { "aria-live": "polite" }, aviso)));
+      } }, p.animo && h("p", { class: "aviso-suave" }, p.animo), p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt], i) => h("figure", {}, h("img", { src, alt, width: 300, height: 300 }), h("figcaption", {}, String(i + 1))))), p.arriba && h("ul", { class: "conocido" }, p.arriba(R).map((x) => h("li", {}, x))), dibujar[p.tipo](p), campos(p), p.nota && h("p", { class: "nota" }, p.nota), aviso && h("div", { "aria-live": "polite" }, aviso)));
     rotular();
   }
   async function terminar() {
@@ -364,7 +369,13 @@
     sigue.setAttribute("aria-busy", "true"); falla.hidden = true;
     const bien = await guardar({ fin: true });
     sigue.removeAttribute("aria-busy");
-    if (bien) { terminado = true; return ir("fin"); }
+    if (bien) {
+      terminado = true;
+      // El servidor ya no vuelve a entregar lo personal con este enlace: aquí tampoco se queda a la vista.
+      for (const p of VD_PREGUNTAS) if (p.borra && R[p.id] != null) { delete R[p.id]; delete servidor[p.id]; R._guardadas = [...(R._guardadas || []), p.id]; }
+      borra ||= new Date(Date.now() + DIAS_PERSONAL * 864e5 - 216e5).toISOString().slice(0, 10); // día en México
+      return ir("fin");
+    }
     falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono. Revisa la conexión e intenta de nuevo."; falla.hidden = false;
   }
   function ir(destino, de = [], reemplaza = false) {

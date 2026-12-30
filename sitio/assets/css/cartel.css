@@ -1,16 +1,18 @@
 /*
  * Vicente Diablo · cartel para imprimir (/cartel/).
  * Todo se mide en cqw, el ancho de la hoja, para que A5, A4 y carta salgan iguales a su escala.
- * La foto ocupa el alto que sobre; el texto y el QR no cambian de tamaño.
+ * El dibujo ocupa el alto que sobre; el texto y el QR no cambian de tamaño.
  */
 .imprimir { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; max-width: 46rem; margin: 0 auto; padding: 1.5rem var(--margen); }
 .imprimir .nota { flex: 1 1 18rem; }
 
 .hoja { container-type: size; width: min(46rem, 100% - 2rem); aspect-ratio: 210 / 297; margin: 0 auto 3rem; overflow: hidden; display: flex; flex-direction: column; background: #fff; color: var(--tinta); print-color-adjust: exact; -webkit-print-color-adjust: exact; box-shadow: 0 0 0 1px var(--linea); }
-.arte { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: #050529; }
-.arte h1 { position: absolute; top: 5cqw; left: 6cqw; right: 6cqw; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 13.6cqw; line-height: .9; white-space: nowrap; letter-spacing: 0; color: var(--amarillo); }
-.quien { position: absolute; inset: auto 0 0; width: 100%; height: 84%; object-fit: cover; object-position: 30% 50%; -webkit-mask: linear-gradient(#0000, #000 24%); mask: linear-gradient(#0000, #000 24%); }
-.marca { position: absolute; top: 34cqw; left: 6cqw; width: 22cqw; height: auto; color: #fff; }
+.arte { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.cielo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arte h1 { position: absolute; top: 5cqw; left: 6cqw; right: 6cqw; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 13.6cqw; line-height: .9; white-space: nowrap; letter-spacing: 0; }
+.sol { position: absolute; left: 21cqw; bottom: 8cqw; height: 47%; width: auto; aspect-ratio: 107 / 126.5; overflow: visible; color: var(--rojo); }
+.palma { position: absolute; right: -7cqw; bottom: 6cqw; width: 40cqw; height: auto; transform: scaleX(-1); }
+.marca { position: absolute; top: 33cqw; right: 5cqw; width: 31cqw; height: auto; color: var(--rojo); }
 .olas { position: absolute; left: 0; bottom: -1px; width: 100%; height: 13cqw; }
 .pie-cartel { display: flex; align-items: center; gap: 5cqw; padding: 1cqw 6cqw 5.5cqw; }
 .qr { flex: none; width: 38cqw; height: 38cqw; margin: -2cqw; background: #fff; }
@@ -22,7 +24,8 @@
 /* Carta es más baja que A4: se aprieta lo de abajo para que el dibujo conserve su lugar. */
 @container (min-aspect-ratio: 3 / 4) {
   .arte h1 { top: 4cqw; }
-  .marca { top: 31cqw; width: 22cqw; }
+  .marca { top: 30cqw; width: 26cqw; }
+  .palma { width: 31cqw; bottom: 5cqw; }
   .qr { width: 34cqw; height: 34cqw; }
   .pie-cartel { padding-bottom: 4cqw; }
 }

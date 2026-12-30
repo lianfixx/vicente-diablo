@@ -5,9 +5,10 @@
  * PUT {cambios: {pregunta: valor o null}, terminado?: true} · solo lo que cambió en esa ventana, para que dos
  * abiertas a la vez no se borren. Cada pregunta se reemplaza entera; null la quita. Lo terminado no se reabre.
  */
-import { json, manejar, leerJSON, esObjeto, huella, ahoraISO, hoyMexico, Falla } from "../_util.js";
+import { DIAS_PROMETIDOS, esPersonal, paraEnlace } from "../_cuestionario.js";
+import { json, manejar, leerJSON, esObjeto, huella, ahoraISO, hoyMexico, sumarDias, Falla } from "../_util.js";
 
-const MAXIMO = 80 * 1024;
+const MAXIMO = 160 * 1024;
 
 /* json_patch también mezcla por dentro: primero se quitan las preguntas que cambian y luego se ponen completas. */
 const MEZCLA = `json_patch(json_patch(cuestionario.respuestas, (SELECT json_group_object(key, NULL) FROM json_each(?1))), ?1)`;
@@ -25,13 +26,16 @@ async function exigirToken(request, env) {
 export const onRequestGet = manejar(async ({ request, env }) => {
   await exigirToken(request, env);
   const c = await env.DB.prepare("SELECT respuestas, terminado FROM cuestionario WHERE id = 1").first();
-  return json({ respuestas: c ? JSON.parse(c.respuestas) : {}, terminado: Boolean(c?.terminado) });
+  // El último día que puede quedar lo personal, para recordárselo al terminar.
+  return json({ respuestas: c ? paraEnlace(c) : {}, terminado: Boolean(c?.terminado), borra: c?.terminado ? sumarDias(hoyMexico(new Date(c.terminado)), DIAS_PROMETIDOS) : null });
 });
 
 export const onRequestPut = manejar(async ({ request, env }) => {
   await exigirToken(request, env);
   const { cambios, terminado } = await leerJSON(request, MAXIMO);
   if (!esObjeto(cambios)) throw new Falla("datos", 422);
+  // Lo personal que ya se borró no vuelve a entrar, aunque lo mande una pestaña que se quedó abierta o el respaldo de un teléfono.
+  if (await env.DB.prepare("SELECT 1 AS si FROM cuestionario WHERE json_extract(respuestas, '$._borrado') IS NOT NULL").first()) for (const k of Object.keys(cambios)) if (esPersonal(k)) delete cambios[k];
   const ahora = ahoraISO();
   // Pasar de una pregunta a otra guarda solo dónde va (`_paso`): eso no es cambiar una respuesta.
   const contesto = Object.keys(cambios).some((k) => !k.startsWith("_"));

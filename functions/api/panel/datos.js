@@ -1,6 +1,7 @@
 /* GET /api/panel/datos · todo lo que muestra el panel, en una sola respuesta. */
 import { leerAjustes, modo, sugeridos } from "../../_estado.js";
 import { tarifasGuardadas, impedimento, valeHasta, describir, PRUEBA } from "../../_tarifas.js";
+import { paraPanel } from "../../_cuestionario.js";
 import { limpiarReservas, revisarSaldo, vencimiento, pagoFuera } from "../../_cotizacion.js";
 import { alCancelar, faltaDevolver, puedeVolver, QUIENES } from "../../_cancelacion.js";
 import { CERRADA, VIAJE } from "../../_agenda.js";
@@ -103,7 +104,7 @@ export const onRequestGet = manejar(async (contexto) => {
     conciertos,
     ajustes: { correo: ajustes.correo || "", telefono: ajustes.telefono || "", domicilio: ajustes.domicilio || "", propina: sugeridos(ajustes), tarifas: tarifasGuardadas(ajustes), tarifas_prueba: PRUEBA },
     dispositivos: dispositivos.map((d) => ({ ...d, actual: d.id === data.dispositivo.id })),
-    cuestionario: c ? { respuestas: JSON.parse(c.respuestas), actualizado: c.actualizado, terminado: c.terminado } : null,
+    cuestionario: c ? paraPanel(c) : null,
     // Sin `vence` es un enlace de antes: vale hasta que se cierre.
     cuestionario_enlace: ajustes.cuestionario_huella ? { vence: ajustes.cuestionario_vence || null } : null,
   });

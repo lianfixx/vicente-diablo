@@ -9,7 +9,7 @@
 
   const TEXTOS = {
     es: {
-      saltar: "Saltar al contenido", foto: "Vicente Diablo ríe mientras toca la guitarra",
+      saltar: "Saltar al contenido",
       titulo: "Cotización para {nombre}", pacto: "{nombre}, este es el trato", falta: "La fecha todavía no está apartada. Revisa los datos y paga aquí abajo para apartarla.",
       cambiar: "Cambiar el día, el lugar o la moneda", vale: "Este precio vale hasta el {fecha}.", cancelar5: "Si cancelas en los primeros cinco días hábiles, se te devuelve todo.", cancelar: "Con más de 30 días de anticipación cambias la fecha o se te devuelve lo pagado, menos gastos ya hechos con terceros; entre 30 y 8 días pierdes el anticipo; con 7 días o menos pagas todo.",
       fecha: "Fecha", lugar: "Lugar", hora: "Hora", incluye: "Incluye",
@@ -38,7 +38,7 @@
       ePago: "No se pudo abrir el pago. No se te cobró nada. Intenta de nuevo o escríbenos.", eRitmo: "Hubo varios intentos seguidos. Espera unos minutos y vuelve a intentar.", eDatos: "Revisa tu correo y vuelve a intentar.",
     },
     en: {
-      saltar: "Skip to content", foto: "Vicente Diablo laughing as he plays guitar",
+      saltar: "Skip to content",
       titulo: "Quote for {nombre}", pacto: "{nombre}, here’s the deal", falta: "The date isn’t held yet. Check the details and pay below to hold it.",
       cambiar: "Change the day, the place or the currency", vale: "This price is good until {fecha}.", cancelar5: "Cancel within the first five business days and you get everything back.", cancelar: "With more than 30 days to go you can move the date or get back what you paid, minus costs already paid to third parties; from 30 to 8 days you lose the deposit; with 7 days or less you pay in full.",
       fecha: "Date", lugar: "Place", hora: "Time", incluye: "Includes",
@@ -67,7 +67,7 @@
       ePago: "The payment page couldn’t be opened. You haven’t been charged. Try again or write to us.", eRitmo: "There were several attempts in a row. Wait a few minutes and try again.", eDatos: "Check your email and try again.",
     },
     nl: {
-      saltar: "Naar de inhoud", foto: "Vicente Diablo lacht terwijl hij gitaar speelt",
+      saltar: "Naar de inhoud",
       titulo: "Offerte voor {nombre}", pacto: "{nombre}, dit is de afspraak", falta: "De datum ligt nog niet vast. Controleer de gegevens en betaal hieronder om hem vast te leggen.",
       cambiar: "De dag, de plaats of de valuta wijzigen", vale: "Deze prijs geldt tot en met {fecha}.", cancelar5: "Annuleer je binnen de eerste vijf werkdagen, dan krijg je alles terug.", cancelar: "Meer dan 30 dagen van tevoren verzet je de datum of krijg je je geld terug, min kosten die al aan derden zijn betaald; van 30 tot 8 dagen ben je de aanbetaling kwijt; bij 7 dagen of minder betaal je alles.",
       fecha: "Datum", lugar: "Plaats", hora: "Tijd", incluye: "Inclusief",
@@ -96,7 +96,7 @@
       ePago: "De betaalpagina kon niet worden geopend. Er is niets afgeschreven. Probeer het opnieuw of schrijf ons.", eRitmo: "Er waren meerdere pogingen achter elkaar. Wacht een paar minuten en probeer het opnieuw.", eDatos: "Controleer je e-mailadres en probeer het opnieuw.",
     },
     fr: {
-      saltar: "Aller au contenu", foto: "Vicente Diablo rit en jouant de la guitare",
+      saltar: "Aller au contenu",
       titulo: "Devis pour {nombre}", pacto: "{nombre}, voici le pacte", falta: "La date n’est pas encore réservée. Vérifie les informations et paie ci-dessous pour la réserver.",
       cambiar: "Changer le jour, le lieu ou la devise", vale: "Ce prix est valable jusqu’au {fecha}.", cancelar5: "Si tu annules dans les cinq premiers jours ouvrés, on te rend tout.", cancelar: "À plus de 30 jours, tu changes la date ou on te rembourse, moins les frais déjà payés à des tiers ; entre 30 et 8 jours, tu perds l’acompte ; à 7 jours ou moins, tu paies tout.",
       fecha: "Date", lugar: "Lieu", hora: "Heure", incluye: "Compris",
@@ -297,7 +297,6 @@
   function ponerIdioma(i) {
     idioma = TEXTOS[i] ? i : idioma;
     document.documentElement.lang = LOCAL[idioma];
-    document.getElementById("foto").alt = t("foto");
     document.querySelector(".saltar").textContent = t("saltar");
   }
 

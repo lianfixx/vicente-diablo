@@ -162,7 +162,7 @@
   }
 
   const VD = window.VD = { consulta,
-    $, $$, t, dinero, simbolo, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [],
+    $, $$, t, dinero, simbolo, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [], colaDelDiablo,
     get idioma() { return idioma; }, get local() { return LOCAL[idioma]; }, get moneda() { return moneda; },
   };
 

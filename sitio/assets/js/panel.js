@@ -497,7 +497,7 @@
     for (const p of nuevas.slice(0, 3)) pon(llego[p.para]?.(p) || `Llegó una propuesta de ${deDonde(p)}.`, `La mandó ${sinPuesto(p) || p.correo} ${elDia(p.creado)}.`, irA(llego[p.para] ? "Ver la solicitud" : "Ver la propuesta", `#contratos/${p.id}`));
     if (nuevas.length > 3) pon(nuevas.length === 4 ? "Hay otra solicitud sin atender." : `Hay otras ${nuevas.length - 3} solicitudes sin atender.`, "Están en Contratos, de la más nueva a la más vieja.", irA("Ver las solicitudes", "#contratos/propuestas"));
     const q = D.cuestionario;
-    if (!q?.terminado) pon(q && Object.keys(q.respuestas || {}).some((k) => k[0] !== "_") ? "Vicente empezó el cuestionario y falta que lo envíe." : "Vicente no ha contestado el cuestionario.", "De ahí salen su historia, sus precios y sus días ocupados.", irA("Ir al cuestionario", "#ajustes/cuestionario"));
+    if (!q?.terminado) pon(q && (q.personales?.cuantas || Object.keys(q.respuestas || {}).some((k) => k[0] !== "_")) ? "Vicente empezó el cuestionario y falta que lo envíe." : "Vicente no ha contestado el cuestionario.", "De ahí salen su historia, sus precios y sus días ocupados.", irA("Ir al cuestionario", "#ajustes/cuestionario"));
     else for (const [id, titulo] of [["trato", "Vicente no ha dicho que sí al trato con quien lo contrata."], ["trato_cancelas", "Vicente no ha dicho que sí a lo que pasa si él cancela."], ["tabla", "Vicente no ha aprobado sus precios."], ["permiso", "Vicente no ha dado permiso de usar su nombre, sus fotos y su música."]]) {
       if (q.respuestas[id]?.ok !== true) pon(titulo, q.respuestas[id]?.texto || "Dejó esa pregunta sin contestar. Háblalo con él antes de encender los cobros.", irA("Ver sus respuestas", "#ajustes/cuestionario"));
     }
@@ -1169,15 +1169,22 @@
   const entregar = (url, texto) => () => [h("p", { class: "direccion" }, url), h("div", { class: "acciones" }, h("a", { class: "boton", href: whatsapp(texto), ...afuera }, "Enviar por WhatsApp"), botonCopiar("Copiar enlace", url))];
 
   armar.cuestionario = () => {
-    const enlace = D.cuestionario_enlace, q = D.cuestionario, contestadas = q ? VD_PREGUNTAS.filter((p) => VD_ENPALABRAS(p, q.respuestas?.[p.id], q.respuestas)) : [];
+    // Lo personal no llega aquí: el servidor solo dice cuántas respuestas son y cuándo se borran.
+    const enlace = D.cuestionario_enlace, q = D.cuestionario, personales = q?.personales?.cuantas || 0, contestadas = q ? VD_PREGUNTAS.filter((p) => VD_ENPALABRAS(p, q.respuestas?.[p.id], q.respuestas)) : [];
     const respuesta = (p) => q.respuestas[p.id], visto = (p) => respuesta(p).dato || p.dato || []; // lo que se le mostró al contestar
     const precios = deRespuestas("VD_TARIFAS_DE"), dias = diasDichos();
     const texto = () => contestadas.map((p) => [p.pregunta, ...visto(p), VD_ENPALABRAS(p, respuesta(p), q.respuestas)].join("\n")).join("\n\n");
     return [
-      h("p", {}, q?.terminado ? `Vicente lo envió (${cuando(q.terminado)}).${corrigio(q) ? ` Cambió sus respuestas ${elDia(q.actualizado)}.` : ""}` : contestadas.length ? `Va en ${contestadas.length} ${contestadas.length === 1 ? "respuesta" : "respuestas"}; la última la guardó ${/^(hoy|ayer)$/.test(cuando(q.actualizado)) ? cuando(q.actualizado) : `el ${cuando(q.actualizado)}`}. Falta que lo envíe.` : `Son ${VD_PREGUNTAS.length} preguntas cortas, o menos, porque solo salen las que le tocan. Las contesta en su teléfono.`),
+      h("p", {}, q?.terminado ? `Vicente lo envió (${cuando(q.terminado)}).${corrigio(q) ? ` Cambió sus respuestas ${elDia(q.actualizado)}.` : ""}` : contestadas.length + personales ? `Va en ${contestadas.length + personales} ${contestadas.length + personales === 1 ? "respuesta" : "respuestas"}; la última la guardó ${/^(hoy|ayer)$/.test(cuando(q.actualizado)) ? cuando(q.actualizado) : `el ${cuando(q.actualizado)}`}. Falta que lo envíe.` : "Las contesta en su teléfono, en ratos, y solo le salen las que le tocan. Lo personal no llega a este panel."),
       contestadas.length > 0 && h("details", { class: "mas" }, h("summary", { "data-foco": "respuestas" }, "Ver respuestas"),
         h("dl", { class: "respuestas" }, contestadas.map((p) => h("div", {}, h("dt", {}, p.pregunta), visto(p).length > 0 && h("dd", { class: "nota" }, visto(p).join("\n")), h("dd", {}, VD_ENPALABRAS(p, respuesta(p), q.respuestas)), p.id === "domicilio" && h("dd", { class: "nota" }, "Escríbelo en Ajustes, en «Contacto y domicilio», para que lo vea quien contrata.")))),
         h("div", { class: "acciones" }, botonCopiar("Copiar todas las respuestas", texto))),
+      personales > 0 && h("div", { class: "con-quitar" }, h("p", { class: "nota" }, `Hay ${personales === 1 ? "una respuesta personal que solo lee" : `${personales} respuestas personales que solo lee`} Claude. ${q.personales.borra ? `Se ${personales === 1 ? "borra" : "borran"} el ${fechaCorta(q.personales.borra)} o antes, cuando ya se hayan usado.` : "Se borran después de usarse."}`),
+        q.terminado && h("button", { type: "button", class: "enlace peligro", "data-foco": "q-personal", async onclick(e) {
+          const b = e.currentTarget;
+          if (await confirmar("¿Borrar lo personal que contestó Vicente?", "Hazlo cuando Claude te diga que ya lo usó, y borra también la conversación donde lo leyó. No se puede deshacer. Sus precios, sus días y los acuerdos se quedan.", "Sí, borrar")) guardar("cuestionario", b, () => api("DELETE", "cuestionario", { personal: true }), "Lo personal ya se borró. Lo demás sigue aquí.");
+        } }, "Ya se usaron, borrar")),
+      q?.respuestas?._borrado && h("p", { class: "nota" }, `Lo personal se borró ${elDia(q.respuestas._borrado)}.`),
       precios && h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", onclick: () => pasarPrecios(precios) }, "Pasar a mis precios")),
       dias.length > 0 && h("details", { class: "mas" }, h("summary", { "data-foco": "agenda" }, "Agregar a la agenda"), bloque("agenda", "")),
       !resultados.cuestionario && h("p", { class: "nota" }, enlace?.vence < D.hoy ? `El enlace que creaste venció el ${fechaCorta(enlace.vence)}. Crea otro para que Vicente entre; sus respuestas siguen guardadas.` : enlace ? `El enlace que ya creaste ${enlace.vence ? `sirve hasta el ${fechaCorta(enlace.vence)}` : "sigue abierto"}. Si creas otro, ese deja de servir. Sus respuestas siguen guardadas.` : "El enlace sirve 60 días. Las respuestas se guardan solas."),
@@ -1187,7 +1194,7 @@
           try {
             const r = await api("POST", "cuestionario", {}), url = completo(r.url);
             D.cuestionario_enlace = { vence: r.vence };
-            resultado("cuestionario", `Enlace listo. Mándaselo a Vicente. Sirve hasta el ${fechaCorta(r.vence)}.`, { extra: entregar(url, `Hola, Vicente. Te paso las preguntas para completar tu página. Son ${VD_PREGUNTAS.length} o menos, según lo que vayas contestando; se guardan solas y puedes hacerlas en partes. El enlace es solo para ti: ${url}`) });
+            resultado("cuestionario", `Enlace listo. Mándaselo a Vicente. Sirve hasta el ${fechaCorta(r.vence)}.`, { extra: entregar(url, `Hola, Vicente. Te paso unas preguntas para que tu página ya trabaje por ti. Casi todo es tocar una opción, se guarda solo y puedes hacerlo en ratos. El enlace es nada más para ti.\n${url}`) });
           } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("cuestionario", explicar(x)); }
         });
       } }, q || enlace ? "Crear otro enlace" : "Crear enlace para Vicente"),
@@ -1240,13 +1247,18 @@
   const agregarDias = (d, boton) => guardar("agenda", boton, async () => {
     await traerDatos(); // pudo agregarse desde otro teléfono, o a medias en un intento anterior
     const faltan = diasPorAgregar(d), motivo = [QUE[d.que], d.lugar, d.ciudad].filter(Boolean).join(", ");
-    if (d.que === "publico") for (const fecha of faltan) await api("POST", "concierto", { fecha, hora: "", lugar: d.lugar, ciudad: d.ciudad, enlace: "", antes: 0, despues: 0 });
-    else for (const [desde, hasta] of enTramos(faltan)) await api("POST", "bloqueo", { desde, hasta, motivo, ...(d.que === "europa" && { abierto: "europa" }) });
+    const { antes = 0, despues = 0 } = d, enlace = /^https:\/\/\S+$/.test(d.enlace || "") ? d.enlace : ""; // uno mal escrito no impide anunciarla
+    if (d.que === "publico") { for (const fecha of faltan) await api("POST", "concierto", { fecha, hora: d.hora || "", lugar: d.lugar, ciudad: d.ciudad, enlace, antes, despues }); return; }
+    for (const [desde, hasta] of enTramos(faltan)) await api("POST", "bloqueo", { desde, hasta, motivo, ...(d.que === "europa" && { abierto: "europa" }) });
+    // Los días de camino, si siguen libres.
+    const camino = [];
+    for (let f = masDias(d.desde, -antes); f <= masDias(d.hasta, despues); f = masDias(f, 1)) if ((f < d.desde || f > d.hasta) && f >= D.hoy && !(motivoDe(f) || vendida(f) || tocaEn(f))) camino.push(f);
+    for (const [desde, hasta] of enTramos(camino)) await api("POST", "bloqueo", { desde, hasta, motivo: ["Viaje", d.ciudad && `a ${d.ciudad}`].filter(Boolean).join(" ") });
   }, d.que === "publico" ? `${mayuscula(rango(d))} ya se anuncia en el sitio.` : `${mayuscula(rango(d))} ya está en la agenda.`);
   armar.agenda = () => h("ul", { class: "filas" }, diasDichos().map((d) => {
     const faltan = diasPorAgregar(d).length, sin = d.que !== "publico" ? "" : !(d.lugar?.length > 1) ? "Falta el lugar." : !(d.ciudad?.length > 1) ? "Falta la ciudad." : "", dias = faltan && 1 + Math.round((dia(d.hasta) - dia(d.desde)) / 864e5);
     return h("li", { class: "con-quitar" },
-      h("div", {}, h("p", {}, h("strong", {}, mayuscula(rango(d)))), h("p", { class: "nota" }, [QUE[d.que], d.lugar, d.ciudad].filter(Boolean).join(", "), faltan > 0 && sin && `. ${sin}`, faltan > 0 && faltan < dias && `. ${faltan === 1 ? "Falta un día" : `Faltan ${faltan} días`}, los demás ya están ocupados.`)),
+      h("div", {}, h("p", {}, h("strong", {}, mayuscula(rango(d)))), h("p", { class: "nota" }, [QUE[d.que], d.lugar, d.ciudad, d.hora, d.antes > 0 && `${d.antes} ${d.antes === 1 ? "día" : "días"} para llegar`, d.despues > 0 && `${d.despues} para regresar`].filter(Boolean).join(", "), faltan > 0 && sin && `. ${sin}`, faltan > 0 && faltan < dias && `. ${faltan === 1 ? "Falta un día" : `Faltan ${faltan} días`}, los demás ya están ocupados.`)),
       !faltan ? h("p", { class: "nota" }, "Ya está") : sin ? h("a", { class: "enlace", href: "#fechas/conciertos" }, "Ponerla en Fechas")
         : h("button", { type: "button", class: "enlace", "aria-label": `Agregar ${rango(d)}`, onclick: (e) => agregarDias(d, e.currentTarget) }, "Agregar"));
   }));

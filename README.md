@@ -17,7 +17,7 @@ Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada c
 - **Panel.** En `/panel/` están las propinas y sus mensajes, las propuestas, las cotizaciones, las fechas ocupadas, los conciertos con sus días de viaje, las cantidades sugeridas, los precios y el interruptor «Cobros en línea». Ahí mismo se cambia la fecha, la hora o el lugar de una contratación pagada: la factura del saldo se anula y sale otra. También se le pone otra fecha a quien pagó cuando la suya ya se había ocupado. Al cancelar pregunta quién canceló y dice cuánto toca devolver según las condiciones; la devolución se hace en Stripe y el aviso sigue ahí hasta que se registra. Lo que pagan por transferencia o en efectivo se anota con «Ya me pagó por fuera». Enseña devoluciones y reclamaciones, recuerda los saldos que vencen y, si se instala en el teléfono, avisa cuando entra una propina, una reserva o una propuesta.
 - **Datos de la gente.** Una reserva que nadie pagó se borra sola a los 30 días; antes de borrarla se pregunta a Stripe si alguien la pagó. En el panel se borran el nombre y el mensaje de una propina, y los datos de un cliente cuando su contrato se canceló sin haber pagado, o cuando ya pasó la fecha y no queda nada pendiente.
 - **Domicilio.** El de Vicente se escribe en el panel (Ajustes, «Contacto y domicilio») y de ahí sale en la reserva, en las cotizaciones y en los textos legales. No va en el repositorio.
-- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes.
+- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes. Sus precios, días, reglas y acuerdos llegan al panel. Lo personal no llega: solo lo lee Claude, su enlace deja de abrirlo en cuanto lo envía y se borra al usarse o, a más tardar, 25 días después. Cómo se cumple está en `ia/CUESTIONARIO.md`.
 
 ## Qué hay en cada carpeta
 
@@ -27,6 +27,7 @@ Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada c
 | `functions/` | Cobros, cotizaciones y panel (Cloudflare Pages Functions). |
 | `datos/` | Tablas de la base D1. |
 | `herramientas/` | `generar.py` escribe las portadas de cada idioma, los textos legales, `/contrataciones/`, `/gracias/`, la página 404 y el mapa del sitio, y copia al HTML los textos en español. `cuestionario.mjs` pasa las preguntas a `documentos/cuestionario-vicente.md` y `.pdf`. `qr.mjs` genera el QR del cartel. |
+| `ia/` | Reglas para cualquier IA que trabaje aquí, el verificador del registro y cómo se usa y se borra lo personal del cuestionario. |
 | `documentos/` | Revisión jurídica, cuestionario de Vicente y plantillas de cotización, contrato y rider. |
 | `pruebas/` | Verificación del repositorio, del servidor y del sitio en navegador. |
 | `recuperado/`, `docs/` | Historia: copia del sitio anterior y auditorías. No se editan. |

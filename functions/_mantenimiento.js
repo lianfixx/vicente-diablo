@@ -7,6 +7,7 @@
  *   3. Revisa las facturas vencidas, por si ya se pagaron, y avisa al teléfono de las que no.
  *   4. Vuelve a intentar las facturas del saldo que no pudieron salir.
  *   5. Borra las cotizaciones del panel que nadie pagó, 12 meses después de hechas y con la fecha pasada.
+ *   6. Borra lo personal que contestó Vicente en el cuestionario, en el plazo que se le prometió. Es lo único que no espera a la llave de Stripe.
  *
  * Borrar las reservas que nadie pagó (`limpiarReservas`) no espera a esto: corre en todas las visitas.
  * Lo que un día no alcance queda para el siguiente: la conciliación mira 4 días atrás y un recordatorio atrasado se manda
@@ -16,6 +17,7 @@
 import { modo } from "./_estado.js";
 import { stripe, esDelSitio, idDe } from "./_stripe.js";
 import { registrarPropina } from "./_propina.js";
+import { borrarPersonal } from "./_cuestionario.js";
 import { confirmarAnticipo, consultarSaldo, facturarSaldo } from "./_cotizacion.js";
 import { contar, noticias } from "./_noticias.js";
 import { SITIO, hoyMexico, sumarDias } from "./_util.js";
@@ -39,6 +41,7 @@ const dias = (desde, hasta) => Math.round((Date.parse(hasta) - Date.parse(desde)
 export async function mantener(env, origen, fondo, ajustes) {
   try {
     const hoy = hoyMexico();
+    if (ajustes.mantenimiento !== hoy) await borrarPersonal(env).catch(anotar);
     if (modo(env) === "sin_llave" || !(await tomarDia(env, ajustes, hoy))) return;
     for (const tarea of [recordar, conciliar, vencidos, facturar, limpiarCotizaciones]) await tarea(env, origen, fondo, hoy).catch(anotar);
   } catch (e) {
