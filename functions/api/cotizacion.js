@@ -46,8 +46,9 @@ export const onRequestGet = manejar(async (contexto) => {
     ...(c.estado === "cancelada" && c.pago ? { pagado: cobrado(c), por_devolver: faltaDevolver(c), compensar: c.compensar, devuelto: c.devuelto + c.saldo_devuelto } : {}),
     // Otra persona apartó el día, Vicente lo bloqueó o ya no cabe con sus viajes.
     ocupada,
-    // Con quién se contrata: la ley pide decir su domicilio antes de pagar.
+    // Con quién se contrata: la ley pide decir su domicilio y un teléfono antes de pagar.
     domicilio: ajustes.domicilio || "",
+    telefono: ajustes.telefono || "",
     // Una fecha que ya pasó no se puede pagar.
     abierto: estaAbierto(env, ajustes) && c.fecha >= hoyMexico() && !motivo,
     // Los cobros siguen abiertos, pero venció la cotización, cambió el precio o falta muy poco para la fecha.

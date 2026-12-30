@@ -524,7 +524,8 @@ html { scroll-padding-bottom: 6rem; }
 @media (orientation: landscape) and (max-height: 30rem) and (min-width: 34rem) and (max-width: 59.99rem) { .atajos { display: none; } }
 @media (min-width: 60rem) { .atajos { display: none; } } /* en computadora esas dos puertas ya están en el menú */
 @media (max-width: 47.99rem) and (max-height: 46rem) { .donar { min-height: calc(100svh + 3.6rem); } } /* en pantallas bajas manda la foto: los atajos quedan justo debajo */
-.cotizar a { display: inline-block; padding-block: .55rem; color: var(--tinta); font-weight: 650; }
+.cotizar :is(a, button) { display: inline-block; padding: .55rem 0; border: 0; background: none; color: var(--tinta); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+.cotizar :is(a, button):hover { color: var(--rojo); }
 .cotizar { margin-top: -1.2rem; max-width: none; text-align: center; }
 
 /* En neerlandés, la jota de «wil je» se mete bajo la ele y se lee una sola palabra. */
@@ -640,10 +641,23 @@ ul.par { margin: 1.6rem 0 .9rem; padding: 0; list-style: none; }
 .listo h3:focus { outline: 0; }
 .listo p { margin-top: .9rem; }
 .listo .acciones { margin-top: 1.6rem; }
-.material .par { margin-top: 1.8rem; }
-.material .par p { margin-top: .9rem; }
-.material .par .acciones, .material [data-copiar] { margin-top: 1.2rem; }
-.material .redes { margin: 0; padding: 0; }
+/* Lo que se ve al terminar de pedir algo: en la portada, en contrataciones y en dudas. */
+.recibida { align-content: start; }
+.recibida :is(h2, h3) { font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1; color: var(--rojo); }
+.recibida :is(h2, h3):focus { outline: 0; }
+.recibida p { margin-top: .9rem; }
+.recibida > .boton { justify-self: start; margin-top: 1.4rem; }
+.recibida .acciones { margin-top: 1.6rem; }
+/* El correo de la propina, solo cuando los cobros están cerrados. */
+#propina .espera { width: 100%; max-width: 24rem; margin-top: 1rem; }
+@media (min-width: 60rem) { #propina .espera { max-width: 27rem; } }
+/* Dudas y aclaraciones. */
+.duda { max-width: 40rem; }
+.duda form { display: grid; gap: 1.6rem; margin-top: 2rem; }
+.duda select { width: 100%; }
+.duda .datos > .nota { margin-block: -.35rem 1.1rem; }
+.duda .boton { justify-self: start; }
+@media (max-width: 39.99rem) { .duda .boton { justify-self: stretch; } }
 .escenario > main { display: block; padding-bottom: clamp(11rem, 20vw, 17rem); }
 @media (min-width: 40rem) { .videos { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 60rem) {

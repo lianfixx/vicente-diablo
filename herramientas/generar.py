@@ -18,8 +18,8 @@ import re
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITIO = RAIZ / "sitio"
 DOMINIO = "https://vicente-diablo.pages.dev"
-VERSION = "29 de diciembre de 2026"
-MODIFICADO = "2026-12-29"
+VERSION = "30 de diciembre de 2026"
+MODIFICADO = "2026-12-30"
 LOCAL = {"es": "es-MX", "en": "en-US", "nl": "nl-NL", "fr": "fr-FR"}
 
 
@@ -61,7 +61,6 @@ def rellenar(doc, valores=ES):
 INDEX = (SITIO / "index.html").read_text(encoding="utf-8")
 CABECERA = re.search(r"<a class=\"saltar\".*?</header>", INDEX, re.S).group(0)
 PIE = re.search(r"<footer class=\"pie\">.*?</footer>", INDEX, re.S).group(0)
-REDES = re.search(r'<div class="redes">.*?</div>', INDEX, re.S).group(0)
 VENTANA = re.search(r'<dialog class="video".*?</dialog>', INDEX, re.S).group(0)
 VIDEOS = re.findall(r'<li><a class="video-boton".*?</li>', INDEX, re.S)
 # En páginas interiores el menú apunta a la portada.
@@ -111,7 +110,9 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase=""
 
 R = "Vicente García Torres"
 DOM = "Puerto Escondido, Oaxaca, México"
-CONTACTO = '<a href="https://wa.me/529541257547">+52&nbsp;954&nbsp;125&nbsp;7547</a>'
+# Todo se pide y se contesta por la página: no se publica el teléfono personal de Vicente. El de trabajo sale del panel.
+CONTACTO = '<a href="/contacto/">Dudas y aclaraciones</a>'
+LLAMAR = '<span data-con-telefono hidden> o llama al <a data-telefono href="tel:"></a></span>'
 
 LEGAL = {
     "privacidad": dict(
@@ -119,13 +120,13 @@ LEGAL = {
         entrada="Qué datos tuyos recibe este sitio, para qué se usan y cómo pedir que se corrijan o se borren.",
         secciones=[
             ("Quién responde por tus datos", [
-                f"{R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. Para cualquier duda<span data-sin-domicilio>, o si necesitas el domicilio completo</span>, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
+                f"{R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. Para cualquier duda<span data-sin-domicilio>, o si necesitas el domicilio completo</span>, escribe en {CONTACTO}{LLAMAR}. El enlace está también al pie de cada página.",
             ]),
             ("Qué datos se reciben", [
-                "<strong>Si escribes por WhatsApp</strong>, se ven tu número, el nombre de tu perfil y lo que cuentes de tu evento. El sitio solo prepara el mensaje; se manda cuando tú lo envías.",
+                "<strong>Si pides un precio, preguntas algo o haces una aclaración</strong>, se guarda lo que escribas en el formulario, como tu nombre, tu correo, tu teléfono si lo pones y los datos de tu evento. Si te contestamos por WhatsApp, también se ven tu número y el nombre de tu perfil.",
                 "<strong>Si reservas en línea o recibes una cotización</strong>, se guardan tu nombre, tu correo, tu teléfono, la fecha, la hora y el lugar del evento, lo acordado y los pagos. Tu contratación se abre con una dirección privada; compártela solo con quien quieras que la vea.",
                 "<strong>Si mandas una propuesta para un negocio o un festival</strong>, se guarda lo que escribas en el formulario, como el nombre de la empresa, tu nombre y tu puesto, tu correo, tu teléfono y los datos del evento. La leen Vicente y quien administra el sitio.",
-                "<strong>Si dejas una propina</strong>, se guardan el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican.",
+                "<strong>Si dejas una propina</strong>, se guardan el importe, la moneda, la fecha y, si quieres, tu nombre y un mensaje. Los leen Vicente y quien administra el sitio; no se publican. Si las propinas en línea están cerradas y dejas tu correo, solo se usa para mandarte el enlace.",
                 "<strong>Al pagar</strong>, los datos de tu tarjeta se escriben en la página de Stripe y este sitio nunca los ve. Stripe nos informa tu nombre, tu correo y el estado del pago.",
                 "<strong>Al navegar</strong>, no hay cookies de publicidad ni herramientas que midan tus visitas. Tu navegador recuerda el idioma y la moneda que elijas, y se usan datos técnicos, como tu dirección IP, para entregar el sitio y frenar abusos. El sonido de los discos viene de Apple y los videos, de YouTube. Esas empresas reciben tu dirección IP solo si pulsas reproducir.",
                 "No necesitamos datos sensibles, por ejemplo de salud o creencias. Por favor, no los incluyas en tus mensajes.",
@@ -140,11 +141,11 @@ LEGAL = {
             ]),
             ("Cuánto tiempo se guardan", [
                 "Los de pagos, reservas y cotizaciones, el tiempo que piden las leyes fiscales y mercantiles. Las conversaciones y los mensajes, mientras hagan falta o hasta que pidas borrarlos.",
-                "Si empiezas una reserva y no la pagas, tus datos se borran a los 30 días. Las propuestas de negocios y festivales, y las cotizaciones que nadie pagó, se borran a los 12 meses.",
+                "Si empiezas una reserva y no la pagas, tus datos se borran a los 30 días. Lo que mandas por los formularios, como solicitudes de precio, propuestas, dudas y avisos de propina, y las cotizaciones que nadie pagó, se borran a los 12 meses.",
             ]),
             ("Tus derechos", [
                 "Puedes ver tus datos, corregirlos, borrarlos, oponerte a que se usen, limitar su uso o retirar un permiso que hayas dado. Es gratis; solo podrían cobrarse copias o envíos.",
-                "Escribe por WhatsApp con tu nombre, qué datos son y qué necesitas. Te pediremos un documento que confirme tu identidad o la de quien te represente y, si es una corrección, algo que la respalde.",
+                f"Escribe en {CONTACTO} con tu nombre, qué datos son y qué necesitas. Te pediremos un documento que confirme tu identidad o la de quien te represente y, si es una corrección, algo que la respalde.",
                 "La respuesta llega en un máximo de 20 días hábiles y, si procede, se cumple en los 15 siguientes. Cada plazo puede ampliarse una vez si el caso lo justifica. Si no te convence, puedes acudir a la Secretaría Anticorrupción y Buen Gobierno.",
             ]),
             ("Si estás en la Unión Europea", [
@@ -156,30 +157,30 @@ LEGAL = {
             ]),
         ],
         resumen=[
-            ("en", "Summary in English", f"Vicente García Torres (Vicente Diablo), in <span data-domicilio>Puerto Escondido, Oaxaca, Mexico</span>, is responsible for your data. We keep what you send when you book, ask for a quote, make a proposal or leave a tip, and we use it only to reply, organize the performance, take the payment and meet our legal duties. Sistemas Digitales (which runs the site and the payments), Cloudflare (hosting) and Stripe (payments) handle it for us, partly outside the European Union. Unpaid bookings are deleted after 30 days, and proposals and unpaid quotes after 12 months. Payment records are kept for as long as tax and commercial law requires. We don’t sell your data, send ads or use tracking cookies. To see, correct, delete or take your data with you, message us on WhatsApp at {CONTACTO}. You can also complain to the data protection authority in your country."),
-            ("nl", "Samenvatting in het Nederlands", f"Vicente García Torres (Vicente Diablo), in <span data-domicilio>Puerto Escondido, Oaxaca, Mexico</span>, is verantwoordelijk voor je gegevens. We bewaren wat je stuurt als je boekt, een offerte vraagt, een voorstel doet of een fooi geeft, en gebruiken het alleen om je te antwoorden, het optreden te regelen, de betaling te innen en aan de wet te voldoen. Sistemas Digitales (beheert de site en de betalingen), Cloudflare (hosting) en Stripe (betalingen) verwerken de gegevens voor ons, deels buiten de Europese Unie. Onbetaalde boekingen worden na 30 dagen gewist, voorstellen en onbetaalde offertes na 12 maanden. Betaalgegevens bewaren we zolang de belasting- en handelswetgeving dat vraagt. We verkopen je gegevens niet, sturen geen reclame en gebruiken geen trackingcookies. Wil je je gegevens inzien, verbeteren, wissen of meenemen, stuur dan een WhatsApp naar {CONTACTO}. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens of de toezichthouder in jouw land."),
-            ("fr", "Résumé en français", f"Vicente García Torres (Vicente Diablo), à <span data-domicilio>Puerto Escondido, Oaxaca, Mexique</span>, est responsable de tes données. On garde ce que tu envoies quand tu réserves, demandes un devis, fais une proposition ou laisses un pourboire, et on s’en sert seulement pour te répondre, organiser le concert, encaisser le paiement et respecter la loi. Sistemas Digitales (qui gère le site et les paiements), Cloudflare (hébergement) et Stripe (paiements) les traitent pour nous, en partie hors de l’Union européenne. Les réservations non payées sont effacées au bout de 30 jours, les propositions et les devis non payés au bout de 12 mois. Les données de paiement sont conservées le temps qu’exigent les lois fiscales et commerciales. On ne vend pas tes données, on n’envoie pas de publicité et on n’utilise pas de cookies de suivi. Pour voir, corriger, effacer ou récupérer tes données, écris-nous sur WhatsApp au {CONTACTO}. Tu peux aussi saisir l’autorité de protection des données de ton pays."),
+            ("en", "Summary in English", f"Vicente García Torres (Vicente Diablo), in <span data-domicilio>Puerto Escondido, Oaxaca, Mexico</span>, is responsible for your data. We keep what you send when you book, ask for a price, write to us, make a proposal or leave a tip, and we use it only to reply, organize the performance, take the payment and meet our legal duties. Sistemas Digitales (which runs the site and the payments), Cloudflare (hosting) and Stripe (payments) handle it for us, partly outside the European Union. Unpaid bookings are deleted after 30 days, and requests, questions, proposals and unpaid quotes after 12 months. Payment records are kept for as long as tax and commercial law requires. We don’t sell your data, send ads or use tracking cookies. To see, correct, delete or take your data with you, write to us under <a href='/contacto/'>Questions and help</a>. You can also complain to the data protection authority in your country."),
+            ("nl", "Samenvatting in het Nederlands", f"Vicente García Torres (Vicente Diablo), in <span data-domicilio>Puerto Escondido, Oaxaca, Mexico</span>, is verantwoordelijk voor je gegevens. We bewaren wat je stuurt als je boekt, een prijs vraagt, ons schrijft, een voorstel doet of een fooi geeft, en gebruiken het alleen om je te antwoorden, het optreden te regelen, de betaling te innen en aan de wet te voldoen. Sistemas Digitales (beheert de site en de betalingen), Cloudflare (hosting) en Stripe (betalingen) verwerken de gegevens voor ons, deels buiten de Europese Unie. Onbetaalde boekingen worden na 30 dagen gewist, aanvragen, vragen, voorstellen en onbetaalde offertes na 12 maanden. Betaalgegevens bewaren we zolang de belasting- en handelswetgeving dat vraagt. We verkopen je gegevens niet, sturen geen reclame en gebruiken geen trackingcookies. Wil je je gegevens inzien, verbeteren, wissen of meenemen, schrijf ons dan via <a href='/contacto/'>Vragen en hulp</a>. Je kunt ook een klacht indienen bij de Autoriteit Persoonsgegevens of de toezichthouder in jouw land."),
+            ("fr", "Résumé en français", f"Vicente García Torres (Vicente Diablo), à <span data-domicilio>Puerto Escondido, Oaxaca, Mexique</span>, est responsable de tes données. On garde ce que tu envoies quand tu réserves, demandes un prix, nous écris, fais une proposition ou laisses un pourboire, et on s’en sert seulement pour te répondre, organiser le concert, encaisser le paiement et respecter la loi. Sistemas Digitales (qui gère le site et les paiements), Cloudflare (hébergement) et Stripe (paiements) les traitent pour nous, en partie hors de l’Union européenne. Les réservations non payées sont effacées au bout de 30 jours, les demandes, les questions, les propositions et les devis non payés au bout de 12 mois. Les données de paiement sont conservées le temps qu’exigent les lois fiscales et commerciales. On ne vend pas tes données, on n’envoie pas de publicité et on n’utilise pas de cookies de suivi. Pour voir, corriger, effacer ou récupérer tes données, écris-nous dans <a href='/contacto/'>Questions et aide</a>. Tu peux aussi saisir l’autorité de protection des données de ton pays."),
         ]),
     "terminos": dict(
         titulo="Condiciones de contratación",
         entrada="Cómo apartar una fecha con Vicente, cómo se paga y qué pasa si algo cambia.",
         secciones=[
             ("Quién toca y quién cobra", [
-                f"Quien toca es {R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. Para cualquier duda o queja<span data-sin-domicilio>, o si necesitas el domicilio completo</span>, escribe por WhatsApp al {CONTACTO} (el enlace está también al pie de esta página).",
+                f"Quien toca es {R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. Para cualquier duda o queja<span data-sin-domicilio>, o si necesitas el domicilio completo</span>, escribe en {CONTACTO}{LLAMAR}. El enlace está también al pie de cada página.",
                 "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Verás ese nombre junto al botón de pagar. En tu estado de cuenta el cargo aparece como SISDIG VICENTE DIABLO.",
             ]),
             ("Cómo se aparta una fecha", [
-                "En la portada eliges la zona, cuántos músicos quieres y el día; ves el precio total y pagas la mitad en ese momento. Si prefieres hablarlo, falta poco para el evento o es en otro país, se acuerda por WhatsApp y recibes una cotización en línea con todo el detalle.",
+                "En la portada eliges la zona, cuántos músicos quieres y el día; ves el precio total y pagas la mitad en ese momento. Si necesitas factura o algo distinto, falta poco para el evento o es en otro país, mandas tus datos en ese mismo formulario y recibes una cotización en línea con todo el detalle.",
                 "La fecha queda apartada cuando se confirma el pago del anticipo. Si alguien la aparta mientras pagas, se te devuelve todo.",
                 "El precio en línea es para fiestas y reuniones particulares, y vale para la zona, los músicos y las horas que se muestran al elegir. Bares, hoteles, casinos, festivales y marcas piden su cotización en la <a href=\"/contrataciones/\">página de empresas y festivales</a>. Si el lugar que escribes queda en otra zona o el evento es de un negocio, te escribimos para corregirlo; si el nuevo precio no te convence, se te devuelve todo.",
             ]),
             ("Precio y pagos", [
-                "El precio que ves antes de pagar es el total, con impuestos. Si reservas en la portada, incluye además el traslado, el hospedaje y las comidas de Vicente y de sus músicos; en una cotización, vale lo que ahí se diga. Antes de pagar se dice también quién pone el sonido. El lugar, la corriente eléctrica y los permisos van por cuenta de quien organiza. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; un mensaje de WhatsApp basta. Si contratas como empresa o institución y tu ley te obliga a retener impuestos, dilo antes de pagar y queda escrito en la cotización.",
+                "El precio que ves antes de pagar es el total, con impuestos. Si reservas en la portada, incluye además el traslado, el hospedaje y las comidas de Vicente y de sus músicos; en una cotización, vale lo que ahí se diga. Antes de pagar se dice también quién pone el sonido. El lugar, la corriente eléctrica y los permisos van por cuenta de quien organiza. Si quieres agregar algo, como más tiempo o músicos, se acuerda antes por escrito; basta con un mensaje en Dudas y aclaraciones y nuestra respuesta. Si contratas como empresa o institución y tu ley te obliga a retener impuestos, dilo antes de pagar y queda escrito en la cotización.",
                 "El anticipo es del 50 % al reservar en línea; en una cotización puede ser otro y ahí se dice la cantidad exacta. El saldo se paga con el enlace que te llega por correo, a más tardar 7 días antes del evento o, si ya falta menos, al día siguiente de pagar el anticipo. Te lo recordamos por correo antes de que venza y, si no llega a tiempo, por WhatsApp. Mientras no se pague, Vicente puede no presentarse, y si por eso no se hace el evento cuenta como una cancelación tuya.",
                 "El documento que manda Stripe es una solicitud de pago, no un CFDI; si necesitas comprobante fiscal, pídelo antes de pagar. Si tu tarjeta es de un banco mexicano, elige pesos. Si tu evento es en México y eliges pagar en dólares o euros, junto al precio ves también el total en pesos.",
             ]),
             ("Cinco días para arrepentirte", [
-                "Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa por WhatsApp y se te devuelve todo. La excepción son las cotizaciones para eventos que ocurren dentro de los diez días hábiles siguientes a la contratación. Lo que reservas en la portada siempre tiene estos cinco días.",
+                f"Durante los cinco días hábiles siguientes al pago del anticipo puedes cancelar sin costo y sin explicar por qué. Avisa en {CONTACTO} y se te devuelve todo. La excepción son las cotizaciones para eventos que ocurren dentro de los diez días hábiles siguientes a la contratación. Lo que reservas en la portada siempre tiene estos cinco días.",
             ]),
             ("Si cambias de fecha o cancelas", [
                 "Mover la fecha no cuesta si avisas con más de 30 días naturales de anticipación y Vicente está disponible. Si pasados los cinco días decides cancelar, lo que pagas depende de cuánto falte para el evento.",
@@ -198,7 +199,7 @@ LEGAL = {
                 "Puedes grabar con tu teléfono para uso personal. Una grabación profesional, una transmisión en vivo o un uso en publicidad se acuerdan antes, por escrito, y se cobran aparte. Nadie puede imitar su voz o su imagen con inteligencia artificial sin su permiso por escrito. Vicente puede publicar partes de su presentación sin mostrar de cerca a tus invitados; si prefieres que no se publique nada, dilo antes.",
             ]),
             ("Si algo no sale bien", [
-                "Escribe por WhatsApp y se busca una solución. También puedes acudir a la Procuraduría Federal del Consumidor (Profeco) o a los tribunales que te correspondan. Se aplican las leyes mexicanas y, en lo no previsto aquí, el Código Civil para el Estado de Oaxaca. Si tu evento es en otro país, conservas la protección que su ley da a los consumidores.",
+                f"Escribe en {CONTACTO}{LLAMAR} y se busca una solución. También puedes acudir a la Procuraduría Federal del Consumidor (Profeco) o a los tribunales que te correspondan. Se aplican las leyes mexicanas y, en lo no previsto aquí, el Código Civil para el Estado de Oaxaca. Si tu evento es en otro país, conservas la protección que su ley da a los consumidores.",
                 'Tus datos se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>.',
             ]),
         ],
@@ -220,7 +221,7 @@ LEGAL = {
                 "Es un solo pago, sin suscripción. Se hace en la página de Stripe y este sitio nunca ve los datos de tu tarjeta. Si tu tarjeta es de un banco mexicano, elige pesos. Si es de otro país, tu banco hace la conversión y puede cobrarte por ella.",
             ]),
             ("Si fue un error", [
-                f"Si pagaste dos veces o te equivocaste de cantidad, escribe por WhatsApp al {CONTACTO} dentro de los 30 días siguientes con la fecha y el importe. Se te devuelve al mismo medio de pago. No mandes el número de tu tarjeta.",
+                f"Si pagaste dos veces o te equivocaste de cantidad, escribe en {CONTACTO} dentro de los 30 días siguientes con la fecha y el importe. Se te devuelve al mismo medio de pago. No mandes el número de tu tarjeta.",
             ]),
             ("Tus datos", [
                 'Se cuidan como explica el <a href="/legal/privacidad/">aviso de privacidad</a>. Dar una propina no te suscribe a nada.',
@@ -262,10 +263,10 @@ def gracias():
 <div class="campo"><label for="m-nombre" data-t="gracias.mensaje.nombre">Tu nombre (opcional)</label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
 <p class="falla" id="m-falla" role="alert" hidden></p>
 <button class="boton" type="submit" data-t="gracias.mensaje.enviar">Mandar mensaje</button>
-<p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo leen él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, escribe por WhatsApp.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
+<p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo leen él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, pídelo en Dudas y aclaraciones.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
 </form>
 <p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
-<p class="acciones"><a class="boton" id="g-whatsapp" href="https://wa.me/529541257547" target="_blank" rel="noopener noreferrer" data-t="pie.escribir" hidden>Escríbele por WhatsApp</a><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
+<p class="acciones"><a class="boton" id="g-escribir" href="/contacto/?motivo=2" data-t="gracias.escribir" hidden>Decirnos qué prefieres</a><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
 </section>
 <img class="figura" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="" data-t-alt="foto.fiesta">"""
     destino = SITIO / "gracias" / "index.html"
@@ -300,7 +301,6 @@ def contrataciones():
         describe = f' aria-describedby="p-{n}-f"' if falla else ""
         return campo(n, f'<select id="p-{n}" name="{n}"{requerido}{describe}>{opciones(grupo, claves)}</select>', quienes, falla, ancho, texto)
 
-    copiar = lambda c: f'<h3 data-t="neg.{c}.t"></h3><p class="copiable" id="b-{c}" data-t="neg.{c}"></p><button class="boton-claro" type="button" data-copiar="b-{c}" data-t="neg.copiar"></button>'
     donde = "".join(f'<li{f" data-fecha={chr(34)}{f}{chr(34)}" if f else ""}><a href="{u}" {afuera}><b{t}</b><span data-t="{p}"></span></a></li>' for f, u, t, p in (
         ("2027-02-18", "https://musicon.nl/event/latin-night-live-vicente-diablo/", ' data-t="neg.musicon">', "neg.musicon.p"),
         ("", "https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/", ">Amsterdam Dance Event", "neg.ade.p"),
@@ -327,7 +327,7 @@ def contrataciones():
 </section>
 <section class="propuesta" id="propuesta" aria-labelledby="propuesta-t">
 <div class="pacto"><h2 id="propuesta-t" data-t="prop.titulo"></h2><p data-t="prop.bajada"></p>
-<p class="enlaces"><a data-whatsapp href="https://wa.me/529541257547" {afuera} data-t="pie.escribir"></a> <a href="/#contratar" data-t="prop.fiesta"></a></p></div>
+<p class="enlaces"><a href="/#contratar" data-t="prop.fiesta"></a> <a href="/contacto/" data-t="pie.dudas"></a></p></div>
 <div class="hoja">
 <form id="propuesta-forma" method="dialog" novalidate>
 <fieldset class="paso"><legend data-t="prop.para"></legend><div class="zonas">{quienes}</div><p class="nota" id="p-ayuda" role="status"></p></fieldset>
@@ -359,12 +359,8 @@ def contrataciones():
 <button class="boton-dar" id="p-enviar" type="submit" data-t="prop.enviar"></button>
 <p class="nota" id="p-nota"><span data-t="prop.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
 </form>
-<div class="listo" id="p-listo" hidden><h3 tabindex="-1" data-t="prop.listo.t"></h3><p data-t="prop.listo.p"></p><p class="acciones"><a class="boton" id="p-avisar" href="https://wa.me/529541257547" {afuera} data-t="prop.listo.wa"></a><button class="boton-claro" id="p-otra" type="button" data-t="prop.listo.otra"></button></p></div>
-</div></section>
-<section class="tramo material" id="material" aria-labelledby="material-t"><h2 id="material-t" data-t="neg.material"></h2>
-<div class="par"><div>{copiar("corta")}</div><div>{copiar("larga")}</div>
-<div><h3 data-t="neg.imagen"></h3><p data-t="neg.imagen.p"></p><p class="acciones"><a class="boton-claro" href="/assets/img/vicente-diablo-logotipo.svg" download data-t="neg.logo"></a><a class="boton-claro" id="fotos-pedir" href="https://wa.me/529541257547" {afuera} data-t="neg.fotos"></a></p></div>
-{REDES}</div></section>"""
+<div class="listo" id="p-listo" hidden><h3 tabindex="-1" data-t="prop.listo.t"></h3><p data-t="prop.listo.p"></p><p class="acciones"><button class="boton-claro" id="p-otra" type="button" data-t="prop.listo.otra"></button></p></div>
+</div></section>"""
     destino = SITIO / "contrataciones" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
     foto = '\n<link rel="preload" as="image" imagesrcset="/images/vicente-escenario-720.webp 720w, /images/vicente-escenario.webp 1200w" imagesizes="(min-width: 60rem) 58vw, 100vw" fetchpriority="high">'
@@ -429,8 +425,37 @@ def portada(lengua):
     destino.write_text(rellenar(doc, v), encoding="utf-8")
 
 
+def contacto():
+    """Dudas, aclaraciones y datos personales: el medio para reclamar que pide la ley, sin publicar teléfonos personales."""
+    motivos = "".join(f'<option value="{html.escape(TEXTOS["es"][f"duda.motivo.{i}"])}" data-t="duda.motivo.{i}"></option>' for i in range(1, 7))
+    campo = lambda n, control, clave, ancho=False: f'<div class="campo{" campo-ancho" if ancho else ""}"><label for="d-{n}" data-t="{clave}"></label>{control}<p class="falla" id="d-{n}-f" hidden></p></div>'
+    cuerpo = f"""<section class="duda" aria-labelledby="duda-titulo">
+<h1 id="duda-titulo" data-t="pie.dudas"></h1>
+<p class="entrada" data-t="duda.bajada"></p>
+<form id="duda" method="dialog" novalidate>
+<div class="datos">
+{campo("motivo", f'<select id="d-motivo" name="motivo">{motivos}</select>', "duda.motivo", True)}
+<p class="nota campo-ancho" id="d-ligada" data-t="duda.contrato" hidden></p>
+<p class="nota campo-ancho" id="d-precio"><a href="/#contratar" data-t="duda.precio"></a></p>
+{campo("mensaje", '<textarea id="d-mensaje" name="mensaje" rows="5" maxlength="1500" aria-required="true" aria-describedby="d-mensaje-f"></textarea>', "duda.mensaje", True)}
+{campo("nombre", '<input id="d-nombre" name="nombre" type="text" maxlength="80" autocomplete="name" aria-required="true" aria-describedby="d-nombre-f">', "contratar.nombre")}
+{campo("correo", '<input id="d-correo" name="correo" type="email" maxlength="120" autocomplete="email" spellcheck="false" aria-required="true" aria-describedby="d-correo-f">', "contratar.correo")}
+{campo("telefono", '<input id="d-telefono" name="telefono" type="tel" maxlength="30" autocomplete="tel" aria-describedby="d-telefono-f">', "contratar.telefono.pide", True)}
+<div class="campo campo-ancho trampa" aria-hidden="true"><label for="d-sitio">Sitio web</label><input id="d-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
+</div>
+<p class="falla" id="d-falla" role="alert" hidden></p>
+<button class="boton" id="d-enviar" type="submit" data-t="duda.enviar"></button>
+<p class="nota"><span data-t="duda.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
+</form>
+<div class="recibida" id="d-listo" hidden><h2 tabindex="-1" data-t="contratar.listo.t"></h2><p class="entrada" data-t="contratar.listo.p"></p><p class="acciones"><a class="boton-claro" href="/" data-t="volver"></a></p></div>
+</section>"""
+    destino = SITIO / "contacto" / "index.html"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(rellenar(pagina("/contacto/", f"{TEXTOS['es']['pie.dudas']} · Vicente Diablo", TEXTOS["es"]["duda.bajada"], cuerpo, guiones=("contacto",))), encoding="utf-8")
+
+
 def sitemap():
-    rutas = ["/"] + [f"/{l}/" for l in LOCAL] + ["/contrataciones/"] + [f"/legal/{c}/" for c in LEGAL]
+    rutas = ["/"] + [f"/{l}/" for l in LOCAL] + ["/contrataciones/", "/contacto/"] + [f"/legal/{c}/" for c in LEGAL]
     urls = "\n".join(f"  <url><loc>{DOMINIO}{r}</loc><lastmod>{MODIFICADO}</lastmod></url>" for r in rutas)
     (SITIO / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n', encoding="utf-8")
 
@@ -439,7 +464,7 @@ def no_encontrada():
     cuerpo = """<section class="gracias">
 <h1 data-t="nf.t">Esta página se fue al diablo.</h1>
 <p class="entrada" data-t="nf.p"></p>
-<p class="acciones"><a class="boton" href="/" data-t="volver">Volver al inicio</a></p>
+<p class="acciones"><a class="boton" href="/" data-t="volver">Volver al inicio</a><a class="boton-claro" href="/contacto/" data-t="pie.dudas"></a></p>
 </section>
 <svg class="figura cara" viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg>"""
     (SITIO / "404.html").write_text(rellenar(pagina("/404", "Página no encontrada · Vicente Diablo", "Página no encontrada.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
@@ -454,5 +479,6 @@ if __name__ == "__main__":
         legal(c)
     gracias()
     contrataciones()
+    contacto()
     no_encontrada()
-    print("Páginas generadas:", ", ".join(["index"] + list(LOCAL) + [f"legal/{c}" for c in LEGAL] + ["gracias", "contrataciones", "404"]))
+    print("Páginas generadas:", ", ".join(["index"] + list(LOCAL) + [f"legal/{c}" for c in LEGAL] + ["gracias", "contrataciones", "contacto", "404"]))

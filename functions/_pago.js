@@ -11,7 +11,7 @@ import { SITIO, fechaLarga, ahoraISO, enSegundoPlano, Falla } from "./_util.js";
  * Versión de las condiciones que se acepta al pagar: la fecha que dice sitio/legal/terminos/. Se guarda con la hora en
  * cada contrato, así que se cambia aquí el mismo día que allá.
  */
-export const CONDICIONES = "2026-12-29";
+export const CONDICIONES = "2026-12-30";
 
 /** Lo que la persona aceptó pagar: si cambia, la página de pago abierta antes ya no corresponde. */
 const PACTADO = ["fecha", "lugar", "detalle", "moneda", "total", "anticipo"];

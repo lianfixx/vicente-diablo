@@ -16,35 +16,39 @@ const { VD_PREGUNTAS: PREGUNTAS, VD_REGLAS } = ventana;
 
 /* En qué se usa cada respuesta. Va solo en el .md, para quien la pasa a la página. */
 const PARA = {
-  historia: "Portada, página de contrataciones, pie de página y nombre legal del contrato", formatos: "Formatos de la portada y del panel, contrato, rider", horas: "Horas por formato en el panel, portada, contrato",
-  reparto: "Contrato, rider, respuesta a clientes", sonido: "Portada, condiciones, detalle de la reserva, contrato, rider", tecnica: "Rider técnico, contrato, respuesta a festivales",
-  zona_costa: "Zona «Costa de Oaxaca» en portada y condiciones", precio_costa: "Precios del panel, portada, cotización", hora_extra: "Contrato, cotización, respuesta el día del evento",
-  precio_mexico: "Zona México del panel, portada, cotización", precio_europa: "Zona Europa del panel, portada", fechas_altas: "Cotización", rebaja: "Respuestas de WhatsApp y cotizaciones",
-  clientes: "Portada, página para casinos, antros y festivales, cotización", noches: "Página para bares, casinos y hoteles, cotización por temporada", festival: "Página de contrataciones, contrato", tabla: "Panel, portada y cotización",
-  no_hago: "Condiciones, respuesta a solicitudes, contrato", trato: "Condiciones publicadas, contrato", trato_cancelas: "Condiciones publicadas, contrato", trato_lugar: "Condiciones, contrato, rider de hospitalidad", trato_trabajo: "Contrato, calendario, relación con agencias",
-  pedidos: "Contrato, cotización", imagen: "Condiciones, contrato, página de marcas y disqueras", intereses: "Página de contrataciones, respuesta a propuestas", derechos: "Página para disqueras y marcas, contrato",
-  ocupado: "Días ocupados y conciertos del panel, portada", viaje: "Cotización de viaje, rider, contrato", papeles_europa: "Cotización en Europa, avisar a tiempo quién tramita el permiso", factura_europa: "Cotización en euros, retención en el país donde toca",
-  factura: "Portada y condiciones, contrato, cotización a empresas", papeles_empresa: "Alta de proveedor con hoteles, casinos, marcas y gobierno", contacto: "Pie de página, avisos legales, correo público del panel", domicilio: "Reserva, cotización, aviso de privacidad, condiciones, contrato", suplente: "Operación diaria",
-  presumir: "Página de contrataciones", fotos: "Créditos de las fotos", permiso: "Toda la página, carteles de quien contrata", algo_mas: "Lo que corresponda",
+  discos: "Música de la portada y discos de la página de contrataciones", historia: "Portada, página de contrataciones, pie de página y nombre legal del contrato", formatos: "Formatos de la portada y del panel, contrato, rider", ambiente: "Página de contrataciones, respuesta a hoteles, bares y antros", reparto: "Contrato, rider, horarios de la cotización",
+  tecnica: "Rider técnico, contrato, respuesta a festivales", pedidos: "Contrato, cotización", quien: "Qué se le pregunta, página de contrataciones y respuesta a solicitudes", zona_costa: "Zona «Costa de Oaxaca» en portada y condiciones, cotización",
+  horas: "Horas por formato en el panel, portada, contrato", sonido: "Portada, condiciones, detalle de la reserva, contrato, rider", precio_costa: "Precios del panel, portada, cotización", cortas: "Cotización de serenatas y ceremonias", hora_extra: "Contrato, cotización, respuesta el día del evento",
+  precio_mexico: "Zona México del panel, portada, cotización", precio_europa: "Zona Europa del panel, portada, cotización", noche: "Cotización a bares, hoteles y casinos, contrato", precio_noche: "Cotización a bares, hoteles y casinos", noches: "Cotización por temporada", pago_noche: "Respuesta a bares y antros, contrato",
+  festival: "Página de contrataciones, cotización a festivales y foros", festival_pide: "Contrato y rider para festivales", clientes: "Cotización a empresas, gobierno y causas, uso de imagen", fechas_altas: "Cotización", rebaja: "Respuesta a solicitudes, cotización", espera: "Cotización y contrato con empresas y gobierno",
+  no_hago: "Condiciones, respuesta a solicitudes, contrato", tabla: "Panel, portada y cotización", ocupado: "Días ocupados y conciertos del panel, portada", aviso: "Respuesta a solicitudes con poco tiempo", sin_preguntar: "Si se puede apartar en línea, operación diaria", viaje: "Cotización de viaje, rider, contrato", europa: "Cotización en Europa, avisar a tiempo quién tramita el permiso, retención en el país donde toca",
+  trato: "Condiciones publicadas, contrato", trato_cancelas: "Condiciones publicadas, contrato", trato_lugar: "Condiciones, contrato, rider de hospitalidad", trato_trabajo: "Contrato, calendario, todo se pide por la página", permiso: "Toda la página, carteles de quien contrata, condiciones",
+  factura: "Portada y condiciones, contrato, cotización y alta de proveedor con empresas", contacto: "Avisos del panel, contacto del día del evento", domicilio: "Reserva, cotización, aviso de privacidad, condiciones, contrato", fotos: "Créditos de las fotos", presumir: "Página de contrataciones",
+  intereses: "Página de contrataciones, respuesta a propuestas", derechos: "Respuesta a disqueras, cine y marcas, contrato", algo_mas: "Lo que corresponda",
 };
 /* En papel no se esconde nada: se dice cuándo toca contestar. */
-const SOLO_SI = { noches: "Solo si tocas en hoteles, bares o casinos", festival: "Solo si tocas en festivales", derechos: "Solo si marcaste cine o disquera", papeles_europa: "Solo si tocas en Europa", factura_europa: "Solo si tocas en Europa", papeles_empresa: "Solo si tocas para hoteles, casinos, empresas, festivales o gobierno" };
+const FIESTAS = "Solo si marcaste personas, empresas, gobiernos o causas", CORTAS = "Solo si marcaste personas para su fiesta", NOCHES = "Solo si marcaste bares, hoteles o casinos", FESTIVAL = "Solo si marcaste festivales y foros";
+const SOLO_SI = { ...Object.fromEntries(["horas", "sonido", "precio_costa", "hora_extra", "precio_mexico", "precio_europa"].map((id) => [id, FIESTAS])), cortas: CORTAS, noche: NOCHES, precio_noche: NOCHES, noches: NOCHES, pago_noche: "Solo si marcaste bares y antros", festival: FESTIVAL, festival_pide: FESTIVAL,
+  clientes: "Solo si marcaste empresas, gobiernos o causas sociales", espera: "Solo si marcaste hoteles, casinos, festivales, empresas o gobiernos", europa: "Solo si tocas en Europa", derechos: "Solo si te interesa grabar, cine o disquera" };
 const faltan = PREGUNTAS.filter((p) => !PARA[p.id] || (p.si && !SOLO_SI[p.id]));
 if (faltan.length) throw new Error(`Falta decir para qué sirve o cuándo aplica: ${faltan.map((p) => p.id).join(", ")}`);
 
 const RAYA = "________", raya = (n) => "_".repeat(n);
-const casilla = (o) => { const [v, corta] = [].concat(o), t = corta || v; return `☐ ${t}${/^Otr[ao]$/.test(t) ? ` ${raya(6)}` : /^(Más|Menos)$/.test(t) ? ` ${raya(4)} %` : ""}`; };
+const casilla = (o) => { const t = [].concat(o)[0]; return `☐ ${t}${/^Otr[ao]$/.test(t) ? ` ${raya(6)}` : /^(Más|Menos)$/.test(t) ? ` ${raya(4)} %` : ""}`; };
 /* [etiqueta, lo que se llena] de cada campo; lo que ya dice otro campo no se repite. */
-const renglones = (p) => (p.campos || []).filter((c) => !c.callado).map((c) => [c.etiqueta + (c.ayuda ? ` (${c.ayuda.replace(/\.$/, "").toLowerCase()})` : ""),
+const renglones = (p) => (p.campos || []).filter((c) => !c.callado).map((c) => [c.etiqueta + (c.ayuda ? ` (${c.ayuda.charAt(0).toLowerCase()}${c.ayuda.slice(1).replace(/\.$/, "")})` : ""),
   c.opciones ? c.opciones.map(casilla).join("   ") : `${{ pesos: "$ ", euros: "€ " }[c.tipo] || ""}${p.puesto?.[c.id] || raya(c.tipo === "largo" ? 60 : ["pesos", "euros", "numero", "horas"].includes(c.tipo) ? 12 : 30)}${c.libre ? `   ☐ ${VD_REGLAS.PREGUNTEN}` : ""}`]);
+const lugar = (id) => PREGUNTAS.findIndex((p) => p.id === id) + 1;
 /* Partes de una pregunta, sin formato: { nota, dichos, opciones, renglones, filas, escribe, fotos } */
 function partes(p) {
   const x = { nota: typeof p.ayuda === "function" ? p.ayuda({}) : p.ayuda, opciones: [], renglones: renglones(p) };
   if (p.tipo === "confirma") {
-    x.dichos = p.id === "trato_lugar" ? [...p.muestra({}), "El sonido, si no lo pones tú, con lo que marcaste en la pregunta 6."] : p.dato;
+    // Lo que en pantalla depende de sus respuestas, en papel se dice completo.
+    x.dichos = p.id === "trato_lugar" ? [...p.muestra({}).slice(0, -1), `El sonido, cuando no lo llevas tú, con lo que marcaste en la pregunta ${lugar("tecnica")}.`]
+      : p.id === "trato" ? [...p.muestra({}), `Con negocios, festivales y gobiernos se puede acordar otra forma de pago, si así lo dijiste en las preguntas ${lugar("pago_noche")} y ${lugar("espera")}.`] : p.dato;
     x.opciones = p.botones || ["Sí, está bien", "Corregir"]; x.escribe = p.corregir;
   }
-  if (p.tipo === "tabla") { x.nota = "En la pantalla salen ya calculados. En papel, revisa las preguntas 7 a 14 y confirma."; x.opciones = ["Sí, están bien", "Corregir"]; x.escribe = "¿Qué cambiamos?"; }
+  if (p.tipo === "tabla") { x.nota = `En la pantalla salen ya calculados. En papel, revisa las preguntas ${lugar("horas")} a ${lugar("fechas_altas")} y confirma.`; x.opciones = ["Sí, están bien", "Corregir"]; x.escribe = "¿Qué cambiamos?"; }
   if (p.tipo === "una" || p.tipo === "varias") x.opciones = p.opciones;
   if (p.tipo === "filas") x.filas = [["Qué es", "Desde", "Hasta", "Lugar", "Ciudad"], ...p.puesto.filas.map((f) => [f.que, f.desde.split("-").reverse().join("/"), "", f.lugar, f.ciudad]), ...Array.from({ length: 7 }, () => ["", "", "", "", ""])];
   if (p.tipo === "texto") x.escribe = "";
@@ -52,8 +56,8 @@ function partes(p) {
   return x;
 }
 const marcas = (p) => [p.reservada && "Privado", SOLO_SI[p.id], !p.obligatoria && "Se puede saltar"].filter(Boolean);
-const ENTRADA = ["Con esto tu página puede cotizar, apartar fechas y preparar tus contratos sin preguntarte cada vez.", "Puedes contestar aquí o por audio de WhatsApp, diciendo el número de la pregunta. Lo que dice «Privado» no se publica.",
-  "Tus respuestas las recibe Sistemas Digitales, que administra tu página, y se usan para tu página, tus contratos y lo que pida quien te contrata. Para corregirlas o borrarlas, escríbele a Emi."];
+const ENTRADA = ["Con esto tu página puede cotizar, apartar fechas y preparar tus contratos sin preguntarte cada vez.", "Puedes contestar aquí o mandarle un audio a Emi diciendo el número de la pregunta. Lo que dice «Privado» no se publica.",
+  "Tus respuestas las reciben Emi y Sistemas Digitales, que lleva tu página. Se usan para tu página, tus contratos y para contestarle a quien te quiera contratar. Para corregirlas o borrarlas, escríbele a Emi."];
 const MANDAR = VD_REGLAS.porMandar({ factura: { op: "Sí" }, tecnica: { ops: PREGUNTAS.find((p) => p.id === "tecnica").opciones } }).map((x) => x[0] + (/Constancia/.test(x[0]) ? ", si estás dado de alta" : /lista técnica/.test(x[0]) ? ", si ya la tienes" : ""));
 const porParte = [...new Set(PREGUNTAS.map((p) => p.parte))].map((parte) => [parte, PREGUNTAS.filter((p) => p.parte === parte)]);
 const numero = (p) => PREGUNTAS.indexOf(p) + 1;
@@ -76,7 +80,7 @@ porParte.forEach(([parte, lista], i) => {
       x.filas && [x.filas[0], x.filas[0].map(() => "---"), ...x.filas.slice(1)].map((f) => `| ${f.join(" | ")} |`).join("\n"), x.renglones.length && x.renglones.map(([a, b]) => `- ${a} ${b}`).join("\n"), x.escribe && `${x.escribe} ${RAYA}${RAYA}`, p.nota, `<sub>Se usa en: ${PARA[p.id]}.</sub>`].filter(Boolean).join("\n\n") + "\n");
   }
 });
-md.push(`## Al terminar\n\nMándale esto a Emi por WhatsApp.\n\n${MANDAR.map((x) => `- ${x}`).join("\n")}\n\nSi cierras una fecha por tu lado o alguien te cancela, avísale el mismo día.\n`);
+md.push(`## Al terminar\n\nMándale esto a Emi.\n\n${MANDAR.map((x) => `- ${x}`).join("\n")}\n\nSi alguien te cancela o te cambia un día, avísale a Emi ese mismo día.\n`);
 writeFileSync(`${DESTINO}.md`, md.join("\n"));
 
 /* ---------- PDF ---------- */
@@ -105,7 +109,7 @@ ${x.filas ? `<table>${x.filas.map((f, i) => `<tr>${f.map((c) => (i ? `<td>${e(c)
 ${x.renglones.length ? `<ul class="campos">${x.renglones.map(([a, b]) => (/^_{40,}$/.test(b) ? `<li style="display:block"><b>${e(a)}</b>${lineas(2)}</li>` : `<li><b>${e(a)}</b><div>${llena(b)}</div></li>`)).join("")}</ul>` : ""}
 ${x.escribe != null ? `${x.escribe ? `<p class="escribe">${e(x.escribe)}</p>` : ""}${lineas(x.escribe ? 1 : 3)}` : ""}${p.nota ? `<p class="nota">${e(p.nota)}</p>` : ""}</article>`;
 }).join("")}`).join("")}
-<article><h2>Al terminar</h2><p>Mándale esto a Emi por WhatsApp.</p><ul class="dichos">${MANDAR.map((t) => `<li>${e(t)}</li>`).join("")}</ul><p>Si cierras una fecha por tu lado o alguien te cancela, avísale el mismo día.</p></article>`;
+<article><h2>Al terminar</h2><p>Mándale esto a Emi.</p><ul class="dichos">${MANDAR.map((t) => `<li>${e(t)}</li>`).join("")}</ul><p>Si alguien te cancela o te cambia un día, avísale a Emi ese mismo día.</p></article>`;
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const navegador = await chromium.launch(), pagina = await navegador.newPage();

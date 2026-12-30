@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dudas y aclaraciones · Vicente Diablo</title>
+<meta name="description" content="Escríbenos por una duda, tu contratación, una propina o tus datos. Te contestamos por correo.">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:title" content="Dudas y aclaraciones · Vicente Diablo">
+<meta property="og:description" content="Escríbenos por una duda, tu contratación, una propina o tus datos. Te contestamos por correo.">
+<meta property="og:url" content="https://vicente-diablo.pages.dev/contacto/">
+<meta property="og:site_name" content="Vicente Diablo">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:image" content="https://vicente-diablo.pages.dev/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vicente Diablo ríe con su guitarra frente a un sol con cuernos">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://vicente-diablo.pages.dev/contacto/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/sitio.css">
+<script src="/assets/js/telon.js"></script>
+<script src="/assets/js/textos.js" defer></script>
+<script src="/assets/js/datos.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+<script src="/assets/js/contacto.js" defer></script>
+</head>
+<body class="interna">
+<a class="saltar" href="#contenido" data-t="saltar">Saltar al contenido</a>
+
+<header class="cabecera">
+  <a class="logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
+  <nav aria-label="Secciones" data-t-aria="secciones">
+    <ul class="menu">
+      <li><a href="/#musica" data-t="nav.musica">Música</a></li>
+      <li><a href="/#el" data-t="nav.el">Sobre él</a></li>
+      <li><a href="/#contratar" data-t="nav.contratar">Contratar</a></li>
+      <li><a class="menu-negocio" href="/contrataciones/" data-t="nav.negocio">Empresas y festivales</a></li>
+    </ul>
+  </nav>
+  <div class="idiomas vidrio" role="group" aria-label="Idioma" data-t-aria="idioma">
+    <button type="button" data-idioma="es" lang="es" aria-pressed="true" title="Español"><span aria-hidden="true">ES</span><span class="lengua">Español</span></button>
+    <button type="button" data-idioma="en" lang="en" aria-pressed="false" title="English"><span aria-hidden="true">EN</span><span class="lengua">English</span></button>
+    <button type="button" data-idioma="nl" lang="nl" aria-pressed="false" title="Nederlands"><span aria-hidden="true">NL</span><span class="lengua">Nederlands</span></button>
+    <button type="button" data-idioma="fr" lang="fr" aria-pressed="false" title="Français"><span aria-hidden="true">FR</span><span class="lengua">Français</span></button>
+  </div>
+</header>
+<main id="contenido" class="interior">
+<section class="duda" aria-labelledby="duda-titulo">
+<h1 id="duda-titulo" data-t="pie.dudas">Dudas y aclaraciones</h1>
+<p class="entrada" data-t="duda.bajada">Escríbenos por una duda, tu contratación, una propina o tus datos. Te contestamos por correo.</p>
+<form id="duda" method="dialog" novalidate>
+<div class="datos">
+<div class="campo campo-ancho"><label for="d-motivo" data-t="duda.motivo">¿De qué se trata?</label><select id="d-motivo" name="motivo"><option value="Una duda antes de contratar" data-t="duda.motivo.1">Una duda antes de contratar</option><option value="Algo de mi contratación" data-t="duda.motivo.2">Algo de mi contratación</option><option value="Una propina" data-t="duda.motivo.3">Una propina</option><option value="Mis datos personales" data-t="duda.motivo.4">Mis datos personales</option><option value="Una queja" data-t="duda.motivo.5">Una queja</option><option value="Otra cosa" data-t="duda.motivo.6">Otra cosa</option></select><p class="falla" id="d-motivo-f" hidden></p></div>
+<p class="nota campo-ancho" id="d-ligada" data-t="duda.contrato" hidden>Lo juntamos con tu contratación.</p>
+<p class="nota campo-ancho" id="d-precio"><a href="/#contratar" data-t="duda.precio">¿Quieres saber el precio de una fiesta?</a></p>
+<div class="campo campo-ancho"><label for="d-mensaje" data-t="duda.mensaje">Cuéntanos</label><textarea id="d-mensaje" name="mensaje" rows="5" maxlength="1500" aria-required="true" aria-describedby="d-mensaje-f"></textarea><p class="falla" id="d-mensaje-f" hidden></p></div>
+<div class="campo"><label for="d-nombre" data-t="contratar.nombre">Tu nombre</label><input id="d-nombre" name="nombre" type="text" maxlength="80" autocomplete="name" aria-required="true" aria-describedby="d-nombre-f"><p class="falla" id="d-nombre-f" hidden></p></div>
+<div class="campo"><label for="d-correo" data-t="contratar.correo">Correo</label><input id="d-correo" name="correo" type="email" maxlength="120" autocomplete="email" spellcheck="false" aria-required="true" aria-describedby="d-correo-f"><p class="falla" id="d-correo-f" hidden></p></div>
+<div class="campo campo-ancho"><label for="d-telefono" data-t="contratar.telefono.pide">WhatsApp, con clave de país (opcional)</label><input id="d-telefono" name="telefono" type="tel" maxlength="30" autocomplete="tel" aria-describedby="d-telefono-f"><p class="falla" id="d-telefono-f" hidden></p></div>
+<div class="campo campo-ancho trampa" aria-hidden="true"><label for="d-sitio">Sitio web</label><input id="d-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
+</div>
+<p class="falla" id="d-falla" role="alert" hidden></p>
+<button class="boton" id="d-enviar" type="submit" data-t="duda.enviar">Mandar</button>
+<p class="nota"><span data-t="duda.nota">Tus datos los cuida Vicente García Torres, en Puerto Escondido, Oaxaca, y solo sirven para contestarte. Se borran a los 12 meses.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
+</form>
+<div class="recibida" id="d-listo" hidden><h2 tabindex="-1" data-t="contratar.listo.t">Listo, ya nos llegó</h2><p class="entrada" data-t="contratar.listo.p">Te contestamos al correo que escribiste.</p><p class="acciones"><a class="boton-claro" href="/" data-t="volver">Volver al inicio</a></p></div>
+</section>
+</main>
+<footer class="pie">
+  <div class="jardin" aria-hidden="true"><svg viewBox="0 0 288 314" style="left:-2em;width:15em"><use href="/assets/img/papel.svg#palma"/></svg><svg viewBox="0 0 188 146" style="left:11em;width:9em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h" viewBox="0 0 202 222" style="left:18.5em;width:4.2em;rotate:-6deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h2" viewBox="0 0 202 222" style="left:22em;width:2.6em;rotate:8deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:20em;width:6.5em"><use href="/assets/img/papel.svg#maguey"/></svg><svg class="h2" viewBox="0 0 202 222" style="right:16.5em;width:3.4em;rotate:-7deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg class="h" viewBox="0 0 202 222" style="right:10.5em;width:6em;rotate:5deg"><use href="/assets/img/papel.svg#hongo"/></svg><svg viewBox="0 0 188 146" style="right:-2em;width:12em"><use href="/assets/img/papel.svg#maguey"/></svg></div>
+  <a class="pie-logo" href="/" aria-label="Vicente Diablo, inicio" data-t-aria="inicio"><svg viewBox="0 0 800 440" aria-hidden="true"><use href="/assets/img/logo.svg#logo"/></svg></a>
+  <p class="pie-contacto"><a href="/contacto/" data-t="pie.dudas">Dudas y aclaraciones</a> <a id="pie-correo" href="mailto:" hidden></a> <a id="pie-telefono" href="tel:" hidden></a></p>
+  <p class="pie-legal"><a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a> <a href="/legal/terminos/" data-t="pie.terminos">Condiciones de contratación</a> <a href="/legal/propinas/" data-t="pie.propinas">Condiciones de las propinas</a> <a href="/contrataciones/" data-t="nav.negocio">Empresas y festivales</a></p>
+  <p class="pie-quien">Vicente García Torres, Puerto Escondido, Oaxaca</p>
+</footer>
+</body>
+</html>

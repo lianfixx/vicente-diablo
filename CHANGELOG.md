@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 2026-12-30 · Cuestionario para fiestas y negocios, y todo se pide por la página
+- Agente: Claude Code
+- Solicitud: Emi, 30/12/2026: que las preguntas para Vicente contemplen bien a las personas y también a antros, bares, festivales y demás; quitar de la página su WhatsApp y su número; quitar «Para anunciarlo»; que todas las contrataciones se gestionen por la página.
+- Cuestionario: 46 preguntas en doce partes. Fiestas y eventos, bares con hoteles y casinos, festivales, y empresas con gobierno van por separado, y solo se contesta lo que toca según con quién trabaja. Se agregaron cuánto cobra una noche y si cambia en hotel, casino, otra parte de México o Europa; cómo le paga un bar; con cuántos va a un festival, desde cuánto y qué pide; empresas, gobierno y causas; fechas en que cobra más y en qué; serenatas; días de aviso; qué no hace; cómo trabaja en Europa; y de quién son sus canciones. La tabla de precios junta todo para que la apruebe. Ningún teléfono viene escrito.
+- Panel: los precios de fiestas pasan al formulario y los de negocios salen como notas. Antes de encender los cobros avisa si algo de lo que contestó no lo cuida la reserva en línea (días de aviso, días en que no toca y fechas altas).
+- Página: sale «Escríbele por WhatsApp» y el teléfono de Vicente de la portada, los textos legales, la cotización y los datos para buscadores. En su lugar está `/contacto/`, «Dudas y aclaraciones», que llega al panel. En `/contrataciones/` se quitó «Para anunciarlo». El teléfono que se le pide a quien contrata se conserva para contestarle.
+- Condiciones, aviso de privacidad y contrato: el medio de contacto es la página; quien contrata puede anunciar esa fecha con su nombre, logotipo y foto; y si pide por escrito que no se publique nada, Vicente no publica.
+- Archivos: `sitio/`, `functions/`, `herramientas/`, `documentos/`, `pruebas/`, `README.md`.
+- Verificación: revisión independiente de las preguntas (tres lectores) con sus hallazgos corregidos; `pruebas/preguntas.mjs` (127), `pruebas/servidor.mjs` (982), `pruebas/verificar.py` y el recorrido completo del cuestionario en 320, 390 y 1280 px.
+- Pendiente: un teléfono y un correo de trabajo para aclaraciones, que la ley pide mostrar antes de cobrar; las respuestas de Vicente; y fotos y diseño, que van en la siguiente entrada.
+
 ## 2026-12-29 · Segunda revisión: arreglos después de publicar
 - Agente: Claude Code
 - Solicitud: Emi, 29/12/2026: que funcione absolutamente todo y publicarlo cuando esté listo.

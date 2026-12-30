@@ -1,5 +1,5 @@
 /*
- * Vicente Diablo · /contrataciones/: la propuesta de un festival, casino, bar, marca o disquera, y lo que hace falta para anunciarlo.
+ * Vicente Diablo · /contrataciones/: la propuesta de un festival, casino, bar, marca o disquera.
  * La propuesta se guarda en el panel (POST /api/propuesta). Las opciones viajan en español porque quien las lee es Vicente.
  */
 (function () {
@@ -10,7 +10,7 @@
   const campo = (n) => document.getElementById(`p-${n}`);
   const boton = $("#p-enviar"), falla = $("#p-falla"), listo = $("#p-listo");
   const DATOS = ["formato", "duracion", "aforo", "sonido", "espacio", "hospedaje", "trato", "interes", "cancion", "uso", "presupuesto"];
-  let enviando = false, clave = "", mandada = null;
+  let enviando = false, clave = "";
 
   const para = () => $("input[name=para]:checked", forma).value;
   const elegir = (valor) => { const r = $$("input[name=para]", forma).find((x) => x.value === valor); if (r) r.checked = true; return Boolean(r); };
@@ -31,7 +31,6 @@
     $("#p-uso-a").textContent = t(marca ? "prop.uso.marca.ej" : "prop.uso.ej");
     campo("cuando").setAttribute("aria-required", String(!disquera));
     boton.textContent = t(enviando ? "prop.enviando" : "prop.enviar"); boton.setAttribute("aria-busy", String(enviando));
-    if (mandada) $("#p-avisar").href = porWhatsApp("prop.wa.aviso");
   }
 
   /* ---------- Errores ---------- */
@@ -48,16 +47,8 @@
     campo(n).setAttribute("aria-invalid", String(esta)); p.hidden = !esta;
     p.textContent = esta ? t(/^(nombre|correo|telefono)$/.test(n) ? `contratar.falta.${n}` : `prop.falta.${n}`) : "";
   }
-  /** «Ana López, gerente» se presenta como Ana López. */
-  const sinPuesto = () => valor("nombre").split(/[,(]/)[0].trim();
-  function porWhatsApp(texto) {
-    const dia = valor("cuando").replace(/[.\s]+$/, "");
-    const v = mandada || { nombre: sinPuesto(), empresa: valor("empresa"), ciudad: valor("ciudad"), cuando: dia.charAt(0).toUpperCase() + dia.slice(1) };
-    return VD.wa(t(texto || (para() === "disquera" ? "prop.wa.disquera" : "prop.wa.lugar"), v));
-  }
   function decir(texto) {
     falla.dataset.clave = texto; falla.hidden = !texto; falla.textContent = texto ? t(texto) : "";
-    if (texto) falla.append(" ", Object.assign(document.createElement("a"), { textContent: t("prop.error.wa"), href: porWhatsApp(), target: "_blank", rel: "noopener" }));
   }
   Object.keys(mal).forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
   forma.addEventListener("change", (e) => {
@@ -82,7 +73,6 @@
         datos: { ...Object.fromEntries(DATOS.map((n) => [n, valor(n)]).filter(([, v]) => v)), factura: sirve("factura") && campo("factura").checked, mas: valor("mas") },
         idioma: VD.idioma, sitio: $("#p-sitio").value, clave,
       });
-      mandada = { nombre: sinPuesto(), empresa: valor("empresa") };
       enviando = false; clave = ""; pintar();
       forma.hidden = true; listo.hidden = false; $("h3", listo).focus({ preventScroll: true }); listo.scrollIntoView({ block: "center" });
     } catch (error) {
@@ -93,7 +83,7 @@
     }
   });
   const otra = () => {
-    mandada = null; listo.hidden = true; forma.hidden = false;
+    listo.hidden = true; forma.hidden = false;
     // Quien escribe es la misma persona: se quedan su nombre y sus datos de contacto.
     ["empresa", "ciudad", "cuando", "mas", ...DATOS].forEach((n) => { campo(n).value = ""; });
     campo("factura").checked = false;
@@ -105,15 +95,6 @@
   /* ---------- Enlaces de la página ---------- */
   elegir(VD.consulta.get("para"));
   $$("[data-elige]").forEach((a) => a.addEventListener("click", () => { if (elegir(a.dataset.elige)) { decir(""); pintar(); } }));
-  $$("[data-copiar]").forEach((b) => b.addEventListener("click", async () => {
-    const p = document.getElementById(b.dataset.copiar);
-    let bien = true;
-    try { await navigator.clipboard.writeText(p.textContent); } catch {
-      getSelection().selectAllChildren(p); bien = document.execCommand("copy"); // navegadores sin permiso para copiar
-      if (bien) getSelection().removeAllRanges(); // si tampoco se puede, queda seleccionado para copiarlo a mano
-    }
-    if (bien) { b.textContent = t("neg.copiado"); setTimeout(() => { b.textContent = t("neg.copiar"); }, 2000); }
-  }));
 
   /* ---------- Las fechas que se cargan en el panel se suman a la lista sin repetir las que ya están ---------- */
   const lista = $("#donde-lista"), escritas = $$("[data-fecha]", lista).map((e) => e.dataset.fecha);
@@ -129,7 +110,6 @@
 
   pintores.push(() => {
     pintar(); pintarFechas();
-    $("#fotos-pedir").href = VD.wa(t("neg.mensaje"));
     if (!falla.hidden) decir(falla.dataset.clave);
     Object.keys(mal).forEach((n) => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, true); });
   });

@@ -1,7 +1,8 @@
 /*
  * Vicente Diablo · el pacto: zona, formato, día y pago de la mitad en la misma sección.
  * Los precios y los días ocupados vienen de /api/estado; el servidor vuelve a calcular el precio antes de cobrar.
- * Si no hay precios publicados, los cobros están apagados, falta poco o es otro país, la reserva sigue por WhatsApp.
+ * Si no hay precios publicados, los cobros están apagados, falta poco, es otro país o quien contrata quiere algo distinto,
+ * el mismo formulario pide el precio: la solicitud llega al panel (POST /api/propuesta) y de ahí sale su cotización.
  * Festivales, casinos, bares, marcas y disqueras tienen su propia página, /contrataciones/.
  */
 (function () {
@@ -13,11 +14,11 @@
   if (/^(marca|festival)$/.test(VD.consulta.get("quien"))) { location.replace(`/contrataciones/?para=${VD.consulta.get("quien")}`); return; }
   const FORMATOS = ["solo", "duo", "trio", "banda"];
   const ZONA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
-  const CAMPOS = ["lugar", "nombre", "hora", "telefono", "correo", "acepto"];
+  const CAMPOS = ["lugar", "nombre", "hora", "telefono", "correo", "acepto"], PEDIR = CAMPOS.slice(0, -1);
   const campo = (n) => document.getElementById(`r-${n}`);
   const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas"), sinDia = $("#r-dia");
-  const cuerpo = $("#calendario tbody"), semana = $("#calendario thead tr");
-  let fecha = "", mes = "", enviando = false, zonaTocada = false, clave = "", foco = "";
+  const cuerpo = $("#calendario tbody"), semana = $("#calendario thead tr"), listo = $("#r-listo"), cotizar = $("#r-cotizar button");
+  let fecha = "", mes = "", enviando = false, zonaTocada = false, clave = "", foco = "", pidiendo = false; // pidiendo: se puede pagar aquí, pero prefiere una cotización
 
   /* ---------- Fechas: todo en AAAA-MM-DD, sin horas ni zonas que muevan el día ---------- */
   // La Ciudad de México está en UTC-6 todo el año. (Intl con «en-CA» da otro orden en algunos navegadores de 2023.)
@@ -43,7 +44,8 @@
   const conPrecio = (formato) => Object.values(estado.reserva?.precios || {}).some((zona) => zona[formato]);
   const pronto = () => fecha && fecha < sumar(hoy(), estado.reserva?.minimoDias || 15);
   /** Se puede pagar aquí si hay precio para esa zona y ese formato, y el día no está encima. */
-  const enLinea = () => Boolean(precio(elegido("formato"))) && !pronto();
+  const sePuedePagar = () => Boolean(precio(elegido("formato"))) && !pronto();
+  const enLinea = () => sePuedePagar() && !pidiendo;
 
   /* ---------- Calendario ---------- */
   function pintarCalendario() {
@@ -115,11 +117,11 @@
       $(`[data-detalle=${f}]`).textContent = d && conPrecio(f) ? t(f === "banda" && d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas.toLocaleString(VD.local), musicos: d.musicos }) : "";
       $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : hayPrecios ? t("formato.no") : "";
     });
-    $("#contratar-bajada").textContent = t(linea || !estado.leido ? "contratar.bajada" : "contratar.bajada.wa");
+    $("#contratar-bajada").textContent = t(linea || !estado.leido ? "contratar.bajada" : "contratar.bajada.pide");
     cuentas.hidden = !linea;
     aviso.textContent = linea ? "" : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
     aviso.hidden = !aviso.textContent;
-    $("#r-cotizar").hidden = !linea;
+    $("#r-cotizar").hidden = !sePuedePagar(); cotizar.textContent = t(pidiendo ? "contratar.enlinea" : "contratar.cotizar");
     if (linea) {
       const mitad = Math.round(total * r.anticipo / 100);
       $("#trato-resumen").textContent = [t(`formato.${formato}`), t(`zona.${region}`), fecha && enPalabras(fecha, { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(", ");
@@ -130,21 +132,19 @@
       $("#trato-sonido").textContent = t(`contratar.sonido.${r.sonido}`);
       $("#trato-prueba").hidden = !r.prueba;
       boton.textContent = enviando ? t("donar.abriendo") : fecha ? t("contratar.boton", { monto: dinero(mitad, VD.moneda) }) : t("contratar.boton.fecha");
-    } else boton.textContent = t("contratar.boton.wa");
+    } else boton.textContent = t(enviando ? "contratar.mandando" : "contratar.boton.pide");
     $$("[data-pago]", forma).forEach((e) => { e.hidden = !linea; });
+    $$("[data-pide]", forma).forEach((e) => { e.hidden = linea; });
+    $("label[for=r-telefono]", forma).textContent = t(linea ? "contratar.telefono" : "contratar.telefono.pide"); campo("telefono").setAttribute("aria-required", String(linea));
     boton.classList.toggle("quieto", linea && !fecha);
     boton.setAttribute("aria-busy", String(enviando));
-    $("#r-quien").textContent = t("contratar.quien", { domicilio: estado.domicilio || "Puerto Escondido, Oaxaca, México" });
-    $("#r-nota").textContent = t(linea ? "contratar.nota" : "contratar.nota.wa");
+    $("#r-quien").textContent = [t("contratar.quien", { domicilio: estado.domicilio || "Puerto Escondido, Oaxaca, México" }), estado.telefono && t("contratar.quien.tel", { telefono: estado.telefono })].filter(Boolean).join(" ");
+    $("#r-nota").textContent = t(linea ? "contratar.nota" : "contratar.nota.pide");
   }
   function decir(claveTexto) {
     falla.textContent = claveTexto ? t(claveTexto) : ""; falla.dataset.clave = claveTexto; falla.hidden = !claveTexto;
-    if (!/^contratar\.error(\.ritmo|\.lleno|\.pagada)?$/.test(claveTexto)) return;
-    const a = Object.assign(document.createElement("a"), { textContent: t("pie.escribir"), target: "_blank", rel: "noopener" });
-    // Lleva lo que diga el formulario al tocarlo. Quien ya pagó no pregunta el precio: abre el chat sin mensaje.
-    const armar = () => { a.href = claveTexto === "contratar.error.pagada" ? VD.wa("") : porWhatsApp(); };
-    armar(); a.addEventListener("click", armar);
-    falla.append(" ", a);
+    if (!/^contratar\.error(\.pagada|\.pide)?$/.test(claveTexto)) return;
+    falla.append(" ", Object.assign(document.createElement("a"), { textContent: t("pie.dudas"), href: "/contacto/" }));
   }
   function marcar(n, mal) {
     const p = document.getElementById(`r-${n}-f`), c = campo(n);
@@ -159,7 +159,8 @@
   }
   const mal = {
     lugar: () => campo("lugar").value.trim().length < 2, nombre: () => campo("nombre").value.trim().length < 2,
-    hora: () => campo("hora").validity.badInput, telefono: () => !telefono(),
+    hora: () => campo("hora").validity.badInput,
+    telefono: () => !telefono() && (enLinea() || Boolean(campo("telefono").value.trim())), // para pedir el precio basta el correo
     correo: () => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(campo("correo").value.trim()), acepto: () => !campo("acepto").checked,
   };
   CAMPOS.forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
@@ -171,30 +172,45 @@
 
   /** Una clave por intento: si se pulsa dos veces o se vuelve de Stripe, el servidor reconoce que es la misma reserva. */
   const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  /** El mensaje se arma con lo que lleve escrito: {lugar}, {cuando} y {formato} son frases completas. */
-  const redactar = (claveTexto) => VD.wa(t(claveTexto, {
-    lugar: campo("lugar").value.trim() || t(`contratar.mensaje.${elegido("region")}`),
-    cuando: fecha ? t("contratar.mensaje.dia", { fecha: enPalabras(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) : t("contratar.mensaje.sindia"),
-    formato: t(`contratar.mensaje.${elegido("formato")}`),
-  }));
-  const porWhatsApp = () => redactar("contratar.mensaje");
-  $("#r-cotizar a").addEventListener("click", (e) => { e.currentTarget.href = redactar("contratar.mensaje.factura"); });
+  /** Quien quiere factura o algo distinto cambia el pago por una cotización, y puede volver. */
+  cotizar.addEventListener("click", () => { pidiendo = !pidiendo; decir(""); CAMPOS.forEach((n) => marcar(n, false)); pintar(); campo("lugar").focus({ preventScroll: true }); $(".datos", forma).scrollIntoView({ block: "center" }); });
+
+  /** Pide el precio: las opciones viajan en español porque quien las lee es Vicente. */
+  const EN_ESPANOL = { costa: "Costa de Oaxaca", mexico: "Otra parte de México", europa: "Europa", otro: "Otro país", solo: "Vicente solo", duo: "A dúo", trio: "En trío", banda: "Con banda" };
+  async function pedir() {
+    enviando = true; pintar(); clave = clave || nuevaClave();
+    try {
+      await VD.enviar("/api/propuesta", {
+        para: "fiesta", ciudad: campo("lugar").value.trim(), cuando: fecha, nombre: campo("nombre").value.trim(), correo: campo("correo").value.trim(), telefono: telefono(),
+        datos: { zona: EN_ESPANOL[elegido("region")], formato: EN_ESPANOL[elegido("formato")], hora: campo("hora").value, factura: campo("factura").checked, mas: campo("mas").value.trim() },
+        idioma: VD.idioma, sitio: $("#r-sitio").value, clave,
+      });
+      enviando = false; clave = ""; pintar();
+      forma.hidden = true; listo.hidden = false; $("h3", listo).focus({ preventScroll: true }); listo.scrollIntoView({ block: "center" });
+    } catch (error) {
+      enviando = false; pintar();
+      const campos = (error.cuerpo?.campos || []).map((n) => (n === "ciudad" ? "lugar" : n)).filter((n) => PEDIR.includes(n));
+      if (error.codigo === "datos" && campos.length) { campos.forEach((n) => marcar(n, true)); campo(campos[0]).focus(); return; }
+      decir(error.codigo === "ritmo" ? "contratar.error.ritmo" : "contratar.error.pide"); falla.scrollIntoView({ block: "center" });
+    }
+  }
+  $("button", listo).addEventListener("click", () => { listo.hidden = true; forma.hidden = false; fecha = ""; campo("mas").value = ""; pintar(); $(".cuando").scrollIntoView({ block: "center" }); $("[tabindex='0']", cuerpo)?.focus({ preventScroll: true }); });
 
   forma.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (enviando) return;
     decir("");
-    if (!fecha && enLinea()) { // solo hace falta el día para pagar aquí: por WhatsApp se puede preguntar sin tenerlo
+    if (!fecha && enLinea()) { // solo hace falta el día para pagar aquí: el precio se puede pedir sin tenerlo
       decir("contratar.falta.fecha");
       $(".cuando").scrollIntoView({ block: "center" });
       $("[tabindex='0']", cuerpo)?.focus({ preventScroll: true });
       return;
     }
-    const linea = enLinea(), revisar = linea ? CAMPOS : ["lugar"];
+    const linea = enLinea(), revisar = linea ? CAMPOS : PEDIR;
     const faltan = revisar.filter((n) => mal[n]());
     revisar.forEach((n) => marcar(n, faltan.includes(n)));
     if (faltan.length) { campo(faltan[0]).focus(); return; }
-    if (!linea) { window.open(porWhatsApp(), "_blank", "noopener"); return; }
+    if (!linea) { pedir(); return; }
     const formato = elegido("formato");
     enviando = true; pintar(); VD.cubrir(boton);
     clave = clave || nuevaClave();
@@ -213,10 +229,11 @@
         // Vicente cambió el precio o lo que incluye mientras la página estaba abierta: se muestra lo nuevo y se vuelve a pedir el pago.
         if (Number.isInteger(c.total)) { estado.reserva.precios[elegido("region")][formato][VD.moneda] = c.total; Object.assign(estado.reserva.formatos[formato], { horas: c.horas, musicos: c.musicos }); estado.reserva.sonido = c.sonido; }
         decir("contratar.error.precio");
-      } else if (["ritmo", "lleno", "pagada"].includes(codigo)) decir(`contratar.error.${codigo}`);
-      else if (codigo === "fecha_fuera") estado.reserva.hoy = sumar(fecha, 1 - estado.reserva.minimoDias); // la página quedó abierta de un día para otro: ese día ya va por WhatsApp
+      } else if (["ritmo", "pagada"].includes(codigo)) decir(`contratar.error.${codigo}`);
+      else if (codigo === "lleno") { pidiendo = true; decir("contratar.error.lleno"); } // con lo que ya escribió, solo le falta mandarlo
+      else if (codigo === "fecha_fuera") estado.reserva.hoy = sumar(fecha, 1 - estado.reserva.minimoDias); // la página quedó abierta de un día para otro: ese día ya se pide
       else if (codigo === "fecha_ocupada") { estado.ocupadas = [...estado.ocupadas, fecha]; fecha = ""; decir("contratar.error.ocupada"); }
-      else if (codigo === "cerrado") { estado.reserva = null; pintar(); location.assign(porWhatsApp()); return; }
+      else if (codigo === "cerrado") { estado.reserva = null; clave = ""; decir("contratar.error.lleno"); }
       else if (codigo === "datos" && c.campos?.includes("formato")) { estado.reserva.precios[elegido("region")][formato] = null; decir("contratar.error.precio"); } // Vicente dejó de ofrecerlo
       else if (codigo === "datos" && c.campos?.some((n) => CAMPOS.includes(n))) { c.campos.filter((n) => CAMPOS.includes(n)).forEach((n) => marcar(n, true)); }
       else decir("contratar.error");

@@ -1,5 +1,5 @@
 /*
- * GET /api/estado · lo que la portada necesita: si se puede dar, importes, conciertos, agenda, precios para reservar, correo y domicilio.
+ * GET /api/estado · lo que la portada necesita: si se puede dar, importes, conciertos, agenda, precios para reservar, correo, teléfono de trabajo y domicilio.
  *
  * Un día está libre en una zona si no está en `ocupadas`, si está en `temporada` solo cuando la zona es Europa y si, en los
  * días de viaje de esa zona (`reserva.viaje`, antes y después), ninguno está en `comprometidas`. El servidor aplica la misma
@@ -16,7 +16,7 @@ import { json, hoyMexico, enSegundoPlano } from "../_util.js";
 
 export async function onRequestGet(contexto) {
   const { request, env } = contexto;
-  const datos = { abierto: false, propina: PROPINA, conciertos: [], ocupadas: [], comprometidas: [], temporada: [], correo: "", domicilio: "", reserva: null };
+  const datos = { abierto: false, propina: PROPINA, conciertos: [], ocupadas: [], comprometidas: [], temporada: [], correo: "", telefono: "", domicilio: "", reserva: null };
   try {
     const [hoy, origen, fondo] = [hoyMexico(), new URL(request.url).origin, enSegundoPlano(contexto)];
     const leidos = leerAjustes(env);
@@ -35,6 +35,7 @@ export async function onRequestGet(contexto) {
     datos.conciertos = conciertos.results;
     Object.assign(datos, agenda);
     datos.correo = ajustes.correo || "";
+    datos.telefono = ajustes.telefono || "";
     datos.domicilio = ajustes.domicilio || "";
     const tarifas = estaAbierto(env, ajustes) && tarifasVigentes(env, ajustes);
     if (tarifas) datos.reserva = reservaPublica(tarifas, hoy, agenda.temporada);

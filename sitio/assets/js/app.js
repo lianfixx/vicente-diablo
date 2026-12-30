@@ -52,7 +52,6 @@
     if (idioma === "nl") return `${s}\u00a0${n}`;
     return `${s}${n}${m === "mxn" && idioma === "es" && !corto ? "\u00a0MXN" : ""}`;
   }
-  const wa = (mensaje) => `https://wa.me/${D.whatsapp}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ""}`;
   /** Fecha en palabras. En francés el día primero se escribe «1er». */
   const enPalabras = (fecha, opciones) => {
     const s = new Intl.DateTimeFormat(LOCAL[idioma], { timeZone: "UTC", ...opciones }).format(new Date(`${fecha}T12:00:00Z`));
@@ -77,6 +76,7 @@
     // Las legales se quedan en español: solo existen en ese idioma.
     const titulo = $("#propina") ? t("titulo.portada") : $("[data-gracias]") ? `${t("gracias.titulo")} · Vicente Diablo`
       : $("#propuesta") ? t("neg.pestana")
+      : $("#duda") ? `${t("pie.dudas")} · Vicente Diablo`
       : $("[data-t='nf.t']") ? `${t("nf.t").replace(/\.$/, "")} · Vicente Diablo` : "";
     if (titulo) document.title = titulo;
     $$("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
@@ -109,9 +109,9 @@
   /* ---------- Estado del sitio ---------- */
   const SUGERIDOS = { sugeridos: [500, 1000, 2000, 5000], minimo: 300, maximo: 50000 };
   const estado = {
-    abierto: null, // sin respuesta todavía: se intenta el pago; solo «false» manda a WhatsApp
+    abierto: null, // sin respuesta todavía: se intenta el pago; solo «false» cambia el pago por «Avísame cuando se pueda»
     propina: { mxn: { sugeridos: [10000, 20000, 50000, 100000], minimo: 6000, maximo: 1000000 }, usd: SUGERIDOS, eur: SUGERIDOS },
-    conciertos: [], ocupadas: [], comprometidas: [], temporada: [], correo: "", domicilio: "", reserva: null, leido: false,
+    conciertos: [], ocupadas: [], comprometidas: [], temporada: [], correo: "", telefono: "", domicilio: "", reserva: null, leido: false,
   };
   /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
   const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
@@ -121,6 +121,11 @@
       if (r.ok) { const d = await r.json(); Object.assign(estado, d, { propina: { ...estado.propina, ...d.propina }, leido: true }); }
     } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
     const correo = $("#pie-correo");
+    // El teléfono de trabajo se pone en el panel. Mientras no esté, no se menciona ninguno.
+    if (estado.telefono) {
+      $$("#pie-telefono, [data-telefono]").forEach((a) => { a.textContent = estado.telefono; a.href = `tel:${estado.telefono.replace(/[^+\d]/g, "")}`; a.hidden = false; });
+      $$("[data-con-telefono]").forEach((e) => { e.hidden = false; });
+    }
     if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
     if (estado.domicilio) { $$("[data-domicilio]").forEach((e) => { e.textContent = estado.domicilio; }); $$("[data-sin-domicilio]").forEach((e) => { e.hidden = true; }); }
     // Sin precios no hay reserva en línea: un tropiezo de la red se vuelve a intentar.
@@ -157,7 +162,7 @@
   }
 
   const VD = window.VD = { consulta,
-    $, $$, t, dinero, simbolo, wa, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [],
+    $, $$, t, dinero, simbolo, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [],
     get idioma() { return idioma; }, get local() { return LOCAL[idioma]; }, get moneda() { return moneda; },
   };
 
@@ -166,7 +171,8 @@
   if (forma) {
     const campo = $("#monto"), eco = $("#eco"), signo = $("#signo"), cajaMonto = $("#monto-caja"), puas = $$(".pua");
     const falla = $("#donar-falla"), dar = $("#dar"), dock = $("#dock"), dockDar = $("#dock-dar"), remate = $("#remate");
-    let enviando = false, nivel = 2, tocado = false, escrito = false;
+    const espera = $("#donar-espera"), correoD = $("#donar-correo"), nota = $("#donar-nota"); // con los cobros apagados se deja el correo para recibir el enlace
+    let enviando = false, apuntado = false, claveD = "", nivel = 2, tocado = false, escrito = false;
     const reglas = () => estado.propina[moneda];
     const cola = colaDelDiablo($("#cola"));
 
@@ -176,7 +182,6 @@
       return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
     }
     const valido = (c) => c !== null && c >= reglas().minimo && c <= reglas().maximo;
-    const porWhatsApp = () => wa(t("donar.mensaje", { monto: dinero(importe(), moneda) }));
     const poner = (centavos) => { campo.value = numero(centavos); };
 
     function pintarMonto() {
@@ -188,10 +193,11 @@
       signo.textContent = simbolo(moneda, true);
       puas.forEach((p, i) => { p.dataset.importe = sugeridos[i]; p.textContent = dinero(sugeridos[i], moneda, true).replace(/MX|US/, ""); p.setAttribute("aria-pressed", String(sugeridos[i] === c)); });
       const monto = c ? dinero(c, moneda, true) : "", cerrado = estado.abierto === false;
-      dar.textContent = enviando ? t("donar.abriendo") : c ? t(cerrado ? "donar.whatsapp" : "donar.boton", { monto }) : t("donar.boton.vacio");
+      espera.hidden = !cerrado || apuntado; dar.hidden = cerrado && apuntado; // el aviso de «Listo» ocupa el lugar del botón
+      dar.textContent = enviando ? t(cerrado ? "contratar.mandando" : "donar.abriendo") : c ? t(cerrado ? "donar.espera" : "donar.boton", { monto }) : t("donar.boton.vacio");
       dockDar.textContent = c ? t("donar.boton.corto", { monto }) : t("nav.donar");
       [dar, dockDar].forEach((b) => b.setAttribute("aria-busy", String(enviando)));
-      $("#donar-nota").textContent = t(cerrado ? "donar.nota.whatsapp" : "donar.nota");
+      nota.textContent = t(!cerrado ? "donar.nota" : apuntado ? "donar.espera.listo" : "donar.nota.espera");
       const frase = t(tocado ? `donar.nivel.${nivel}` : "donar.remate");
       if (remate.textContent !== frase) remate.textContent = frase;
     }
@@ -207,13 +213,26 @@
       const { minimo, maximo } = reglas();
       falla.textContent = clave ? t(clave, { min: dinero(minimo, moneda), max: dinero(maximo, moneda) }) : "";
       if (clave === "donar.error") {
-        const a = document.createElement("a");
-        a.href = porWhatsApp(); a.target = "_blank"; a.rel = "noopener"; a.textContent = t("pie.escribir");
-        falla.append(" ", a);
+        falla.append(" ", Object.assign(document.createElement("a"), { href: "/contacto/", textContent: t("pie.dudas") }));
       }
       falla.hidden = !clave; falla.dataset.clave = clave;
       campo.setAttribute("aria-invalid", String(clave === "donar.limite"));
+      correoD.setAttribute("aria-invalid", String(clave === "contratar.falta.correo"));
     }
+    /** Con los cobros apagados no se pierde la propina: se guarda cuánto y a qué correo mandar el enlace. */
+    async function apuntar(c) {
+      const correo = correoD.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { avisar("contratar.falta.correo"); correoD.focus(); return; }
+      enviando = true; claveD = claveD || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""); pintarMonto();
+      try {
+        await enviar("/api/propuesta", { para: "propina", correo, datos: { presupuesto: dinero(c, moneda) }, idioma, sitio: "", clave: claveD });
+        enviando = false; apuntado = true; pintarMonto(); nota.tabIndex = -1; nota.focus({ preventScroll: true });
+      } catch (error) {
+        enviando = false; pintarMonto();
+        avisar(error.codigo === "ritmo" ? "contratar.error.ritmo" : error.codigo === "datos" ? "contratar.falta.correo" : "donar.espera.error");
+      }
+    }
+    correoD.addEventListener("input", () => { if (falla.dataset.clave === "contratar.falta.correo") avisar(""); });
 
     puas.forEach((p, i) => p.addEventListener("click", (e) => {
       poner(Number(p.dataset.importe)); escrito = false; avisar(""); cajaMonto.classList.remove("nuevo");
@@ -227,6 +246,7 @@
       campo.select();
     });
     campo.addEventListener("input", () => { escrito = true; avisar(""); sentir(0.6); });
+    [campo, ...puas].forEach((e) => e.addEventListener(e === campo ? "input" : "click", () => { if (apuntado) { apuntado = false; claveD = ""; pintarMonto(); } })); // otra cantidad es otro aviso
     campo.addEventListener("blur", () => {
       if (!campo.value.trim()) return; // vacío se queda vacío: rellenarlo aquí cobraba $200 a quien tocaba «Escribe cuánto»
       if (!valido(importe())) avisar("donar.limite");
@@ -249,7 +269,10 @@
       const c = importe(), boton = e.submitter || dar;
       if (!valido(c)) { avisar("donar.limite"); cajaMonto.scrollIntoView({ block: "center" }); campo.focus({ preventScroll: true }); return; }
       avisar("");
-      if (estado.abierto === false) { window.open(porWhatsApp(), "_blank", "noopener"); return; }
+      if (estado.abierto === false) {
+        if (!apuntado) { if (boton === dockDar) espera.scrollIntoView({ block: "center" }); await apuntar(c); }
+        return;
+      }
       enviando = true; pintarMonto(); cubrir(boton);
       try {
         const { url } = await enviar("/api/propina", { importe: c, moneda, idioma });
@@ -257,8 +280,8 @@
         location.assign(url);
       } catch (error) {
         enviando = false; descubrir();
-        // Los cobros están cerrados y la portada aún no lo sabía: sigue por WhatsApp en la misma pestaña.
-        if (error.codigo === "cerrado") { estado.abierto = false; pintarMonto(); location.assign(porWhatsApp()); return; }
+        // Los cobros están cerrados y la portada aún no lo sabía: se pide el correo.
+        if (error.codigo === "cerrado") { estado.abierto = false; pintarMonto(); espera.scrollIntoView({ block: "center" }); correoD.focus({ preventScroll: true }); return; }
         pintarMonto();
         avisar(error.codigo === "importe" ? "donar.limite" : "donar.error");
         falla.scrollIntoView({ block: "center" });
@@ -363,9 +386,9 @@
       $("#g-titulo").textContent = t(`gracias.${g.caso}.t`, { monto });
       $("#g-texto").textContent = t(`gracias.${g.caso}.p`, { monto });
       forma2.hidden = g.caso !== "propina" || g.mandado;
-      $("#g-whatsapp").hidden = g.caso !== "conflicto";
+      $("#g-escribir").hidden = g.caso !== "conflicto";
       const c = $("#g-cotizacion"); c.hidden = !g.datos?.cotizacion;
-      if (g.datos?.cotizacion) c.href = `/cotizacion/?c=${encodeURIComponent(g.datos.cotizacion)}`;
+      if (g.datos?.cotizacion) { const id = encodeURIComponent(g.datos.cotizacion); c.href = `/cotizacion/?c=${id}`; $("#g-escribir").href = `/contacto/?motivo=2&c=${id}`; }
       if (!falla.hidden) avisar(falla.dataset.clave);
       if (!nota.hidden) nota.textContent = t("gracias.mensaje.listo");
     };
