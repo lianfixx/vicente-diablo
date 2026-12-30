@@ -104,6 +104,18 @@ def registro():
     return len(entradas)
 
 
+def respaldo():
+    """La copia mensual lleva todas las tablas menos el cuestionario, que se le promete borrar a Vicente."""
+    tablas = {"d1_migrations"}
+    for f in (RAIZ / "datos").glob("*.sql"):
+        tablas |= set(re.findall(r"create table (?:if not exists )?(\w+)", f.read_text(encoding="utf-8"), re.I))
+    orden = re.search(r"^npx wrangler d1 export .*$", (RAIZ / "README.md").read_text(encoding="utf-8"), re.M)
+    lleva = set(re.findall(r"--table=(\w+)", orden.group(0))) if orden else set()
+    if lleva != tablas - {"cuestionario"}:
+        fallos.append(f"README, «Respaldo»: la copia debe llevar {sorted(tablas - {'cuestionario'})} y lleva {sorted(lleva)}")
+    return len(lleva)
+
+
 def secretos():
     patron = re.compile(
         r"(sk|rk|pk)_(live|test)_[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{8,}|AKIA[0-9A-Z]{16}"
@@ -131,6 +143,7 @@ if __name__ == "__main__":
     print(f"enlaces del sitio: {enlaces()} comprobados")
     print(f"traducciones: {traducciones()} textos")
     print(f"registro: {registro()} entradas")
+    print(f"respaldo: {respaldo()} tablas")
     print(f"secretos: {secretos()} archivos revisados")
     for f in fallos:
         print("FALLO ·", f)

@@ -59,7 +59,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       if (q.caido) return r.abort();
       if (r.request().method() === "GET") return r.fulfill({ json: { respuestas: q.respuestas, terminado: q.terminado } });
       const { cambios, terminado } = r.request().postDataJSON();
-      for (const [k, v] of Object.entries(cambios)) if (v === null) delete q.respuestas[k]; else q.respuestas[k] = v;
+      for (const [k, v] of Object.entries(cambios)) if (v === null) delete q.respuestas[k]; else q.respuestas[k] = v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null)) : v; // como el servidor, un campo en null no se guarda
       q.terminado ||= !!terminado;
       await r.fulfill({ json: { ok: true } });
     });
@@ -84,6 +84,8 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     const marca = (caja, lista) => { for (const v of [].concat(lista)) { const o = [...caja.querySelectorAll("input")].find((x) => x.value === v); if (!o) throw new Error(`no está la opción «${v}» en «${document.querySelector("h1").textContent}»`); if (!o.checked) o.click(); } };
     const grandes = document.querySelector("main .opciones");
     if (grandes && (dice.ops || dice.op)) marca(grandes, dice.ops || dice.op); else if (grandes && !grandes.querySelector(":checked")) grandes.querySelector("input").click();
+    const mal = Object.keys(dice).filter((k) => k !== "ops" && k !== "op" && !document.querySelector(`main [data-campo="r-${k}"]`));
+    if (mal.length) throw new Error(`«${document.querySelector("h1").textContent}» no tiene ${mal.join(", ")}`);
     // Al contestar aparecen otros campos: se repite hasta que no quede ninguno vacío.
     for (let vuelta = 0, falta = true; falta && vuelta < 12; vuelta += 1) {
       falta = false;
@@ -102,10 +104,11 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
   const cual = (p) => p.evaluate(() => history.state.paso);
   /* Lo que contesta en el recorrido completo. Hace de todo menos trío. */
   const DICE = {
+    apodo: { cuento: "Una noche en Zicatela" }, donde_tocas: { ops: ["En otras partes de México", "En Europa"] },
     formatos: { ops: ["Solo", "Dúo", "Banda"], solo_lleva: "voz y guitarra", duo_lleva: "voz, guitarra y cajón", banda_lleva: "voz, guitarra, bajo y batería", cuantos: "5" }, tecnica: { ops: ["Micrófono para cantar", "Ya tengo mi lista técnica y se la mando a Emi"] },
     quien: { ops: ["Personas para su fiesta", "Bares y antros", "Hoteles y restaurantes", "Festivales y foros", "Empresas y marcas"] }, zona_costa: { ops: ["Huatulco"] }, sonido: { op: "Yo, y ya va en mi precio", personas: "80" }, factura: { op: "Sí" },
     horas: { solo: "2 horas", duo: "2 horas", banda: "Otra", banda_otra: "2.5" }, precio_costa: { banda: "Que me pregunten" }, hora_extra: { op: "La mitad más" }, cortas: { ops: ["Serenata"], solo: "1500", duo: "2200" }, precio_mexico: { op: "Un precio fijo, ya con el viaje", solo: "9000", duo: "14000", banda: "Que me pregunten" },
-    precio_europa: { op: "Un precio fijo y el viaje aparte" }, noche: { cuanto: "3 horas", paga: ["Una cantidad fija", "Una parte fija y otra de las entradas"] }, precio_noche: { solo: "3000", duo: "4500", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa"], cuanto: "50 %", donde: ["Fiestas y eventos"] },
+    precio_europa: { op: "Un precio fijo y el viaje aparte" }, noche: { horas: "3 horas", paga: ["Una cantidad fija", "Una parte fija y otra de las entradas"] }, precio_noche: { solo: "3000", duo: "4500", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa"], cuanto: "50 %", donde: ["Fiestas y eventos"], distinta: "" },
     regateo: { ops: ["Que puedo tocar menos tiempo", "Que sí se puede bajar un poco"] }, espera: { ops: ["Todo antes de tocar", "La mitad antes y la mitad después"] }, no_hago: { ops: ["Fingir que canto con una pista"] }, sin_preguntar: { op: "Sí, confírmenla" }, intereses: { ops: ["Poner mis canciones en cine, series o anuncios"] },
   };
   grupo("Cuestionario completo", async (ok) => {
@@ -137,7 +140,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(/Lo personal solo lo lee Claude/.test(portada) && /se borra en cuanto se usa, a más tardar 60 días/.test(portada) && /Emi ve nada más lo que hace falta/.test(portada), "antes de empezar dice quién lee qué y cuándo se borra");
     ok(!/[Pp]rivacidad|Sistemas Digitales/.test(portada) && !await p.locator("main a").count(), "sin aviso legal ni enlaces en la portada");
     await acepta("Empezar");
-    ok(await q.donde() === "Para conocerte, 1 de 5", "dice la parte y cuántas son en ella");
+    ok(await q.donde() === "Para conocerte, 1 de 6", "dice la parte y cuántas son en ella");
     ok(await q.boton() === "Dejar para después", "lo obligatorio se puede dejar para después");
     await hastaLa("historia"); ok(marcas.apodo[0] === "Solo la lee Claude y se borra" && marcas.historia[0] === "Sale en tu página", "cada pregunta dice si se borra o si sale en su página");
     await hastaLa("formatos"); await q.marca("Solo", "Dúo"); ok(!await p.isVisible("#r-cuantos") && await p.isVisible("#r-duo_lleva"), "pregunta qué tocan en cada formato y, sin banda, no pregunta cuántos son");
@@ -177,22 +180,23 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(/Todo se cotiza, se aparta y se paga en tu página\./.test(await p.textContent("main")), "dice que todo se pide en su página");
     await hastaLa("contacto"); await q.llena({ correo: "vicente@" }); await q.clic("#sigue"); ok(await p.isVisible("text=Ese correo no está completo."), "avisa si el correo está incompleto"); await q.llena({ correo: "vicente@ejemplo.mx" });
     await hastaLa("domicilio"); await sigue();
-    await hastaLa("fotos"); ok(await p.waitForFunction(() => document.images.length === 5 && [...document.images].every((i) => i.naturalWidth), null, { timeout: 8000 }).then(() => true, () => false), "las fotos cargan");
+    await hastaLa("fotos"); ok(await p.waitForFunction(() => document.images.length === 12 && [...document.images].every((i) => i.naturalWidth), null, { timeout: 8000 }).then(() => true, () => false), "las fotos cargan");
     await hastaLa("revision"); await ver();
     const revision = await p.textContent("main"), falta = await p.locator("main section").first().innerText();
-    ok(/Cuando lo envíes, lo personal ya no se vuelve a abrir/.test(revision) && /De dónde sale/.test(revision), "avisa antes de enviar que lo personal se cierra");
+    ok(/Cuando lo envíes, lo personal ya no se vuelve a enseñar/.test(revision) && /Una noche en Zicatela/.test(revision), "antes de enviar todavía ve lo personal, y avisa que se cierra");
     ok(/^Esto sí nos falta/.test(falta) && /dirección ponemos/.test(falta) && !/sienta la gente/.test(falta), "la revisión junta lo que sí hace falta");
     ok(/Solo, \$7,000/.test(revision) && /Del 3 de mayo al 20 de julio de 2027, temporada en Europa, Pollença/.test(revision), "y muestra lo que contestó");
     await q.clic("#sigue"); await p.waitForSelector("text=Gracias, Vicente. Ya casi queda"); await ver();
     const cierre = await p.textContent("main"), wa = new URL(await p.getAttribute("main a.boton", "href"));
     ok(/Lo personal ya no se abre con este enlace y se borra a más tardar el \d+ de \S+ de \d{4}\./.test(cierre) && /mándale el enlace de tu página/.test(cierre), "al terminar repite cuándo se borra y qué hacer si lo buscan por fuera");
     ok(wa.host === "wa.me" && wa.pathname === "/" && /mi Constancia de Situación Fiscal en PDF, mi lista técnica/.test(wa.searchParams.get("text")), "el mensaje para Emi sale con lo que tiene que mandar y él elige a quién");
-    await q.clic("text=Contestar lo que falta"); ok(!/De dónde sale|Cómo te pagan hoy|Lo que contestó de/.test(await p.textContent("main")) && /Solo, \$7,000/.test(await p.textContent("main")), "ya enviado, el enlace no vuelve a enseñar lo personal");
+    await q.clic("text=Contestar lo que falta"); const enviada = await p.textContent("main"); ok(!/Una noche en Zicatela/.test(enviada) && /Ya está guardada y no se vuelve a enseñar\./.test(enviada) && /Solo, \$7,000/.test(enviada), "ya enviado, el enlace no vuelve a enseñar lo personal");
+    await q.clic('[data-ir="apodo"]'); ok(await p.isVisible("text=Esta ya la contestaste y está guardada") && await p.inputValue("#r-cuento") === "", "si vuelve a una de esas, sale vacía y dice por qué");
     const r = q.respuestas;
     ok(q.terminado && r.trato?.ok === true && r.trato.dato.length === 6 && r.trato.pregunta && /^\d{4}-/.test(r.trato.cuando) && r.trato_cancelas.ok === false && r.tabla.dato.some((x) => x.includes("$7,000")), "guarda el texto exacto que aceptó y cuándo");
     ok(!anchas.length, `nada se sale a 320, 390 y 1280 px ${anchas.join(" | ")}`);
     ok(!chicos.length, `los botones miden 44 px o más ${[...new Set(chicos)].join(" | ")}`);
-    ok(new Set(vistas).size === 65, `son 62 preguntas con lo que contestó, portada, revisión y cierre (${new Set(vistas).size})`);
+    ok(new Set(vistas).size === 67, `son 64 preguntas con lo que contestó, portada, revisión y cierre (${new Set(vistas).size})`);
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     await cerrar(p);
   });
@@ -203,10 +207,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       vistas.push(aqui);
       const botones = await p.locator(".par-botones .boton, .tabla + .boton").allTextContents();
       if (botones.length) { await q.clic(`main button:text-is("${botones[0]}")`); continue; }
-      await contestar(p, { formatos: { ops: ["Solo"] }, quien: { ops: ["Personas para su fiesta"] }, precio_europa: { op: "Por ahora no toco en Europa" }, intereses: { ops: ["Solo tocar en vivo"] }, sonido: { personas: "80" }, domicilio: { completo: "Calle 1, Centro, 71980" } }[aqui]); await q.clic("#sigue");
+      await contestar(p, { formatos: { ops: ["Solo"] }, quien: { ops: ["Personas para su fiesta"] }, donde_tocas: { ops: ["En otras partes de México"] }, intereses: { ops: ["Solo tocar en vivo"] }, sonido: { personas: "80" }, domicilio: { completo: "Calle 1, Centro, 71980" } }[aqui]); await q.clic("#sigue");
       if (aqui === "ocupado" && await cual(p) === aqui) { await q.clic('main button:text-is("Listo")'); await q.clic("#sigue"); }
     }
-    ok(vistas.length === 52 && !vistas.some((x) => /noche|festival|clientes|espera|^europa|derechos|armar/.test(x)), `contesta 52 y nada de negocios ni de Europa (${vistas.length}, ${vistas.filter((x, i) => vistas.indexOf(x) !== i)})`);
+    ok(vistas.length === 53 && !vistas.some((x) => /noche|festival|clientes|espera|^europa|derechos|armar/.test(x)), `contesta 53 y nada de negocios ni de Europa (${vistas.length}, ${vistas.filter((x, i) => vistas.indexOf(x) !== i)})`);
     ok(/Ya está todo lo que necesitamos/.test(await p.textContent("main")), "y no le falta nada");
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     // Lo personal ya se usó y se borró: no se vuelve a preguntar.
@@ -218,7 +222,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
   grupo("Cuestionario, guardado", async (ok) => {
     const q = await cuestionario(), { p } = q;
     await p.dblclick("text=Empezar"); await p.waitForTimeout(500);
-    ok(await q.donde() === "Para conocerte, 1 de 5", "un doble toque no se brinca una pregunta");
+    ok(await q.donde() === "Para conocerte, 1 de 6", "un doble toque no se brinca una pregunta");
     // Con teclado: contestar, seguir y marcar sin tocar la pantalla.
     await p.focus("#r-cuento"); await p.keyboard.type("En un camión"); await p.focus("#sigue"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
     await p.keyboard.press("Tab"); await p.keyboard.type("De la ciudad, en 2015"); await p.focus("#sigue"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
@@ -241,10 +245,31 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(q.respuestas.formatos.ops.join() === "Solo,Dúo" && q.respuestas.tecnica.ops.join() === "Batería", "dos ventanas no se borran");
     ok(await otra.textContent("#sigue") === "Volver a la revisión", "desde la revisión se corrige y se vuelve"); await otra.close();
     // Lo que ya no aplica se conserva sin usarse; borrar lo que venía escrito no lo regresa.
-    Object.assign(q.respuestas, { precio_europa: { op: "Por ahora no toco en Europa" }, europa: { permiso: "Prefiero platicarlo" }, _paso: "contacto" }); await p.reload({ waitUntil: "networkidle" }); await q.clic("text=Seguir");
+    Object.assign(q.respuestas, { donde_tocas: { ops: ["Solo en la costa"] }, europa: { papeles: "Prefiero platicarlo" }, _paso: "contacto" }); await p.reload({ waitUntil: "networkidle" }); await q.clic("text=Seguir");
     ok(await p.inputValue("#r-whatsapp") === "", "su WhatsApp no viene escrito"); await q.llena({ whatsapp: "+52 954 000 0000" }); await q.llena({ whatsapp: "" }); ok(await q.boton() === "Dejar para después", "si borra su WhatsApp queda sin contestar"); await q.clic("#sigue"); await p.waitForTimeout(100);
-    ok(!q.respuestas.contacto?.whatsapp && q.respuestas.europa.permiso === "Prefiero platicarlo", "y no se vuelve a poner solo"); await p.goBack(); ok(await q.titulo() === "¿Dónde te encontramos?", "el botón de regresar del teléfono funciona");
+    ok(!q.respuestas.contacto?.whatsapp && q.respuestas.europa.papeles === "Prefiero platicarlo", "y no se vuelve a poner solo"); await p.goBack(); ok(await q.titulo() === "¿Dónde te encontramos?", "el botón de regresar del teléfono funciona");
     await cerrar(p);
+  });
+  grupo("Cuestionario, lo personal", async (ok) => {
+    // Lo que manda el servidor a otro teléfono, o al suyo después de enviarlo: dice cuáles están guardadas y no las enseña.
+    const GUARDADAS = ["apodo", "llegaste", "sientan"], q = await cuestionario({}, { _guardadas: GUARDADAS, _medias: ["sientan"], formatos: { ops: ["Solo"], solo_lleva: "voz y guitarra" } }), { p } = q;
+    ok(/Llevas 3 de \d\d\./.test(await p.textContent("main")), "lo guardado cuenta como contestado, menos lo que quedó a medias");
+    await q.clic("text=Seguir"); ok(await cual(p) === "sientan" && await p.isVisible("text=Esta la empezaste"), "se salta lo guardado y le pide lo que dejó a medias");
+    await q.marca("Que la pasen bien"); await q.clic("#sigue"); await hasta(async () => q.respuestas.sientan?.ops && !q.respuestas._medias?.length); ok(!q.respuestas._medias.length, "al completarla deja de estar a medias");
+    ok(q.respuestas.sientan.ops.join() === "Que la pasen bien" && !("suyo" in q.respuestas.sientan), "y no borra lo que no está viendo");
+    // Un respaldo viejo de este teléfono no abre ni pisa lo que ya se guardó.
+    await p.evaluate(() => localStorage.setItem("vd-cuestionario-cambios", JSON.stringify({ apodo: { valor: { cuento: "Versión vieja" }, antes: [null] }, contacto: { valor: { correo: "vicente@ejemplo.mx" }, antes: [null] } })));
+    await p.reload({ waitUntil: "networkidle" }); await hasta(async () => q.respuestas.contacto); await q.clic("text=Ver lo que llevo");
+    ok(!q.respuestas.apodo && !/Versión vieja/.test(await p.textContent("main")) && q.respuestas.contacto?.correo === "vicente@ejemplo.mx", "un respaldo viejo no abre lo personal ya guardado, y lo demás sí se recupera");
+    ok(await p.locator('.con-quitar:has([data-ir="apodo"])').innerText().then((t) => /Ya está guardada y no se vuelve a enseñar\./.test(t)), "en la revisión dice que ya está guardada");
+    await cerrar(p);
+    // La misma pregunta en dos ventanas: vale la última, y la otra se entera al volver a abrir.
+    const dos = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "formatos" }), otra = await dos.p.context().newPage(); await dos.conectar(otra); await otra.goto(dos.p.url(), { waitUntil: "networkidle" });
+    for (const [pag, valor] of [[dos.p, "Dúo"], [otra, "Banda"]]) { await pag.waitForTimeout(420); await pag.click("text=Seguir"); await pag.waitForTimeout(420); await pag.check(`main .opciones input[value="${valor}"]`); await hasta(async () => dos.respuestas.formatos.ops.includes(valor)); }
+    ok(dos.respuestas.formatos.ops.join() === "Solo,Banda", "en la misma pregunta vale lo último que se contestó");
+    await dos.p.reload({ waitUntil: "networkidle" }); await dos.clic("text=Seguir"); ok(await dos.p.isChecked('[value="Banda"]') && !await dos.p.isChecked('[value="Dúo"]'), "y la otra ventana lo ve al volver a abrir");
+    ok(!p.errores.length && !dos.p.errores.length, `sin errores ${[...p.errores, ...dos.p.errores].join(" | ")}`);
+    await cerrar(dos.p);
   });
   grupo("Rutas", async (ok) => {
     const p = await nueva();
@@ -264,7 +289,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
   const idioma = async (p, l) => { await p.click(`[data-idioma=${l}]`); await p.waitForFunction((x) => document.documentElement.lang.startsWith(x), l); await p.waitForTimeout(400); };
   const cabe = (p) => p.evaluate(() => {
     const caja = (s) => document.querySelector(s).getBoundingClientRect(), m = caja("#monto-caja"), h = caja("h1"), i = caja(".idiomas");
-    return { ancho: document.documentElement.scrollWidth, dar: caja("#dar").bottom, sugerencias: caja("#puas").top - m.bottom, titulo: Math.max(h.right, i.right), arriba: i.top >= 0 && i.bottom <= innerHeight };
+    // En computadora la frase va sobre la parte blanca de la ola: encima de la verde no se lee.
+    const ola = document.querySelector(".olas-anchas .ola-4"), r = document.createRange(); r.selectNodeContents(document.querySelector("#remate"));
+    const aLaOla = ola.getScreenCTM()?.inverse(), letras = r.getBoundingClientRect(), blanco = innerWidth < 960 || [[letras.left, letras.top], [letras.right, letras.top], [letras.right, letras.bottom]].every(([x, y]) => ola.isPointInFill(new DOMPoint(x, y).matrixTransform(aLaOla)));
+    return { ancho: document.documentElement.scrollWidth, blanco, monto: m.top >= 0 && m.bottom <= innerHeight, dar: caja("#dar").bottom, sugerencias: caja("#puas").top - m.bottom, titulo: Math.max(h.right, i.right), arriba: i.top >= 0 && i.bottom <= innerHeight };
   });
   for (const [nombre, width, height] of [["celular", 390, 844], ["celular chico", 360, 640], ["celular angosto", 320, 568], ["celular acostado", 844, 390], ["tableta", 820, 1180], ["escritorio", 1440, 900], ["escritorio bajo", 1280, 720], ["pantalla grande", 1920, 1080]]) grupo(`Pantalla: ${nombre}`, async (ok) => {
     const p = await nueva({ viewport: { width, height } });
@@ -273,13 +301,25 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       await idioma(p, lengua);
       const m = await cabe(p);
       ok(m.ancho <= width && m.titulo <= width + 1, `${nombre} en ${lengua}: nada se sale por los lados`);
-      ok(m.dar <= height && m.sugerencias > 0 && m.arriba, `${nombre} en ${lengua}: idioma, monto, sugerencias y botón caben en la primera pantalla (${Math.round(m.dar)} de ${height})`);
+      ok((!estado.abierto || m.dar <= height) && m.monto && m.sugerencias > 0 && m.arriba, `${nombre} en ${lengua}: idioma, monto, sugerencias y botón caben en la primera pantalla (${Math.round(m.dar)} de ${height})`);
     }
     await cerrar(p);
+    // Con los cobros cerrados se pide además un correo: el monto sigue a la vista y la frase se lee con cualquier cantidad.
+    const c = await nueva({ viewport: { width, height } }), mal = [];
+    await c.route("**/api/estado", (r) => r.fulfill({ json: { ...estado, abierto: false, reserva: null } }));
+    await c.ir("/?idioma=es"); await c.waitForSelector("#donar-espera:not([hidden])");
+    for (const lengua of ["es", "en", "nl", "fr"]) {
+      await idioma(c, lengua);
+      for (let i = 0; i < 4; i += 1) { await c.locator(".pua").nth(i).evaluate((e) => e.click()); await c.waitForTimeout(700); await c.evaluate(() => scrollTo(0, 0)); const m = await cabe(c); if (!m.blanco || !m.monto || m.ancho > width) mal.push(`${lengua} ${i + 1}`); }
+    }
+    ok(!mal.length, `${nombre}, sin cobros: el monto a la vista y la frase sobre el blanco ${mal.join(", ")}`);
+    await cerrar(c);
   });
 
+  /** La portada como si se pudiera pagar. Si el servidor está cerrado, lo dice al tocar el botón. */
+  const conPago = (p) => p.route("**/api/estado", (r) => r.fulfill({ json: { ...estado, abierto: true } }));
   grupo("Donar", async (ok) => {
-    const p = await nueva();
+    const p = await nueva(); await conPago(p);
     await p.ir("/");
     const boton = () => p.textContent("#dar"), pesos = estado.propina.mxn.sugeridos.map((n) => `$${(n / 100).toLocaleString("es-MX")}`);
     ok((await boton()).includes(pesos[1]) && (await p.inputValue("[data-moneda]")) === "mxn", `en español se da en pesos y la segunda cantidad ya está escrita (${pesos[1]})`);
@@ -326,18 +366,18 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       await p.goBack({ waitUntil: "load" }); await p.waitForTimeout(1200);
       ok(await p.getAttribute("#dar", "aria-busy") === "false" && !(await p.locator(".telon").count()), "al volver con Atrás el botón sigue activo");
     } else {
-      await p.click("#dar"); await p.waitForSelector("#donar-falla:not([hidden])");
+      await p.click("#dar"); await p.waitForSelector("#donar-espera:not([hidden])"); await p.waitForTimeout(800);
       ok(await p.isVisible("#donar-correo") && await p.evaluate(() => document.activeElement.id) === "donar-correo", "cerrado, pide el correo para mandar el enlace");
     }
     await cerrar(p);
-    const v = await nueva();
+    const v = await nueva(); await conPago(v);
     await v.ir("/?importe=2000&moneda=usd#donar");
     ok((await v.textContent("#dar")).includes("US$20"), "al volver sin pagar conserva cantidad y moneda");
     ok(!new URL(v.url()).search, "y limpia la dirección para que al recargar no pise lo que se elija después");
     await cerrar(v);
   });
   grupo("Donar: errores que ya pasaron", async (ok) => {
-    const p = await nueva();
+    const p = await nueva(); await conPago(p);
     let pedidos = 0;
     await p.route("**/api/propina", (r) => { pedidos += 1; return r.abort(); });
     await p.ir("/?idioma=es");
@@ -373,7 +413,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.click("#dar"); ok(!avisos.length && await p.isVisible("#donar-falla"), "sin correo no se manda nada");
     await p.fill("#donar-correo", "ana@example.com"); await p.click("#dar"); await p.waitForFunction(() => document.querySelector("#dar").hidden);
     ok(avisos.length === 1 && avisos[0].para === "propina" && avisos[0].correo === "ana@example.com" && /200/.test(avisos[0].datos.presupuesto) && /Te escribimos/.test(await p.textContent("#donar-nota")), "guarda cuánto quería dar y a qué correo avisarle");
+    const abajo = async () => { await p.evaluate(() => document.querySelector("#el").scrollIntoView({ behavior: "instant" })); await hasta(() => p.isVisible("#dock")); }, seVe = (s) => p.evaluate((x) => { const b = document.querySelector(x).getBoundingClientRect(); return b.height > 0 && b.top >= 0 && b.bottom <= innerHeight; }, s);
+    await abajo(); await p.click("#dock-dar"); await hasta(() => seVe("#donar-nota")); ok(await seVe("#donar-nota") && avisos.length === 1, "ya apuntado, la barra lleva a donde se le contestó");
     await p.locator(".pua").nth(2).click(); ok(await p.isVisible("#dar") && await p.isVisible("#donar-correo"), "con otra cantidad se puede volver a pedir");
+    await p.fill("#donar-correo", ""); await abajo(); await p.click("#dock-dar"); await hasta(() => seVe("#donar-correo")); ok(await seVe("#donar-correo") && !(await p.isVisible("#donar-falla")) && await p.evaluate(() => document.activeElement.id) === "donar-correo", "la barra lleva al correo, sin marcar un error antes de tiempo");
     await cerrar(p);
     const c = await nueva(), pedidas = []; let contesta = { status: 503, json: { error: "red" } };
     await c.route("**/api/estado", (r) => r.fulfill({ json: { ...estado, abierto: false, reserva: null } }));
@@ -505,6 +548,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     for (const l of ["en", "nl", "fr", "es"]) { await idioma(p, l); for (const width of [320, 390, 768, 1440]) { await p.setViewportSize({ width, height: 844 }); ok(await p.evaluate(() => [...document.querySelectorAll("main [data-t]")].every((e) => e.textContent.trim()) && document.documentElement.scrollWidth <= innerWidth), `en ${l} a ${width}: todos los textos y nada se sale`); } }
     await p.click("#d-enviar"); await p.waitForSelector("#d-listo:not([hidden])");
     ok(mandadas[0].para === "duda" && mandadas[0].datos.motivo === "Algo de mi contratación" && mandadas[0].datos.contrato === "abc123def456" && mandadas[0].datos.mas === "¿Puedo cambiar la hora?", "manda el motivo en español y la contratación");
+    ok(await p.evaluate(() => scrollY === 0) && !(await p.isVisible(".duda > .entrada")) && await p.isVisible("#duda-titulo"), "la confirmación se ve completa, con su título");
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`); await cerrar(p);
     // El teléfono personal de Vicente no aparece en ninguna página pública.
     for (const ruta of ["/", "/contrataciones/", "/contacto/", "/legal/privacidad/", "/legal/terminos/", "/legal/propinas/", "/gracias/", "/cotizacion/?c=x"]) { const html = await (await fetch(BASE + ruta)).text(); ok(!/wa\.me|954\D*125\D*7547/.test(html), `${ruta} no lleva a WhatsApp ni publica su número`); }
@@ -548,7 +592,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(await p.inputValue("#p-empresa") === "Bar Uno", "sin conexión lo dice y no borra nada");
     respuesta = { status: 200, json: { ok: true } }; await mandar(); await p.waitForSelector("#p-listo:not([hidden])");
     const e = enviadas.at(-1);
-    ok(e.para === "bar" && e.empresa === "Bar Uno" && e.datos.sonido === "Sí" && e.datos.factura === true && e.sitio === "" && /^[0-9a-f]{32}$/.test(e.clave) && enviadas.every((x) => x.clave === e.clave), "manda lo escrito, y reintentar no la duplica");
+    ok(e.para === "bar" && e.empresa === "Bar Uno" && e.datos.sonido === "Lo ponen ellos" && e.datos.factura === true && e.sitio === "" && /^[0-9a-f]{32}$/.test(e.clave) && enviadas.every((x) => x.clave === e.clave), "manda lo escrito, y reintentar no la duplica");
     ok(await p.evaluate(() => document.activeElement.tagName) === "H2", "confirma que llegó");
     await p.click("#p-otra"); ok(await p.isVisible("#propuesta-forma") && await p.inputValue("#p-empresa") === "" && await p.inputValue("#p-correo") === "ana@ejemplo.com", "se puede mandar otra sin volver a escribir los datos de contacto");
     ok(!p.errores.filter((x) => !/422|ERR_FAILED/.test(x)).length, `sin errores ${p.errores.join(" | ")}`); await cerrar(p);

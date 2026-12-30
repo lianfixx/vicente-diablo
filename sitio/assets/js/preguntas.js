@@ -15,7 +15,7 @@
  * una y varias (con «opciones»: "texto" o ["texto", "cómo se ve"]). Lo escrito se guarda tal cual y se interpreta al leerlo.
  * «si(r, v)» decide si algo aplica; r son todas las respuestas y v la de esa pregunta. Lo que deja de aplicar se conserva, pero no se usa.
  * «basta»: con escribir ahí ya contestó, aunque no toque ninguna opción.
- * «callado»: su valor ya lo dice otro campo. «suelto»: cuenta aunque no se haya elegido ninguna opción. «puesto»: respuesta que ya viene escrita.
+ * «dice»: cómo se lee una opción que no se deja pegar a la etiqueta. «callado»: su valor ya lo dice otro campo. «suelto»: cuenta aunque no se haya elegido ninguna opción. «puesto»: respuesta que ya viene escrita.
  * «borra»: es personal. No aparece en el panel y se borra del servidor después de usarse (functions/_cuestionario.js tiene la lista de lo que se queda).
  * «publica» (sí, o según sus respuestas): se avisa en la misma pregunta que sale en la página. «arriba»: lo que ya está acordado, antes de las opciones.
  */
@@ -62,7 +62,8 @@
   const YA_EN_MI_PRECIO = "Yo, y ya va en mi precio", APARTE = "Yo, y se cobra aparte", QUIEN_CONTRATA = "Quien me contrata", LLEVA = [YA_EN_MI_PRECIO, APARTE];
   const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], CAMBIA = "Cambia cada año", NO_VOY = "No voy";
   const LISTA_TECNICA = "Ya tengo mi lista técnica y se la mando a Emi";
-  const FIJO = "Un precio fijo, ya con el viaje", FIJO_Y_VIAJE = "Un precio fijo y el viaje aparte", MAS_VIAJE = "Mi precio de la costa más lo que cueste el viaje", CADA_VEZ = "Que me pregunten cada vez", SIN_EUROPA = "Por ahora no toco en Europa";
+  const FIJO = "Un precio fijo, ya con el viaje", FIJO_Y_VIAJE = "Un precio fijo y el viaje aparte", MAS_VIAJE = "Mi precio de la costa más lo que cueste el viaje", CADA_VEZ = "Que me pregunten cada vez";
+  const EN_MEXICO = "En otras partes de México", EN_EUROPA = "En Europa", SOLO_COSTA = "Solo en la costa", NO_AHI = "No toco ahí", SOLO_YO = "Solo yo", COMO_MEXICO = "Cobro como en el resto de México";
   const EXTRA = { "Lo mismo que cada hora normal": 1, "La mitad más": 1.5, "El doble": 2 };
   /* Quién lo contrata. De aquí depende qué preguntas le tocan. */
   const QUIENES = { personas: "Personas para su fiesta", bar: "Bares y antros", hotel: "Hoteles y restaurantes", casino: "Casinos", festival: "Festivales y foros", empresa: "Empresas y marcas", gobierno: "Gobiernos y ayuntamientos", causa: "Causas sociales" };
@@ -72,7 +73,7 @@
   const DADO_DE_ALTA = ["Sí", "No, pero estoy dado de alta en el SAT"];
 
   const NEGOCIOS = ["bar", "hotel", "casino", "festival", "empresa", "gobierno"], TODO_ANTES = "Todo antes de tocar";
-  const CONOCIDAS = "Canciones conocidas de otros artistas", CONTADOR = "Mi contador o contadora", A_MUSICOS = "A mis músicos", BAJAR = "Que sí se puede bajar un poco";
+  const CONOCIDAS = "Canciones conocidas de otros artistas", CONTADOR = "Mi contador o contadora", A_MUSICOS = "A los músicos", BAJAR = "Que sí se puede bajar un poco";
   const AGENCIA = "Una agencia o un representante", TODO_POR_AHI = "No, todo pasa por ahí";
 
   const op = (r, id) => r[id]?.op;
@@ -82,7 +83,10 @@
   const acompanado = (r) => ["duo", "trio", "banda"].some((f) => ofrece(r, f));
   /* Mientras no diga quién lo contrata, se le pregunta de todos. */
   const acepta = (r, ...quienes) => !r.quien?.ops?.length || quienes.some((q) => r.quien.ops.includes(QUIENES[q]));
-  const enEuropa = (r) => (conFiesta(r) ? !!op(r, "precio_europa") && op(r, "precio_europa") !== SIN_EUROPA : true);
+  /* La costa va siempre. Mientras no diga a dónde más va, se le pregunta de todo. */
+  const tambien = (r, donde) => !r.donde_tocas?.ops?.length || r.donde_tocas.ops.includes(donde);
+  const enMexico = (r) => tambien(r, EN_MEXICO), enEuropa = (r) => tambien(r, EN_EUROPA);
+  const viaja = (r) => enMexico(r) || enEuropa(r) || /más el viaje/.test(r.zona_costa?.resto);
   const portada = (r) => acepta(r, "personas"); // sus precios de fiesta salen en la página
   const deNoche = (r) => acepta(r, "bar", "hotel", "casino");
   const conNoches = (r, v) => !!v.op && v.op !== "No", conEntradas = (r, v) => acepta(r, "bar") && !!v.paga?.some((x) => /entradas/.test(x));
@@ -94,7 +98,7 @@
   const conFiesta = (r) => acepta(r, "personas", ...Object.keys(CLIENTES));
   const FUERA = ["Lo mismo más el viaje", PREGUNTEN, NO_VOY];
   /* Si en algún precio el viaje va aparte, hace falta saber cuánto es de comidas. */
-  const conViajeAparte = (r) => op(r, "precio_mexico") === MAS_VIAJE || op(r, "precio_europa") === FIJO_Y_VIAJE || r.precio_noche?.mexico === FUERA[0] || /más el viaje/.test(r.zona_costa?.resto);
+  const conViajeAparte = (r) => (enMexico(r) && (op(r, "precio_mexico") === MAS_VIAJE || r.precio_noche?.mexico === FUERA[0])) || (enEuropa(r) && op(r, "precio_europa") === FIJO_Y_VIAJE) || /más el viaje/.test(r.zona_costa?.resto);
   const altasDe = (v) => (Array.isArray(v?.ops) ? v.ops : []).filter((x) => x !== "Ninguna");
   const horasDe = (r, f) => horas(r.horas?.[f] === "Otra" ? r.horas[`${f}_otra`] : r.horas?.[f]);
   /* Un campo por cada formato que ofrece. */
@@ -113,7 +117,7 @@
 
   /* A dónde lleva su sonido. Donde no lo lleva, lo pone quien contrata. Mientras no diga a dónde, vale para todo. */
   const EN_LA_COSTA = "Fiestas en la costa", EN_BARES = "Bares, hoteles y casinos";
-  const A_DONDE_SI = { [EN_LA_COSTA]: conFiesta, [EN_BARES]: deNoche, "Otras partes de México": () => true, Europa: (r) => op(r, "precio_europa") !== SIN_EUROPA }, A_DONDE = Object.keys(A_DONDE_SI);
+  const A_DONDE_SI = { [EN_LA_COSTA]: conFiesta, [EN_BARES]: deNoche, "Otras partes de México": enMexico, Europa: enEuropa }, A_DONDE = Object.keys(A_DONDE_SI);
   const llevaA = (r, donde) => LLEVA.includes(op(r, "sonido")) && (!r.sonido.donde?.length || r.sonido.donde.includes(donde));
 
   /* Dónde sube el precio en fechas altas. Solo se le ofrece lo que hace. */
@@ -127,11 +131,9 @@
       { id: "llegaste", tipo: "texto", borra: true, obligatoria: true, pregunta: "¿Cómo llegaste a Puerto Escondido y por qué te quedaste?", ayuda: "Dinos también de dónde eres y más o menos en qué año llegaste." },
       { id: "sientan", tipo: "varias", borra: true, obligatoria: true, pregunta: "¿Qué quieres que sienta la gente cuando tocas?", opciones: ["Que la pasen bien", "Que se paren a bailar", "Que canten conmigo", "Que se les olvide el trabajo", "Que se acuerden de alguien", "Que sientan que andan de viaje", "Que me escuchen con calma"],
         campos: [{ id: "suyo", tipo: "largo", opcional: true, suelto: true, basta: true, etiqueta: "Dilo como tú lo dirías", pelon: true }] },
-      { id: "recuerdo", tipo: "grupo", borra: true, pregunta: "¿Qué tocada no se te olvida?", ayuda: "La que quieras, en un escenario, en la calle o en un camión.", campos: [
-        { id: "cual", tipo: "largo", opcional: true, etiqueta: "Dónde fue y qué pasó", pelon: true },
-        { id: "lugares", tipo: "largo", opcional: true, etiqueta: "¿Qué otros lugares quieres presumir?", ayuda: "Dos o tres, con ciudad y año. Estos sí salen en tu página." }] },
+      { id: "recuerdo", tipo: "texto", borra: true, pregunta: "¿Qué tocada no se te olvida?", ayuda: "Dónde fue y qué pasó. La que quieras, en un escenario, en la calle o en un camión." },
       confirmar("historia", "Esto cuenta tu página de ti. ¿Nos equivocamos en algo?", [
-        "Te llamas Vicente García Torres y así va en tus contratos. En el escenario eres Vicente Diablo.",
+        "En el escenario eres Vicente Diablo.",
         "Llevas más de 25 años tocando. Empezaste a los 15 en el transporte público de la Ciudad de México y estudiaste en el Conservatorio Nacional de Música.",
         "Tocas cumbia, salsa, reggae y canción mexicana. Cantas en español y tienes canciones en inglés.",
         "Has cantado en México, España, Países Bajos, Italia, Francia, Marruecos, Malasia, Indonesia, Sri Lanka y Filipinas.",
@@ -139,7 +141,8 @@
         "Estuviste en el programa de Música al carrer, en Pollença (2024), y en el del Amsterdam Dance Event (2026).",
         "Grabaste videos en Mallorca y en Dahab, Egipto. Cantas Chacahua con LaChilanBalam y Las Palabras de Argán con dbasser. En Zicatela has estado al frente de la banda de la casa del Foro Atemoztli.",
         "Tus álbumes son Jazzectro, de 2022, y Me dicen El Diablo, de 2024. Lo más nuevo es Loco por tu amor, de noviembre, y Dirt Surf en reggae, del 26 de diciembre de 2026."],
-        { publica: true, borra: true, ayuda: "Lo juntamos de tu música, tus redes y los programas donde has salido.", enlace: ["/#quien", "Ver tu página"], botones: ["Está bien", "Corregir"], corregir: "¿Qué cambiamos, qué falta o qué quitamos?" }),
+        { publica: true, ayuda: "Lo juntamos de tu música, tus redes y los programas donde has salido.", enlace: ["/#quien", "Ver tu página"], botones: ["Está bien", "Corregir"], corregir: "¿Qué cambiamos, qué falta o qué quitamos?" }),
+      { id: "lugares", tipo: "texto", publica: true, pregunta: "¿En qué otros lugares has tocado y quieres presumir?", ayuda: "Dos o tres, con ciudad y año." },
     ]],
 
     ["Cómo tocas", [
@@ -147,9 +150,10 @@
         campos: [...Object.entries({ solo: "Cuando vas solo tocas", duo: "En dúo tocan", trio: "En trío tocan", banda: "Con banda tocan" }).map(([f, etiqueta]) => ({ id: `${f}_lleva`, etiqueta, une: " ", falta: `decir qué tocan en ${minuscula(FORMATOS[f])}`, si: (r, v) => v.ops?.includes(FORMATOS[f]) })),
           { id: "cuantos", tipo: "numero", etiqueta: "¿Cuántos son en la banda, contándote?", falta: "decir cuántos son en la banda", rango: [4, 15], si: (r, v) => v.ops?.includes("Banda") },
           { id: "anuncia", tipo: "una", etiqueta: "Con banda te anunciamos como", falta: "decir con qué nombre se anuncia la banda", une: " ", columnas: 2, opciones: ["Vicente Diablo", "Maíz d’Elvis", "Diablo con Manteca", "Depende del lugar"], lee: (v) => (v.anuncia === "Depende del lugar" ? "depende del lugar" : v.anuncia), si: (r, v) => v.ops?.includes("Banda") }] },
+      { id: "donde_tocas", tipo: "varias", obligatoria: true, pregunta: "Además de la costa de Oaxaca, ¿dónde tocas?", ayuda: "Marca también dónde te gustaría tocar. Solo te preguntamos de lo que marques.", opciones: [EN_MEXICO, EN_EUROPA, SOLO_COSTA], sola: [SOLO_COSTA] },
       { id: "armar", tipo: "grupo", obligatoria: true, si: acompanado, pregunta: "¿Qué puedes armar en cada lugar?", ayuda: "Con músicos que ya viven ahí, para saber si hay que pagar viajes. No hace falta poner nombres.", campos: [
-        ...Object.entries({ costa: "En la costa de Oaxaca", cdmx: "En Ciudad de México", mallorca: "En Mallorca", holanda: "En Países Bajos" }).map(([id, etiqueta]) => ({ id, etiqueta, tipo: "varias", falta: `decir qué puedes armar ${minuscula(etiqueta)}`, columnas: 4, opciones: [...Object.values(FORMATOS).slice(1), "Solo yo"], sola: ["Solo yo"], sin: (r, o) => o !== "Solo yo" && !ofrece(r, Object.keys(FORMATOS).find((f) => FORMATOS[f] === o)) })),
-        { id: "llevas", tipo: "una", etiqueta: "¿Tus músicos de México van contigo a Europa?", falta: "decir si tus músicos van contigo a Europa", columnas: 1, opciones: ["Sí, si les pagan el viaje", "Solo a algunos", "No"] }] },
+        ...Object.entries({ costa: "En la costa de Oaxaca", cdmx: "En Ciudad de México", mallorca: "En Mallorca", holanda: "En Países Bajos" }).map(([id, etiqueta]) => ({ id, etiqueta, tipo: "varias", falta: `decir qué puedes armar ${minuscula(etiqueta)}`, columnas: 4, opciones: [...Object.values(FORMATOS).slice(1), SOLO_YO, ...(id === "costa" ? [] : [NO_AHI])], sola: [SOLO_YO, NO_AHI], sin: (r, o) => ![SOLO_YO, NO_AHI].includes(o) && !ofrece(r, Object.keys(FORMATOS).find((f) => FORMATOS[f] === o)), si: { cdmx: enMexico, mallorca: enEuropa, holanda: enEuropa }[id] })),
+        { id: "llevas", tipo: "una", etiqueta: "¿Tus músicos de México van contigo a Europa?", falta: "decir si tus músicos van contigo a Europa", columnas: 1, opciones: ["Sí, si les pagan el viaje", "Solo a algunos", "No"], si: enEuropa }] },
       { id: "ambiente", tipo: "varias", obligatoria: true, publica: true, pregunta: "¿Qué ambiente puedes poner?", ayuda: "Un hotel busca algo tranquilo y un antro quiere que la gente baile.", opciones: ["Tranquilo, para cenar o platicar", "Para bailar", "Concierto con mis canciones", CONOCIDAS],
         campos: [{ id: "bajito", tipo: "una", suelto: true, etiqueta: "Si piden bajarle al volumen, ¿puedes?", falta: "decir si puedes bajarle al volumen", opciones: ["Sí", "Solo o a dúo", "No"] }] },
       { id: "pedidos", tipo: "una", obligatoria: true, pregunta: "¿Te pueden pedir canciones?", opciones: ["Sí, de las que ya me sé", "Sí, y monto nuevas sin cobrar", "Sí, y las nuevas se cobran aparte", "Prefiero mi repertorio"], campos: [
@@ -163,6 +167,7 @@
         { id: "seguido", tipo: "una", etiqueta: "¿Cuánto tocas sin parar?", falta: "decir cuánto tocas sin parar", columnas: 2, opciones: ["45 minutos", "1 hora", "1 hora y media", "Todo de corrido"] },
         { id: "descanso", tipo: "una", etiqueta: "Entre una tanda y otra descansas", falta: "decir cuánto descansas", une: " ", opciones: ["10 minutos", "15 minutos", "20 minutos", "30 minutos"].map((x) => [x, x.replace("utos", "")]), si: (r, v) => v.seguido !== "Todo de corrido" },
         { id: "maximo", tipo: "una", etiqueta: "Lo más que tocas en un día", falta: "decir cuántas horas tocas en un día", columnas: 4, opciones: ["3 horas", "4 horas", "5 horas", ["Más de 5 horas", "Más"]] },
+        { id: "dos", tipo: "una", etiqueta: "¿Tocas en dos lugares el mismo día?", falta: "decir si tocas en dos lugares el mismo día", columnas: 2, opciones: ["Sí, si quedan cerca", "No"] },
         { id: "seguidos", tipo: "una", etiqueta: "¿Cuántos días seguidos tocas, como máximo?", falta: "decir cuántos días seguidos tocas", opciones: ["2", "3", "4", ["Más de 4", "Más"]] },
         { id: "llegada", tipo: "una", etiqueta: "Llegas antes para montar y probar", falta: "decir cuánto antes llegas", columnas: 2, opciones: ["1 hora", "1 hora y media", "2 horas", "3 horas"] }] },
       { id: "tecnica", tipo: "varias", obligatoria: true, pregunta: "Si el lugar pone el sonido, ¿qué debe tener listo?",
@@ -172,7 +177,7 @@
         arriba: (r) => ["Un lugar seguro, protegido de la lluvia, con buena corriente y acceso para el equipo.",
           "Los permisos del lugar, lo que cobre por dejar entrar a músicos de fuera y los derechos de autor por tocar música en público.",
           "Agua, sombra, baño y dónde estacionarse cerca.", elSonido(r)],
-        opciones: ["Que alguien me reciba y me diga dónde", "Comida para todos", "Algo frío de tomar", "Un rato tranquilo antes de salir", "Probar el sonido sin gente", "Que me presenten por mi nombre", "Dónde guardar el equipo", "Con eso me basta"], sola: ["Con eso me basta"],
+        opciones: ["Que alguien me reciba y me diga dónde", "Un rato tranquilo antes de salir", "Probar el sonido sin gente", "Que me presenten por mi nombre", "Dónde guardar el equipo", "Con eso me basta"], sola: ["Con eso me basta"],
         campos: [{ id: "mal", opcional: true, suelto: true, etiqueta: "¿Y qué es lo que más te molesta?" }] },
     ]],
 
@@ -182,7 +187,7 @@
         { id: "no_vuelvo", opcional: true, etiqueta: "¿Hay algún lugar al que no quieras volver?", ayuda: "Con el nombre y la ciudad basta. Es para no confirmarles una fecha.", si: (r, v) => v.ops?.length > 0 }] },
       { id: "zona_costa", tipo: "varias", obligatoria: true, publica: true, pregunta: "¿Hasta dónde vas sin cobrar el viaje?", ayuda: "Saliendo de Puerto Escondido. De aquí en adelante, la costa son los lugares que marques.",
         opciones: ["Solo Puerto Escondido", "Chacahua y Río Grande", "Mazunte, San Agustinillo y Zipolite", "Puerto Ángel y Pochutla", "Huatulco", "Pinotepa Nacional"], sola: ["Solo Puerto Escondido"],
-        campos: [{ id: "resto", tipo: "una", etiqueta: "¿Y en los que no marcaste?", falta: "decir qué pasa con los que no marcaste", columnas: 1, opciones: ["Cobro lo mismo más el viaje", "Cobro como en el resto de México", NO_VOY], si: (r, v) => v.ops?.length > 0 && (v.ops.includes("Solo Puerto Escondido") || v.ops.length < 5) }] },
+        campos: [{ id: "resto", tipo: "una", etiqueta: "¿Y en los que no marcaste?", falta: "decir qué pasa con los que no marcaste", columnas: 1, opciones: ["Cobro lo mismo más el viaje", COMO_MEXICO, NO_VOY], sin: (r, o) => o === COMO_MEXICO && !enMexico(r), si: (r, v) => v.ops?.length > 0 && (v.ops.includes("Solo Puerto Escondido") || v.ops.length < 5) }] },
       { id: "sonido", tipo: "una", obligatoria: true, publica: portada, si: (r) => conFiesta(r) || deNoche(r), pregunta: "¿Quién pone el sonido?", opciones: [YA_EN_MI_PRECIO, APARTE, QUIEN_CONTRATA], campos: [
         { id: "costo", tipo: "pesos", etiqueta: "¿Cuánto cuesta?", ayuda: "En pesos.", falta: "decir cuánto cuesta", rango: [300, 50000], si: (r, v) => v.op === APARTE },
         { id: "donde", tipo: "varias", etiqueta: "¿A dónde sí lo llevas?", falta: "decir a dónde lo llevas", columnas: 1, opciones: A_DONDE, sin: (r, o) => !A_DONDE_SI[o](r), si: (r, v) => LLEVA.includes(v.op) && A_DONDE.filter((o) => A_DONDE_SI[o](r)).length > 1, lee: (v, r) => minuscula(v.donde.filter((o) => A_DONDE_SI[o]?.(r)).join(", ")) },
@@ -217,10 +222,10 @@
         { id: "deben", tipo: "una", etiqueta: "¿Te han quedado a deber?", falta: "decir si te han quedado a deber", columnas: 1, opciones: ["Nunca", "Se tardan, pero pagan", "Sí, y no pagaron"] },
         { id: "tardan", tipo: "varias", etiqueta: "¿Con quiénes te pasa más?", falta: "decir con quiénes te pasa más", columnas: 2, opciones: ["Personas en su fiesta", "Bares y antros", "Hoteles y restaurantes", "Empresas", "Festivales", "Gobierno"], si: (r, v) => !!v.deben && v.deben !== "Nunca" }] },
       { id: "cuentas", tipo: "grupo", borra: true, obligatoria: true, pregunta: "¿Cómo decides cuánto cobrar?", ayuda: "Con esto revisamos que tus precios no te dejen perdiendo.", campos: [
-        { id: "fijas", tipo: "varias", etiqueta: "Te fijas en", falta: "decir en qué te fijas", une: " ", columnas: 1, opciones: ["Cuánta gente va a ir", "Qué tan lejos queda", "Cuántos músicos llevo", "Si es empresa o persona", "La temporada", "Lo que me dicen que pueden pagar", "Siempre cobro lo mismo"], sola: ["Siempre cobro lo mismo"] },
-        { id: "pagas", tipo: "varias", etiqueta: "De lo que cobras, tú pagas", falta: "decir qué pagas tú", une: " ", columnas: 1, opciones: [A_MUSICOS, "A quien maneja el sonido", "Renta de equipo", "Gasolina o boletos", "Hospedaje y comidas", "Impuestos", "Nada de esto"], sola: ["Nada de esto"] },
+        { id: "fijas", tipo: "varias", etiqueta: "Te fijas en", falta: "decir en qué te fijas", une: " ", columnas: 1, opciones: ["Cuánta gente va a ir", "Qué tan lejos queda", "Cuántos músicos llevo", "Si es empresa o persona", "La temporada", "Lo que me dicen que pueden pagar", "Siempre cobro lo mismo"], sola: ["Siempre cobro lo mismo"], dice: { "Siempre cobro lo mismo": "Siempre cobras lo mismo" } },
+        { id: "pagas", tipo: "varias", etiqueta: "De lo que cobras, tú pagas", falta: "decir qué pagas tú", une: " ", columnas: 1, opciones: [A_MUSICOS, "A quien maneja el sonido", "Renta de equipo", "Gasolina o boletos", "Hospedaje y comidas", "Impuestos", "Nada de esto"], sola: ["Nada de esto"], dice: { "Nada de esto": "De lo que cobras, tú no pagas nada de esto" } },
         { id: "musico", tipo: "pesos", opcional: true, etiqueta: "¿Cuánto le das a cada músico en una tocada normal?", ayuda: "En pesos.", rango: [200, 30000], si: (r, v) => !!v.pagas?.includes(A_MUSICOS) },
-        { id: "musico_euros", tipo: "euros", opcional: true, etiqueta: "¿Y a cada músico en Europa?", ayuda: "En euros.", rango: [30, 3000], si: (r, v) => !!v.pagas?.includes(A_MUSICOS) }] },
+        { id: "musico_euros", tipo: "euros", opcional: true, etiqueta: "¿Y a cada músico en Europa?", ayuda: "En euros.", rango: [30, 3000], si: (r, v) => enEuropa(r) && !!v.pagas?.includes(A_MUSICOS) }] },
     ]],
 
     ["Fiestas y eventos", [
@@ -243,9 +248,9 @@
         ...["solo", "duo", "trio"].map((f) => ({ id: f, tipo: "pesos", libre: true, etiqueta: `${FORMATOS[f]}, en la costa`, falta: `el precio en ${minuscula(FORMATOS[f])}`, rango: [300, 60000], si: (r) => conCortas(r) && ofrece(r, f) })),
         { id: "conexion", tipo: "una", etiqueta: "Si no hay dónde conectarse", falta: "decir qué haces si no hay dónde conectarse", columnas: 1, opciones: ["Canto sin bocina", "Llevo bocina de pila", "Necesito un contacto"], si: (r) => conCortas(r) },
         { id: "ceremonia", tipo: "una", etiqueta: "Si ya te contrataron la fiesta, tocar en la ceremonia", falta: "decir qué pasa con la ceremonia", columnas: 1, opciones: ["Va en el mismo precio", "Se cobra como visita corta"], si: (r, v) => conCortas(r) && v.ops.includes("Ceremonia de boda o misa") }] },
-      { id: "precio_mexico", tipo: "una", obligatoria: true, publica: portada, si: conFiesta, pregunta: "¿Cómo cobras en otra parte de México?", ayuda: "La misma fiesta, por las mismas horas. El precio fijo lleva impuestos, viaje, hospedaje y comidas de todos.", opciones: [FIJO, MAS_VIAJE, CADA_VEZ],
+      { id: "precio_mexico", tipo: "una", obligatoria: true, publica: portada, si: (r) => conFiesta(r) && enMexico(r), pregunta: "¿Cómo cobras en otra parte de México?", ayuda: "La misma fiesta, por las mismas horas. El precio fijo lleva impuestos, viaje, hospedaje y comidas de todos.", opciones: [FIJO, MAS_VIAJE, CADA_VEZ],
         campos: porFormato({ ...EN_PESOS, libre: true }, (r, v) => v.op === FIJO) },
-      { id: "precio_europa", tipo: "una", obligatoria: true, publica: portada, si: conFiesta, pregunta: "¿Cómo cobras en Europa cuando ya estás allá?", ayuda: "La misma fiesta, en euros y con impuestos, hospedaje y comidas. Aquí el viaje es moverte dentro de Europa. Volar desde México se cotiza aparte.", opciones: [FIJO, FIJO_Y_VIAJE, CADA_VEZ, SIN_EUROPA],
+      { id: "precio_europa", tipo: "una", obligatoria: true, publica: portada, si: (r) => conFiesta(r) && enEuropa(r), pregunta: "¿Cómo cobras en Europa cuando ya estás allá?", ayuda: "La misma fiesta, en euros y con impuestos, hospedaje y comidas. Aquí el viaje es moverte dentro de Europa. Volar desde México se cotiza aparte.", opciones: [FIJO, FIJO_Y_VIAJE, CADA_VEZ],
         campos: porFormato({ ...EN_EUROS, libre: true }, (r, v) => [FIJO, FIJO_Y_VIAJE].includes(v.op)) },
     ]],
 
@@ -253,24 +258,23 @@
       { id: "noche", tipo: "grupo", obligatoria: true, si: deNoche, pregunta: "¿Cómo es una noche normal en un bar, un hotel o un casino?", ayuda: "Contesta por lo que haces más a menudo.", campos: [
         { id: "horas", tipo: "una", etiqueta: "¿Cuántas horas tocas?", falta: "decir cuántas horas tocas", pelon: true, opciones: HORAS.slice(0, 5) },
         { id: "mas", tipo: "una", etiqueta: "¿Cuánto cuesta cada hora de más?", falta: "decir cuánto cuesta cada hora de más", columnas: 1, opciones: [...Object.keys(EXTRA), PREGUNTEN] },
-        { id: "pides", tipo: "varias", etiqueta: "Además del pago pides", falta: "decir qué pides además del pago", une: " ", columnas: 2, opciones: ["Cena", "Bebidas", "Entradas para invitados", "Hospedaje, si es lejos", "Nada más"], sola: ["Nada más"] },
+        { id: "pides", tipo: "varias", etiqueta: "Además del pago pides", falta: "decir qué pides además del pago", une: " ", columnas: 2, opciones: ["Cena", "Bebidas", "Entradas para invitados", "Hospedaje, si es lejos", "Nada más"], sola: ["Nada más"], dice: { "Nada más": "Además del pago no pides nada" } },
         { id: "paga", tipo: "varias", etiqueta: "¿Cómo aceptas que te pague un bar?", ayuda: "Marca todas las que te sirvan.", falta: "decir cómo aceptas que te pague un bar", columnas: 1, opciones: ["Una cantidad fija", "Una parte fija y otra de las entradas", "Solo una parte de las entradas"], si: (r) => acepta(r, "bar") },
         { id: "parte", tipo: "una", etiqueta: "¿Qué parte de las entradas pides?", falta: "decir qué parte de las entradas pides", opciones: ["50 %", "60 %", "70 %", "80 %"], si: conEntradas },
         { id: "minimo", tipo: "una", etiqueta: "¿Y cuánto es lo menos que te llevas?", falta: "decir cuánto es lo menos que te llevas", columnas: 1, opciones: ["Mi precio de una noche", "La mitad de mi precio", "Sin mínimo"], si: conEntradas }] },
       { id: "precio_noche", tipo: "grupo", obligatoria: true, si: deNoche, pregunta: "¿Cuánto cobras por una sola noche?", ayuda: (r) => `En pesos y en la costa. Es lo que te paga ${UNO[lugarDe(r)]}, ya con tus músicos, tu traslado y tus impuestos.`,
-        nota: "En Europa cuenta el total que pagan. Si allá te descuentan impuestos, salen de ahí.",
         campos: [...porFormato({ tipo: "pesos", rango: [500, 200000], libre: true, rotulo: (r, c) => [c.etiqueta, limpio(r.noche?.horas)].filter(Boolean).join(", ") }),
           ...comparado({ hotel: "En un hotel o restaurante", casino: "En un casino" }, (r, id) => acepta(r, id) && lugarDe(r) !== id),
-          { id: "mexico", tipo: "una", etiqueta: "En otra parte de México", falta: "decir cómo cobras en otra parte de México", columnas: 1, opciones: FUERA },
-          { id: "euros", tipo: "euros", libre: true, etiqueta: "En Europa, desde", une: " ", falta: "decir desde cuánto en Europa", rango: [50, 15000], si: enEuropa },
-          { id: "euros_banda", tipo: "euros", libre: true, etiqueta: "En Europa con banda, desde", une: " ", falta: "decir desde cuánto en Europa con banda", rango: [100, 30000], si: (r) => enEuropa(r) && ofrece(r, "banda") }] },
+          { id: "mexico", tipo: "una", etiqueta: "En otra parte de México", falta: "decir cómo cobras en otra parte de México", columnas: 1, opciones: FUERA, si: enMexico },
+          { id: "euros", tipo: "euros", libre: true, etiqueta: "En Europa, desde", ayuda: "El total que pagan. Si allá te descuentan impuestos, salen de ahí.", une: " ", dice: { [PREGUNTEN]: "En Europa, que te pregunten" }, falta: "decir desde cuánto en Europa", rango: [50, 15000], si: enEuropa },
+          { id: "euros_banda", tipo: "euros", libre: true, etiqueta: "En Europa con banda, desde", une: " ", dice: { [PREGUNTEN]: "En Europa con banda, que te pregunten" }, falta: "decir desde cuánto en Europa con banda", rango: [100, 30000], si: (r) => enEuropa(r) && ofrece(r, "banda") }] },
       { id: "noches", tipo: "una", obligatoria: true, si: deNoche, pregunta: "¿Tocas varias noches en un mismo lugar?", ayuda: "Por ejemplo, todos los viernes o una temporada completa.", opciones: ["Sí", "Solo por temporada", "No"], campos: [
         { id: "semana", tipo: "una", etiqueta: "¿Cuántas por semana, como máximo?", falta: "decir cuántas por semana", opciones: ["1", "2", "3", "4", "5"], si: conNoches },
         { id: "tiempo", tipo: "una", etiqueta: "¿Hasta cuánto tiempo?", falta: "decir hasta cuánto tiempo", columnas: 4, opciones: ["Un mes", ["Tres meses", "3 meses"], ["Seis meses", "6 meses"], ["Más de seis meses", "Más de 6"]], si: conNoches },
-        { id: "baja", tipo: "una", etiqueta: "¿Cuánto baja cada noche?", falta: "decir cuánto baja", opciones: ["Nada", "10 %", "20 %", "30 %", "Otro"], si: conNoches, lee: (v) => bajaDe(v) },
+        { id: "baja", tipo: "una", etiqueta: "Si te contratan varias, ¿cuánto menos cobras por cada una?", falta: "decir cuánto menos cobras por cada una", opciones: ["Nada", "10 %", "20 %", "30 %", "Otro"], si: conNoches, lee: (v) => bajaDe(v) },
         { id: "otro", tipo: "numero", signo: "%", etiqueta: "¿Qué porcentaje?", falta: "decir el porcentaje", rango: [1, 90], callado: true, si: (r, v) => conNoches(r, v) && v.baja === "Otro" },
         { id: "cubre", tipo: "una", etiqueta: "Si una noche no puedes", falta: "decir qué pasa si una noche no puedes", columnas: 1, opciones: ["Va otro músico de confianza", "La repongo", "Se descuenta"], si: conNoches },
-        { id: "lejos", tipo: "varias", etiqueta: "Para quedarte una temporada lejos necesitas", falta: "decir qué necesitas para quedarte lejos", une: " ", columnas: 1, opciones: ["Cuarto para mí solo", "Comidas", "Boletos de ida y vuelta", "Días libres", "Llevar a alguien conmigo", "No me quedo lejos"], sola: ["No me quedo lejos"], si: conNoches },
+        { id: "lejos", tipo: "varias", etiqueta: "Para quedarte una temporada lejos necesitas", falta: "decir qué necesitas para quedarte lejos", une: " ", columnas: 1, opciones: ["Cuarto para mí solo", "Comidas", "Boletos de ida y vuelta", "Días libres", "Llevar a alguien conmigo", "No me quedo lejos"], sola: ["No me quedo lejos"], dice: { "No me quedo lejos": "No te quedas una temporada lejos" }, si: (r, v) => conNoches(r, v) && viaja(r) },
         { id: "cerca", tipo: "una", etiqueta: "Si te piden no tocar en otro lugar cercano", falta: "decir qué pasa si te piden no tocar cerca", columnas: 1, opciones: ["Acepto", "Acepto si pagan más", "No acepto"], si: conNoches }] },
     ]],
 
@@ -280,7 +284,7 @@
         { id: "minutos", tipo: "una", etiqueta: "¿Cuántos minutos tocas?", falta: "decir cuántos minutos", opciones: [["30 minutos", "30"], ["45 minutos", "45"], ["60 minutos", "60"], ["90 minutos", "90"]], pelon: true },
         { id: "pesos", tipo: "pesos", libre: true, etiqueta: "Lo menos que cobras en pesos", falta: "decir desde cuánto en pesos", rango: [1000, 500000] },
         { id: "euros", tipo: "euros", libre: true, etiqueta: "Lo menos que cobras en euros", falta: "decir desde cuánto en euros", rango: [100, 30000], si: enEuropa },
-        { id: "cubre", tipo: "varias", etiqueta: "Aparte te cubren", falta: "decir qué te cubren aparte", une: " ", columnas: 2, opciones: ["Viaje", "Hospedaje", "Comidas", "Traslados allá", "Ya va en lo que cobro"], sola: ["Ya va en lo que cobro"] },
+        { id: "cubre", tipo: "varias", etiqueta: "Aparte te cubren", falta: "decir qué te cubren aparte", une: " ", columnas: 2, opciones: ["Viaje", "Hospedaje", "Comidas", "Traslados allá", "Ya va en lo que cobro"], sola: ["Ya va en lo que cobro"], dice: { "Ya va en lo que cobro": "El viaje, el hospedaje y las comidas ya van en lo que cobras" } },
         { id: "cerca", tipo: "una", etiqueta: "Si piden que no toques cerca antes ni después, ¿cuánto tiempo aceptas?", ayuda: "Cerca es la misma ciudad. Si piden más, te preguntamos. Lo que ya tenías cerrado no cuenta.", falta: "decir cuánto aceptas no tocar cerca", columnas: 2, opciones: ["Nada", "Hasta dos semanas", "Hasta un mes", "Hasta tres meses"] }] },
       { id: "clientes", tipo: "grupo", obligatoria: true, si: (r) => acepta(r, ...Object.keys(CLIENTES)), pregunta: "¿Cobras igual a empresas, gobierno y causas sociales?", ayuda: "Piensa en una fiesta del mismo tamaño. Marca «Depende» si prefieres que te preguntemos.",
         campos: [...comparado(CLIENTES, (r, id) => acepta(r, id), (id) => ["Igual", "Más", "Menos", "Depende", ...(id === "causa" ? ["Gratis"] : [])]),
@@ -294,7 +298,7 @@
         { id: "otro", tipo: "numero", signo: "%", etiqueta: "¿Qué porcentaje más?", falta: "decir el porcentaje", rango: [1, 300], callado: true, si: (r, v) => altasDe(v).length > 0 && v.cuanto === "Otro" },
         { id: "donde", tipo: "varias", etiqueta: "¿En qué lo cobras?", falta: "decir en qué lo cobras", columnas: 1, opciones: EN_QUE, sin: (r, o) => !EN_QUE_SI[o](r), si: (r, v) => altasDe(v).length > 0 && EN_QUE.filter((o) => EN_QUE_SI[o](r)).length > 1, lee: (v, r) => minuscula(v.donde.filter((o) => EN_QUE_SI[o]?.(r)).join(", ")) },
         { id: "distinta", opcional: true, suelto: true, etiqueta: "¿Falta alguna o alguna es distinta?", ayuda: "Dinos cuál y cuánto.", si: (r, v) => !v.ops?.includes("Ninguna") },
-        { id: "adelante", tipo: "una", suelto: true, etiqueta: "Para fechas de 2028 cobras", falta: "decir cuánto cobras para 2028", une: " ", columnas: 2, opciones: ["Lo mismo", "5 % más", "10 % más", PREGUNTEN] }] },
+        { id: "adelante", tipo: "una", suelto: true, etiqueta: "Para fechas de 2028 cobras", falta: "decir cuánto cobras para 2028", une: " ", columnas: 2, opciones: ["Lo mismo", "5 % más", "10 % más", PREGUNTEN], dice: { [PREGUNTEN]: "Para fechas de 2028, que te pregunten" } }] },
       { id: "rebaja", tipo: "varias", obligatoria: true, pregunta: "¿Qué descuento das sin que te lo pidan?", ayuda: "Vale igual para todos los que cumplan. Los descuentos no se suman, cuenta el mayor. En tus fechas altas no hay.", opciones: ["Ninguno", "De lunes a jueves", "Si contratan dos fechas o más", "A quien ya me contrató antes"], sola: ["Ninguno"], campos: [
         { id: "cuanto", tipo: "una", etiqueta: "¿Cuánto?", falta: "decir cuánto", opciones: ["5 %", "10 %", "15 %", "20 %"], si: (r, v) => v.ops?.length > 0 && !v.ops.includes("Ninguno") }] },
       { id: "regateo", tipo: "varias", obligatoria: true, pregunta: "Si te ofrecen menos, ¿qué contestamos?", ayuda: "Quien te contrata nunca ve esto. Se queda guardado para contestar por ti.", opciones: ["Que puedo tocar menos tiempo", "Que puedo ir con menos músicos", "Que ellos pongan el sonido, la cena o el hospedaje", BAJAR, "Que ese es mi precio"], sola: ["Que ese es mi precio"], campos: [
@@ -314,22 +318,23 @@
       { id: "agenda", tipo: "una", obligatoria: true, animo: "Ya pasó lo más largo. Faltan tus días, los acuerdos y lo que viene. Si quieres, cierra y sigue mañana.", pregunta: "¿Alguien más te consigue fechas?", ayuda: "Para que ninguna fecha se te cruce con otra.", opciones: ["No, solo yo", "Un amigo o un músico", AGENCIA], campos: [
         { id: "libre", tipo: "una", etiqueta: "¿Puedes tocar también por tu lado?", falta: "decir si puedes tocar también por tu lado", opciones: ["Sí", TODO_POR_AHI], si: (r, v) => v.op === AGENCIA }],
         aviso: { si: (r, v) => v.op === AGENCIA && v.libre === TODO_POR_AHI, texto: "Platícalo con Emi antes de enviar esto, para que no se te crucen los compromisos." } },
-      { id: "temporada", tipo: "grupo", obligatoria: true, pregunta: "¿Por dónde andas durante el año?", ayuda: "Así te buscamos fechas donde ya vas a estar. Si no marcas un mes, contamos con que estás en México.", campos: [
-        { ...enMeses("mallorca", "En Mallorca", [CAMBIA, NO_VOY]), falta: "decir en qué meses estás en Mallorca" }, { ...enMeses("holanda", "En Países Bajos", [CAMBIA, NO_VOY]), falta: "decir en qué meses estás en Países Bajos" },
+      { id: "temporada", tipo: "grupo", obligatoria: true, si: (r) => enMexico(r) || enEuropa(r), pregunta: "¿Por dónde andas durante el año?", ayuda: "Así te buscamos fechas donde ya vas a estar. Si no marcas un mes, contamos con que estás en México.", campos: [
+        { ...enMeses("mallorca", "En Mallorca", [CAMBIA, NO_VOY]), falta: "decir en qué meses estás en Mallorca", si: enEuropa }, { ...enMeses("holanda", "En Países Bajos", [CAMBIA, NO_VOY]), falta: "decir en qué meses estás en Países Bajos", si: enEuropa },
         { id: "otro", opcional: true, etiqueta: "¿Vas a otro lugar cada año?", ayuda: "Dinos cuál y en qué meses." },
         { id: "camino", tipo: "una", etiqueta: "Si ya vas de viaje, ¿te buscamos tocadas en el camino?", falta: "decir si te buscamos tocadas en el camino", columnas: 1, opciones: ["Sí, las que se puedan", "Solo cerca de donde voy a estar", "No, prefiero descansar"] },
         { id: "paises", tipo: "una", etiqueta: "¿Tocas en otros países si te pagan el viaje?", falta: "decir si tocas en otros países", columnas: 1, opciones: ["Sí", "Solo en algunos", "Por ahora no"] },
         { id: "cuales", etiqueta: "¿En cuáles?", falta: "decir en cuáles", si: (r, v) => v.paises === "Solo en algunos" }] },
       { id: "ocupado", tipo: "filas", obligatoria: true, pregunta: "¿Qué días ya tienes ocupados?", ayuda: "Los que no pongas cuentan como libres, aunque ya hayas marcado el mes. Anota tocadas, viajes, descanso y tus temporadas en Europa. De las abiertas al público, tu página dice dónde y cuándo son. Los demás días solo salen tachados, sin decir por qué.",
         puesto: { filas: [{ que: PUBLICA, desde: "2027-02-18", lugar: "Musicon", ciudad: "Den Haag" }] }, que: [[PUBLICA, "Tocada pública"], PRIVADA, EUROPA, DESCANSO],
-        campos: [{ id: "semana", tipo: "varias", opcional: true, etiqueta: "¿Hay días de la semana en que no tocas?", columnas: 4, sola: ["Ninguno"], opciones: [...["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((d) => [d, d.slice(0, 3)]), "Ninguno"], lee: (v) => minuscula(unir(v.semana.map((d, i) => (i ? minuscula(d) : d)))) }] },
+        campos: [{ id: "fijas", tipo: "largo", opcional: true, etiqueta: "¿Tocas cada semana en algún lugar?", ayuda: "Dinos qué día, dónde, a qué hora y hasta cuándo." },
+          { id: "semana", tipo: "varias", opcional: true, etiqueta: "¿Hay días de la semana en que no tocas?", columnas: 4, sola: ["Ninguno"], opciones: [...["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((d) => [d, d.slice(0, 3)]), "Ninguno"], lee: (v) => minuscula(unir(v.semana.map((d, i) => (i ? minuscula(d) : d)))) }] },
       { id: "aviso", tipo: "grupo", obligatoria: true, pregunta: "¿Con cuántos días te tienen que avisar?", ayuda: "Cuenta el tiempo para juntar a tus músicos y llegar.", campos: [...porFormato({ tipo: "una", opciones: ["2 días", "1 semana", "15 días", "1 mes"] }),
         { id: "menos", tipo: "una", etiqueta: "Si avisan con menos", falta: "decir qué hacemos si avisan con menos", columnas: 1, opciones: ["Digan que no puedo", PREGUNTEN] }] },
       { id: "sin_preguntar", tipo: "una", obligatoria: true, pregunta: "Si el día está libre y pagan tu precio, ¿confirmamos la fecha?", ayuda: "Sin preguntarte. Lo gratis y lo que ocupe varias fechas siempre te lo preguntamos.", opciones: ["Sí, confírmenla", PREGUNTENME],
         campos: [{ id: "cuanto", tipo: "una", etiqueta: "Cuando haya que preguntarte algo, ¿cuánto te esperamos?", falta: "decir cuánto te esperamos", opciones: ["Unas horas", "Un día", "Dos días"], si: (r, v) => !!v.op },
           { id: "quien", opcional: true, etiqueta: "Si no te encontramos, ¿quién decide por ti?", ayuda: "Pídele permiso antes de darnos su número. Si no pones a nadie, contestamos que ese día no puedes.", si: (r, v) => !!v.op }, { id: "telefono", tipo: "telefono", opcional: true, etiqueta: "Su teléfono", une: " ", si: (r, v) => !!v.op && !!limpio(v.quien) }],
         aviso: { si: (r, v) => v.op === PREGUNTENME, texto: "Así nadie puede apartar en línea. Cada fecha espera hasta que contestes." } },
-      { id: "viaje", tipo: "grupo", obligatoria: true, pregunta: "Cuando tocas lejos, ¿cómo viajas?", ayuda: "Con esto se calcula el viaje cuando se cobra aparte. Si van en coche, se suman gasolina y casetas.", puesto: { mexico: "Puerto Escondido" }, campos: [
+      { id: "viaje", tipo: "grupo", obligatoria: true, si: viaja, pregunta: "Cuando tocas lejos, ¿cómo viajas?", ayuda: "Con esto se calcula el viaje cuando se cobra aparte. Si van en coche, se suman gasolina y casetas.", puesto: { mexico: "Puerto Escondido" }, campos: [
         { id: "mexico", etiqueta: "En México sales de", falta: "decir de dónde sales en México", une: " " },
         { id: "europa", etiqueta: "En Europa sales de", falta: "decir de dónde sales en Europa", une: " ", si: enEuropa },
         { id: "mueves", tipo: "varias", etiqueta: "¿Cómo te mueves?", falta: "decir cómo te mueves", columnas: 2, opciones: ["Coche propio", "Camioneta", "Autobús", "Avión", "Tren o barco"] },
@@ -337,14 +342,14 @@
         { id: "comidas", tipo: "pesos", opcional: (r) => !conViajeAparte(r), etiqueta: "¿Cuánto es de comidas por persona al día?", ayuda: "En pesos, para cuando no les den de comer.", falta: "decir cuánto es de comidas por persona", rango: [100, 3000] },
         { id: "camino", tipo: "una", etiqueta: "¿Cobras el día de camino?", falta: "decir si cobras el día de camino", opciones: ["No", "Sí"] },
         { id: "costo_camino", tipo: "pesos", etiqueta: "¿Cuánto por persona al día?", ayuda: "En pesos.", falta: "decir cuánto por persona por el día de camino", rango: [100, 10000], si: (r, v) => v.camino === "Sí" }] },
-      { id: "viajan", tipo: "grupo", obligatoria: true, pregunta: "¿Quién y qué viaja contigo?", ayuda: "Con esto se calculan boletos, cuartos y equipaje.", campos: [
+      { id: "viajan", tipo: "grupo", obligatoria: true, si: viaja, pregunta: "¿Quién y qué viaja contigo?", ayuda: "Con esto se calculan boletos, cuartos y equipaje.", campos: [
         { id: "mas", tipo: "una", etiqueta: "Además de tus músicos, ¿viaja alguien más?", falta: "decir quién más viaja", opciones: ["Nadie más", "Una persona", "Dos personas"] },
         { id: "hace", etiqueta: "¿Qué hace?", falta: "decir qué hace quien viaja contigo", si: (r, v) => !!v.mas && v.mas !== "Nadie más" },
-        { id: "llevan", tipo: "varias", etiqueta: "En avión llevan", falta: "decir qué llevan en avión", une: " ", columnas: 2, opciones: ["Guitarra", "Acordeón", "Bajo", "Percusiones", "Batería", "Nada, allá nos prestan"], sola: ["Nada, allá nos prestan"] },
+        { id: "llevan", tipo: "varias", etiqueta: "En avión llevan", falta: "decir qué llevan en avión", une: " ", columnas: 2, opciones: ["Guitarra", "Acordeón", "Bajo", "Percusiones", "Batería", "Nada, allá nos prestan"], sola: ["Nada, allá nos prestan"], dice: { "Nada, allá nos prestan": "En avión no llevan nada, allá les prestan" }, si: (r) => enEuropa(r) || !r.viaje?.mueves?.length || r.viaje.mueves.includes("Avión") },
         { id: "cuartos", tipo: "una", etiqueta: "Para dormir", falta: "decir cómo van los cuartos", columnas: 2, opciones: ["Un cuarto por persona", "Compartimos"] }] },
       { id: "europa", tipo: "grupo", obligatoria: true, pregunta: "¿Cómo trabajas en Europa?", ayuda: "Sirve para avisar a tiempo si una fecha pide un trámite.", si: enEuropa, campos: [
         { id: "papeles", tipo: "una", etiqueta: "El permiso para tocar allá", falta: "decir quién arregla tu permiso para tocar allá", columnas: 1, opciones: ["Ya puedo trabajar allá", "Lo arregla quien me contrata", "Prefiero platicarlo"] },
-        { id: "vuelo", tipo: "una", etiqueta: "Para volar a tocar allá necesitas", falta: "decir qué necesitas para volar a tocar allá", une: " ", columnas: 1, opciones: ["Una fecha que pague todo", "Dos o tres fechas juntas", "Más de tres fechas", "No voy solo por eso"] },
+        { id: "vuelo", tipo: "una", etiqueta: "Para volar a tocar allá necesitas", falta: "decir qué necesitas para volar a tocar allá", une: " ", columnas: 1, opciones: ["Una fecha que pague todo", "Dos o tres fechas juntas", "Más de tres fechas", "No voy solo por eso"], dice: { "No voy solo por eso": "No vuelas solo por una tocada" } },
         { id: "regreso", tipo: "una", etiqueta: "Si estás allá y te buscan en México", falta: "decir qué pasa si te buscan en México", columnas: 1, opciones: ["Regreso si pagan el vuelo", "Que esperen a que vuelva", PREGUNTEN] },
         { id: "factura", tipo: "una", etiqueta: "Si un negocio de allá te pide factura", falta: "decir cómo facturas allá", columnas: 1, opciones: ["La doy desde México", "Estoy dado de alta en un país de allá", "La da una agencia, cooperativa u otra persona", "Nunca me la han pedido", "No sé"], si: (r) => acepta(r, ...NEGOCIOS) },
         { id: "pais", etiqueta: "¿En cuál país?", opcional: true, si: (r, v) => /dado de alta/.test(v.factura) }] },
@@ -375,7 +380,7 @@
         "Si un bar te paga en persona esa noche, nos dices cuánto fue y queda anotado.",
         "Antes de decir que sí a otra cosa, le avisas a Emi para bloquear ese día. Lo que ya tenías cerrado sigue como lo acordaste.",
         "Tus precios valen hasta que avises. Un cambio no toca las fechas ya apartadas.",
-        "Tocas en un solo evento por día. Si es en otra parte de México, tampoco se aparta en línea el día de antes ni el de después.",
+        "En línea solo se aparta un evento por día. Si puedes con otro, lo vemos contigo. Si es en otra parte de México, tampoco se aparta en línea el día de antes ni el de después.",
         "Tú les pagas a tus músicos y todos tienen 18 años o más. Si te falta uno, llevas a otro que toque lo mismo.",
         "Si se empieza tarde por causa de quien organiza, terminas a la hora acordada o te paga la hora extra.",
         "Puedes parar la música si hay riesgo para la gente o para el equipo."],
@@ -398,9 +403,10 @@
         { id: "acompana", etiqueta: "¿Quién y en qué número?", falta: "decir quién y en qué número", si: (r, v) => v.dia === "A alguien que va conmigo" },
         { id: "idiomas", tipo: "varias", etiqueta: "¿En qué idiomas hablas con quien te contrata?", falta: "decir en qué idiomas hablas", columnas: 3, opciones: ["Español", "Inglés", "Francés", "Neerlandés", "Italiano", "Otro"], lee: (v) => minuscula(unir(v.idiomas.map((x, i) => (x === "Otro" ? minuscula(limpio(v.otro)) || "otro" : i ? minuscula(x) : x)))) },
         { id: "otro", etiqueta: "¿Cuál otro?", falta: "decir qué otro idioma", callado: true, si: (r, v) => v.idiomas?.includes("Otro") }] },
-      { id: "cuenta", tipo: "una", obligatoria: true, pregunta: "¿Dónde quieres recibir tu dinero?", ayuda: "Solo dinos dónde. El número de cuenta no se escribe aquí, se lo das a Emi directo.", opciones: ["En una cuenta de México", "En una cuenta de Europa", "Según dónde toque", "De otra forma, lo platico con Emi", "Todavía no tengo cuenta a mi nombre"] },
-      { id: "domicilio", tipo: "grupo", obligatoria: true, publica: true, pregunta: "¿Qué dirección ponemos en tu página?", ayuda: "No tiene que ser la de tu casa. Puede ser otra donde recibas avisos. La ley pide que quien contrata la vea antes de pagar, así que cualquiera la va a poder ver.", campos: [
-        { id: "completo", tipo: "largo", etiqueta: "Calle y número, colonia, municipio, estado y código postal", autocompletar: "street-address", maximo: 300, lee: (v) => limpio(v.completo), pelon: true,
+      { id: "cuenta", tipo: "una", obligatoria: true, pregunta: "¿Dónde quieres recibir tu dinero?", ayuda: "Solo dinos dónde. El número de cuenta y los detalles de tus pagos los ves directo con Emi.", opciones: ["En una cuenta de México", "En una cuenta de Europa", "Según dónde toque", "De otra forma, lo platico con Emi", "Todavía no tengo cuenta a mi nombre"] },
+      { id: "domicilio", tipo: "grupo", obligatoria: true, publica: true, pregunta: "¿Qué nombre y dirección ponemos en tu página?", ayuda: "La ley pide que quien contrata los vea antes de pagar, así que cualquiera los va a poder ver.", puesto: { nombre: "Vicente García Torres" }, campos: [
+        { id: "nombre", etiqueta: "Tu nombre completo, como sale en tu INE", ayuda: "Con él se hacen tus contratos.", falta: "tu nombre completo", autocompletar: "name" },
+        { id: "completo", tipo: "largo", etiqueta: "Calle y número, colonia, municipio, estado y código postal", ayuda: "No tiene que ser la de tu casa. Puede ser otra donde recibas avisos.", falta: "la dirección", autocompletar: "street-address", maximo: 300, lee: (v) => limpio(v.completo), pelon: true,
           revisa: (t) => (/\b\d{5}\b/.test(t) ? "" : "Falta el código postal.") }] },
     ]],
 
@@ -416,7 +422,7 @@
         { id: "cuales", etiqueta: "¿Qué es y para cuándo?", falta: "decir qué sale y para cuándo", si: (r, v) => /^Sí/.test(v.canciones) },
         { id: "gira", tipo: "una", etiqueta: "¿Traes una gira en mente?", falta: "decir si traes una gira en mente", opciones: ["Sí, con fechas", "Es una idea", "Por ahora no"] },
         { id: "donde", etiqueta: "¿Por dónde y en qué meses?", falta: "decir por dónde va la gira", si: (r, v) => /^(Sí|Es)/.test(v.gira) },
-        { id: "anuncia", tipo: "una", etiqueta: "¿Lo contamos en tu página?", falta: "decir si lo contamos en tu página", opciones: ["Sí, ya", "Hasta que salga", "No"], si: (r, v) => /^Sí/.test(v.canciones) || /^(Sí|Es)/.test(v.gira) }] },
+        { id: "anuncia", tipo: "una", etiqueta: "¿Lo contamos en tu página?", falta: "decir si lo contamos en tu página", ayuda: "Si dices que sí, te enseñamos el texto antes de publicarlo.", opciones: ["Sí, ya", "Hasta que salga", "No"], si: (r, v) => /^Sí/.test(v.canciones) || /^(Sí|Es)/.test(v.gira) }] },
       { id: "intereses", tipo: "varias", obligatoria: true, publica: true, pregunta: "Además de tocar en vivo, ¿qué te interesa?", opciones: ["Cantar o tocar en la grabación de otro artista", "Escribir canciones por encargo", "Poner mis canciones en cine, series o anuncios", "Firmar con una disquera o distribuidora", "Abrir conciertos o salir de gira con otro artista", "Solo tocar en vivo"], sola: ["Solo tocar en vivo"] },
       { id: "derechos", tipo: "grupo", obligatoria: true, pregunta: "¿De quién son tus canciones?", ayuda: "Es lo primero que pregunta una disquera o quien quiere usar una.", si: (r) => marco(r.intereses, /grabación|cine|disquera/), campos: [
         { id: "letra", tipo: "una", etiqueta: "¿Quién las escribió?", falta: "decir quién las escribió", columnas: 1, opciones: ["Yo solo", "Algunas con alguien más", "Algunas son de otros"] },
@@ -431,12 +437,15 @@
       { id: "musica_desde", tipo: "grupo", obligatoria: true, pregunta: "Fuera del escenario, ¿cómo te arreglas?", ayuda: "En los precios pon lo menos que cobrarías, en pesos. De ahí se sube según el uso.", si: (r) => marco(r.intereses, /grabación|encargo|cine|disquera/), campos: [
         ...Object.entries({ grabar: ["Cantar o tocar en la grabación de otro", /grabación/], escribir: ["Escribir una canción por encargo", /encargo/], serie: ["Una canción tuya en un corto, un video o una serie", /cine/], anuncio: ["Una canción tuya en un anuncio", /cine/] }).map(([id, [etiqueta, re]]) => ({ id, etiqueta, tipo: "pesos", libre: true, falta: `el precio de ${minuscula(etiqueta)}`, rango: [500, 1000000], si: (r) => marco(r.intereses, re) })),
         { id: "disquera", tipo: "varias", etiqueta: "Con una disquera, ¿qué no aceptarías?", falta: "decir qué no aceptarías de una disquera", columnas: 1, opciones: ["Dejar de ser dueño de mis canciones", "Publicar solo con ellos", "Que decidan qué canto", "Prefiero platicarlo"], sola: ["Prefiero platicarlo"], si: (r) => marco(r.intereses, /disquera/) }] },
-      { id: "fotos", tipo: "grupo", obligatoria: true, publica: true, pregunta: "¿Quién te tomó estas fotos?", ayuda: "Son las de tu página. Dinos por número quién tomó cada una, para poner su nombre. Si no te acuerdas, también dilo.",
-        fotos: [["/images/formato-grupo-800.webp", "Vicente con su banda en la playa al atardecer"], ["/images/vicente-foro-760.webp", "Vicente cantando en un escenario de luz verde"], ["/images/formato-solo.webp", "Vicente riendo con su guitarra en el escenario"],
-          ["/images/formato-duo.webp", "Vicente a dúo"], ["/images/formato-trio.webp", "Vicente en trío"]],
+      { id: "fotos", tipo: "grupo", obligatoria: true, publica: true, pregunta: "¿Quién te tomó estas fotos?", ayuda: "Son las de tus dos páginas. Dinos por número quién tomó cada una, para poner su nombre. Si no te acuerdas, también dilo.",
+        fotos: [["formato-grupo-800", "Vicente con su banda en la playa al atardecer"], ["vicente-foro-760", "Vicente cantando en un escenario de luz verde"], ["formato-duo", "Vicente a dúo"], ["parada-mallorca-salsa", "Vicente en trío, en Mallorca"],
+          ["vicente-traje-800", "Vicente de traje, con guitarra"], ["vicente-bajo-800", "Vicente con un bajo rojo"], ["vicente-retrato-800", "Retrato en blanco y negro"], ["vicente-mexico-canta-800", "Vicente en México Canta"],
+          ["parada-puerto", "Vicente en Puerto Escondido"], ["parada-marruecos", "Vicente en Marruecos"], ["parada-dahab", "Vicente en Dahab"], ["parada-amsterdam-calle", "Vicente en una calle de casas de ladrillo"]].map(([x, alt]) => [`/images/${x}.webp`, alt]),
         campos: [{ id: "quien", tipo: "largo", etiqueta: "Quién tomó cada una", falta: "decir quién las tomó", pelon: true, lee: (v) => limpio(v.quien) },
           { id: "permiso", tipo: "una", etiqueta: "¿Podemos usarlas?", falta: "decir si podemos usarlas", opciones: ["Sí, todas", "Algunas no", "No sé"] },
-          { id: "cuales", etiqueta: "¿Cuáles no?", falta: "decir cuáles no", si: (r, v) => v.permiso === "Algunas no" }] },
+          { id: "cuales", etiqueta: "¿Cuáles no?", falta: "decir cuáles no", si: (r, v) => v.permiso === "Algunas no" },
+          { id: "calle", tipo: "una", etiqueta: "La calle de la foto 12, ¿está en Ámsterdam?", falta: "decir dónde es la foto 12", opciones: ["Sí", "No", "No me acuerdo"] },
+          { id: "calle_donde", etiqueta: "¿Dónde es?", falta: "decir dónde es la foto 12", si: (r, v) => v.calle === "No" }] },
       { id: "gracias", tipo: "una", publica: true, pregunta: "¿Qué le decimos a quien te deja una propina?", opciones: ["Gracias. El Diablo te debe una", "Algo con mis palabras"], campos: [
         { id: "suyas", tipo: "largo", maximo: 140, etiqueta: "Dilo como se lo dirías en persona", falta: "escribir qué le decimos", pelon: true, si: (r, v) => v.op === "Algo con mis palabras" },
         { id: "usa", tipo: "varias", opcional: true, suelto: true, etiqueta: "¿Decimos en qué las usas?", ayuda: "Marca solo a lo que sí van.", columnas: 1, opciones: ["En grabar mi música", "En viajar para tocar", "En instrumentos y equipo", "Mejor no decirlo"], sola: ["Mejor no decirlo"] }] },
@@ -446,8 +455,11 @@
   const PREGUNTAS = PARTES.flatMap(([parte, lista]) => lista.map((p) => ({ parte, ...p })));
 
   /* ---------- Qué aplica y qué falta ---------- */
-  /* Lo personal que ya se borró, o que ya envió y por eso no vuelve a salir del servidor, no se vuelve a preguntar. */
-  const aplica = (p, r = {}) => !(p.borra && (r._borrado || r._guardadas?.includes(p.id))) && (!p.si || !!p.si(r));
+  /* Lo personal que ya se borró no se vuelve a preguntar. */
+  const aplica = (p, r = {}) => !(p.borra && r._borrado) && (!p.si || !!p.si(r));
+  /* Personal que ya contestó y el servidor no enseña aquí: porque ya lo envió o porque lo escribió en otro teléfono. «_medias» son las que no terminó. */
+  const guardada = (p, r = {}) => !!p.borra && r[p.id] == null && !!r._guardadas?.includes(p.id);
+  const aMedias = (p, r = {}) => !!r._medias?.includes(p.id);
   const camposDe = (p, r, v) => (p.campos || []).filter((c) => !c.si || c.si(r, v || {}));
   const puesto = (c, v) => (Array.isArray(v?.[c.id]) ? v[c.id].length > 0 : !!limpio(v?.[c.id]));
   /* Orden en que se guarda no importa: se compara lo que dice. */
@@ -458,6 +470,7 @@
   function leFalta(p, r = {}) {
     if (!p.obligatoria || !aplica(p, r)) return "";
     const v = r[p.id], nada = "Sin contestar";
+    if (guardada(p, r)) return aMedias(p, r) ? "La empezaste y quedó a medias." : "";
     if (v == null) return nada;
     if (p.tipo === "texto") return limpio(v) ? "" : nada;
     if (p.tipo === "confirma" || p.tipo === "tabla") {
@@ -520,7 +533,7 @@
   /* Centavos, o null si no lo ofrece, no lo contestó o prefiere que le pregunten. */
   function precioDe(r, zona, f) {
     const v = r[`precio_${zona}`];
-    if (!v || !conFiesta(r) || !ofrece(r, f) || (zona !== "costa" && v.op !== FIJO)) return null;
+    if (!v || !conFiesta(r) || !ofrece(r, f) || (zona !== "costa" && (v.op !== FIJO || !(zona === "mexico" ? enMexico : enEuropa)(r)))) return null;
     return Math.round((cantidad(v[f]) || 0) * 100) || null;
   }
   /* Pesos por hora extra en la costa. Los calculados suben a la siguiente decena. */
@@ -563,7 +576,7 @@
     const suyos = Object.keys(FORMATOS).filter((f) => ofrece(r, f)), falta = "Falta contestar", grupos = [];
     const zona = (z, moneda) => suyos.map((f) => [FORMATOS[f], precioDe(r, z, f) ? dinero(precioDe(r, z, f) / 100, moneda) : limpio(r[`precio_${z}`]?.[f]) === PREGUNTEN ? "Que te pregunten" : falta]);
     const monto = (v, moneda) => (cantidad(v) ? dinero(cantidad(v), moneda) : limpio(v) === PREGUNTEN ? "Que te pregunten" : falta);
-    const lejos = (z, moneda) => ({ [FIJO]: () => zona(z, moneda), [FIJO_Y_VIAJE]: () => [...suyos.map((f) => [FORMATOS[f], monto(r[`precio_${z}`][f], moneda)]), "Más el viaje"], [MAS_VIAJE]: () => ["Lo de la costa más el viaje"], [CADA_VEZ]: () => ["Que te pregunten cada vez"], [SIN_EUROPA]: () => ["Por ahora no tocas allá"] }[op(r, `precio_${z}`)]?.() || [falta]);
+    const lejos = (z, moneda) => ({ [FIJO]: () => zona(z, moneda), [FIJO_Y_VIAJE]: () => [...suyos.map((f) => [FORMATOS[f], monto(r[`precio_${z}`][f], moneda)]), "Más el viaje"], [MAS_VIAJE]: () => ["Lo de la costa más el viaje"], [CADA_VEZ]: () => ["Que te pregunten cada vez"] }[op(r, `precio_${z}`)]?.() || [falta]);
     const fuera = (x) => ({ [PREGUNTEN]: "Que te pregunten", [NO_VOY]: "No vas" }[x] || limpio(x) || falta);
     const altas = fechasAltas(r), v = r.clientes, masAltas = factor(r.fechas_altas?.cuanto, r.fechas_altas?.otro);
     if (conFiesta(r)) grupos.push(
@@ -571,20 +584,22 @@
       { titulo: "Una fiesta en la costa", ir: "precio_costa", filas: zona("costa", "mxn") },
       { titulo: "Cada hora extra", ir: "hora_extra", filas: !op(r, "hora_extra") ? [falta] : [...(EXTRA[op(r, "hora_extra")] ? [op(r, "hora_extra")] : []), ...suyos.filter((f) => extraDe(r, f)).map((f) => [FORMATOS[f], dinero(extraDe(r, f))])] },
       ...(acepta(r, "personas") ? [{ titulo: "Serenatas y visitas cortas", ir: "cortas", filas: !r.cortas?.ops?.length ? [falta] : conCortas(r) ? [...["solo", "duo", "trio"].filter((f) => ofrece(r, f)).map((f) => [FORMATOS[f], monto(r.cortas[f], "mxn")]), ["Fuera de la costa", "Que te pregunten"]] : ["No haces"] }] : []),
-      { titulo: "Una fiesta en otra parte de México", ir: "precio_mexico", filas: lejos("mexico", "mxn") },
-      { titulo: "Una fiesta en Europa", ir: "precio_europa", filas: lejos("europa", "eur") });
+      ...(enMexico(r) ? [{ titulo: "Una fiesta en otra parte de México", ir: "precio_mexico", filas: lejos("mexico", "mxn") }] : []),
+      ...(enEuropa(r) ? [{ titulo: "Una fiesta en Europa", ir: "precio_europa", filas: lejos("europa", "eur") }] : []));
     if (deNoche(r)) grupos.push(
       { titulo: `Una noche en ${UNO[lugarDe(r)]}${limpio(r.noche?.horas) ? `, ${r.noche.horas}` : ""}`, ir: "precio_noche", filas: [...suyos.map((f) => [FORMATOS[f], monto(r.precio_noche?.[f], "mxn")]),
-        ...["hotel", "casino"].filter((x) => acepta(r, x) && lugarDe(r) !== x).map((x) => [mayuscula(UNO[x].replace(/^un /, "")), mayuscula(clienteEn(r.precio_noche, x)) || falta]), ["En otra parte de México", fuera(r.precio_noche?.mexico)], ...(enEuropa(r) ? [["En Europa, desde", monto(r.precio_noche?.euros, "eur")]] : []), ...(enEuropa(r) && ofrece(r, "banda") ? [["En Europa con banda, desde", monto(r.precio_noche?.euros_banda, "eur")]] : [])] },
-      { titulo: "Varias noches en un mismo lugar", ir: "noches", filas: [!op(r, "noches") ? falta : op(r, "noches") === "No" ? "No tocas así" : bajaDe(r.noches) === "nada" ? "Cada noche cuesta lo mismo" : bajaDe(r.noches) ? `Cada noche baja ${bajaDe(r.noches)}` : falta] });
+        ...["hotel", "casino"].filter((x) => acepta(r, x) && lugarDe(r) !== x).map((x) => [mayuscula(UNO[x].replace(/^un /, "")), mayuscula(clienteEn(r.precio_noche, x)) || falta]), ...(enMexico(r) ? [["En otra parte de México", fuera(r.precio_noche?.mexico)]] : []), ...(enEuropa(r) ? [["En Europa, desde", monto(r.precio_noche?.euros, "eur")]] : []), ...(enEuropa(r) && ofrece(r, "banda") ? [["En Europa con banda, desde", monto(r.precio_noche?.euros_banda, "eur")]] : [])] },
+      { titulo: "Varias noches en un mismo lugar", ir: "noches", filas: [!op(r, "noches") ? falta : op(r, "noches") === "No" ? "No tocas así" : bajaDe(r.noches) === "nada" ? "Cada una cuesta lo mismo" : bajaDe(r.noches) ? `Cada una cuesta ${bajaDe(r.noches)} menos` : falta] });
     if (acepta(r, "festival")) grupos.push({ titulo: `En un festival${enFormato(r.festival?.con)}, desde`, ir: "festival", filas: [["En pesos", monto(r.festival?.pesos, "mxn")], ...(enEuropa(r) ? [["En euros", monto(r.festival?.euros, "eur")]] : [])] });
     const otros = Object.keys(CLIENTES).filter((c) => acepta(r, c));
     if (otros.length) grupos.push({ titulo: "Comparado con una fiesta", ir: "clientes", filas: otros.map((c) => [CLIENTES[c], mayuscula(clienteEn(v, c)) || falta]) });
     grupos.push({ titulo: "Fechas en que cobras más", ir: "fechas_altas", ...(altas.length && soloEn(r).length && { nota: `Solo en ${unir(soloEn(r))}.` }), filas: altas.length ? altas.map((x) => [x, r.fechas_altas.cuanto ? mayuscula(masDe(r.fechas_altas.cuanto, r.fechas_altas.otro)) : falta]) : [r.fechas_altas?.ops?.length ? "Ninguna" : falta] });
+    const distinta = !r.fechas_altas?.ops?.includes("Ninguna") && limpio(r.fechas_altas?.distinta);
+    if (distinta) ultimo(grupos).filas.push(["Lo que es distinto", distinta]);
     // Un caso con las dos reglas juntas, para que el total no sorprenda.
     const enFiestas = !soloEn(r).length || soloEn(r).includes("fiestas y eventos");
     const c = enFiestas && otros.find((x) => ![1, null].includes(factorCliente(v, x))), f = ["duo", "solo", "trio", "banda"].find((x) => precioDe(r, "costa", x));
-    if (c && f && altas.length && masAltas) grupos.push({ titulo: "Un ejemplo", nota: "Primero cuenta quién te contrata y luego la fecha.", filas: [[`${CLIENTES[c]}, ${minuscula(FORMATOS[f])}, ${ultimo(altas)}`, dinero(Math.round((precioDe(r, "costa", f) / 100) * factorCliente(v, c) * masAltas))]] });
+    if (c && f && altas.length && masAltas && !distinta) grupos.push({ titulo: "Un ejemplo", nota: "Primero cuenta quién te contrata y luego la fecha.", filas: [[`${CLIENTES[c]}, ${minuscula(FORMATOS[f])}, ${ultimo(altas)}`, dinero(Math.round((precioDe(r, "costa", f) / 100) * factorCliente(v, c) * masAltas))]] });
     return grupos;
   }
   const enRenglon = (g) => `${g.titulo}. ${g.filas.map((x) => (Array.isArray(x) ? `${x[0]} ${minuscula(x[1])}` : x)).join(", ")}.${g.nota ? ` ${g.nota}` : ""}`;
@@ -621,18 +636,20 @@
       if (l.length) notas.push(`${donde}, ${unir(l)}.`);
     }
     const pregunten = (z) => suyos.filter((f) => limpio(r[`precio_${z}`]?.[f]) === PREGUNTEN);
+    if (!enMexico(r) || !enEuropa(r)) notas.push(!enMexico(r) && !enEuropa(r) ? "Solo toca en la costa." : `Por ahora no toca en ${enMexico(r) ? "Europa" : "otras partes de México"}.`);
     for (const [z, donde] of [["costa", "en la costa"], ["mexico", "en otra parte de México"], ["europa", "en Europa"]]) {
       if (!conFiesta(r)) break;
+      if ((z === "mexico" && !enMexico(r)) || (z === "europa" && !enEuropa(r))) continue;
       const o = op(r, `precio_${z}`);
       if ((z === "costa" || o === FIJO) && pregunten(z).length) notas.push(`${mayuscula(nombres(pregunten(z)))} ${donde}, que le pregunten.`);
       else if (o === CADA_VEZ) notas.push(`${mayuscula(donde)}, que le pregunten cada vez.`);
-      else if (o === SIN_EUROPA) notas.push("Por ahora no toca en Europa.");
       else if (o === FIJO_Y_VIAJE) { const l = suyos.filter((f) => cantidad(r.precio_europa[f])).map((f) => `${minuscula(FORMATOS[f])} ${dinero(cantidad(r.precio_europa[f]), "eur")}`); notas.push(`En Europa cobra ${l.length ? `${unir(l)}, ` : "un precio fijo "}más el viaje.`); }
       else if (o && o !== FIJO) notas.push(`${mayuscula(donde)} cobra lo de la costa más el viaje.`);
     }
     const regla = conFiesta(r) && op(r, "hora_extra"), extras = suyos.filter((f) => extraDe(r, f)).map((f) => `${minuscula(FORMATOS[f])} ${dinero(extraDe(r, f))}`);
     if (regla) notas.push(`Hora extra${EXTRA[regla] ? `, ${minuscula(regla)}` : ""}.${extras.length ? ` En la costa, ${unir(extras)}.` : ""}`);
     if (fechasAltas(r).length) notas.push(`Cobra ${masDe(r.fechas_altas.cuanto, r.fechas_altas.otro)} en ${fechasAltas(r).join(", ")}.${soloEn(r).length ? ` Solo en ${unir(soloEn(r))}.` : ""}`);
+    if (!r.fechas_altas?.ops?.includes("Ninguna") && limpio(r.fechas_altas?.distinta)) notas.push(`De sus fechas altas dijo «${limpio(r.fechas_altas.distinta)}».`);
     if (/más$/.test(r.fechas_altas?.adelante)) notas.push(`Para fechas de 2028 cobra ${r.fechas_altas.adelante}.`);
     if (r.fechas_altas?.adelante === PREGUNTEN) notas.push("Para fechas de 2028, que le pregunten.");
     const suyosClientes = Object.keys(CLIENTES).filter((c) => acepta(r, c)), iguales = suyosClientes.filter((c) => r.clientes?.[c] === "Igual").map((c) => minuscula(CLIENTES[c]));
@@ -647,7 +664,7 @@
     if (acepta(r, "empresa")) for (const [id, que] of [["redes", "Anunciar un evento o una marca en sus redes"], ["campana", "Salir tres meses en una campaña"], ["grabar", "Que graben o transmitan todo el show"]]) if (monto(r.clientes?.[id])) notas.push(`${que}, desde ${monto(r.clientes[id])}.`);
     if (deNoche(r) && r.precio_noche) {
       const lista = suyos.filter((f) => nocheDe(r, f)).map((f) => `${minuscula(FORMATOS[f])} ${dinero(nocheDe(r, f) / 100)}`);
-      notas.push(`${[`Una noche en ${UNO[lugarDe(r)]}`, limpio(r.noche?.horas), lista.length ? unir(lista) : "que le pregunten el precio"].filter(Boolean).join(", ")}.${enOtro(r.precio_noche.mexico, "En otra parte de México")}`);
+      notas.push(`${[`Una noche en ${UNO[lugarDe(r)]}`, limpio(r.noche?.horas), lista.length ? unir(lista) : "que le pregunten el precio"].filter(Boolean).join(", ")}.${enMexico(r) ? enOtro(r.precio_noche.mexico, "En otra parte de México") : ""}`);
       if (limpio(r.noche?.mas)) notas.push(`Esa noche, cada hora de más ${r.noche.mas === PREGUNTEN ? "la consulta" : `cuesta ${minuscula(r.noche.mas)}`}.`);
       if (op(r, "sonido")) notas.push(`Esa noche ${!llevaA(r, EN_BARES) ? "el sonido lo pone el lugar" : op(r, "sonido") === YA_EN_MI_PRECIO ? "el sonido ya va en su precio" : `su sonido se cobra aparte${costo ? `, ${dinero(costo)}` : ""}`}.`);
       if (enEuropa(r) && monto(r.precio_noche.euros)) notas.push(`Una noche en Europa, desde ${monto(r.precio_noche.euros, "eur")}.`);
@@ -682,7 +699,9 @@
   /* ---------- En palabras ---------- */
   function campoEn(c, v, r) {
     if (c.callado || !puesto(c, v)) return "";
-    const t = limpio(v[c.id]), n = c.tipo === "pesos" || c.tipo === "euros" ? cantidad(t) : null;
+    const t = limpio(v[c.id]), frase = c.dice?.[Array.isArray(v[c.id]) ? v[c.id][0] : t];
+    if (frase) return frase;
+    const n = c.tipo === "pesos" || c.tipo === "euros" ? cantidad(t) : null;
     const valor = c.lee ? c.lee(v, r) : Array.isArray(v[c.id]) ? v[c.id].map(minuscula).join(", ") : n ? dinero(n, c.tipo === "euros" ? "eur" : "mxn") : c.opciones || t === PREGUNTEN ? minuscula(t) : t;
     return c.pelon ? valor : c.etiqueta.endsWith("?") ? `${c.etiqueta} ${mayuscula(valor)}` : `${c.etiqueta}${c.une || ", "}${valor}`;
   }
@@ -722,11 +741,11 @@
   /* Lo que se le promete antes de empezar. Lo cumplen functions/_cuestionario.js (qué se borra y cuándo) y functions/api/panel/datos.js (lo personal no llega al panel). */
   const DIAS_PERSONAL = 60;
   const SOLO_CLAUDE = "Solo la lee Claude y se borra";
-  const CONFIANZA = [`Lo personal solo lo lee Claude, la inteligencia artificial que arma tu página. A Emi no le aparece y se borra en cuanto se usa, a más tardar ${DIAS_PERSONAL} días después de que lo mandes. Esas preguntas dicen «${SOLO_CLAUDE}». Si con eso se escribe algo para tu página, lo ves antes y solo se publica si dices que sí.`,
+  const CONFIANZA = [`Lo personal solo lo lee Claude, la inteligencia artificial que arma tu página. A Emi no le aparece, ni abriendo este mismo enlace, y se borra en cuanto se usa, a más tardar ${DIAS_PERSONAL} días después de que lo mandes. Esas preguntas dicen «${SOLO_CLAUDE}». Si con eso se escribe algo para tu página, lo ves antes y solo se publica si dices que sí.`,
     "Emi ve nada más lo que hace falta para contestar y armar tus contratos, como tus precios, tus días, tus reglas, tus facturas y los derechos de tus canciones. Eso se queda guardado. Si algo sale en tu página, te lo decimos en esa misma pregunta."];
   /* Qué pasa con una respuesta, dicho junto a la pregunta. */
   const marcaDe = (p, r = {}) => ((typeof p.publica === "function" ? p.publica(r) : p.publica) ? "Sale en tu página" : p.borra ? SOLO_CLAUDE : "");
 
   /* Solo para /cuestionario/, el panel y las pruebas. */
-  window.VD_REGLAS = { aplica, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, dias, esDia, cantidad, dinero, unir, marcaDe, CONFIANZA, DIAS_PERSONAL, PREGUNTEN, PUBLICA, PRIVADA, EUROPA };
+  window.VD_REGLAS = { aplica, guardada, aMedias, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, dias, esDia, cantidad, dinero, unir, marcaDe, CONFIANZA, DIAS_PERSONAL, PREGUNTEN, PUBLICA, PRIVADA, EUROPA };
 })();

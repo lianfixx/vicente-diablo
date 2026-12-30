@@ -15,7 +15,7 @@
     festival: { cielo: 5, video: MEDLEY, alt: "foto.solo" },
     casino: { cielo: 6, video: MEXICO, alt: "foto.traje", foto: dos("vicente-traje", 1333) },
     bar: { cielo: 7, video: MEDLEY, alt: "foto.bajo", foto: dos("vicente-bajo", 1280) },
-    marca: { cielo: 5, video: MEDLEY, alt: "foto.mallorca", foto: { src: "/images/parada-mallorca.webp" } },
+    marca: { cielo: 5, video: MEDLEY, alt: "foto.mallorca", foto: { src: "/images/parada-mallorca-salsa.webp" } },
     gobierno: { cielo: 5, video: MEXICO, alt: "foto.mexico", foto: dos("vicente-mexico-canta", 1600) },
     disquera: { cielo: 8, alt: "foto.retrato", foto: dos("vicente-retrato", 1200) }, // en lugar del video, su música
   };

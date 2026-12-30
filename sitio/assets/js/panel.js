@@ -406,6 +406,7 @@
       // La reserva en línea no conoce estas reglas suyas: mientras tanto, se dicen y se cuidan a mano.
       Object.values(r.aviso || {}).includes("1 mes") && "Vicente pide un mes de aviso para algunos formatos, y en línea se puede apartar con 15 días.",
       r.ocupado?.semana?.length > 0 && !r.ocupado.semana.includes("Ninguno") && `Vicente no toca en ${VD_REGLAS.unir(r.ocupado.semana.map((x) => x.toLowerCase()))}. Bloquea esos días en la agenda.`,
+      r.ocupado?.fijas?.trim() && "Vicente ya toca cada semana en algún lugar. Bloquea esos días en la agenda.",
       r.fechas_altas?.ops?.length > 0 && !r.fechas_altas.ops.includes("Ninguna") && "En las fechas en que Vicente cobra más, en línea se aparta al precio normal. Bloquéalas en la agenda y contéstalas tú.",
       !D.ajustes.domicilio && "Falta poner el domicilio de Vicente, que la ley pide mostrar antes de que alguien pague. Va en Ajustes.",
       !D.ajustes.telefono && "Falta un teléfono para aclaraciones, que la ley también pide. Pon uno de trabajo, no el personal de Vicente. Va en Ajustes.",
@@ -1194,7 +1195,7 @@
           try {
             const r = await api("POST", "cuestionario", {}), url = completo(r.url);
             D.cuestionario_enlace = { vence: r.vence };
-            resultado("cuestionario", `Enlace listo. Mándaselo a Vicente. Sirve hasta el ${fechaCorta(r.vence)}.`, { extra: entregar(url, `Hola, Vicente. Te paso unas preguntas para que tu página ya trabaje por ti. Casi todo es tocar una opción, se guarda solo y puedes hacerlo en ratos. El enlace es nada más para ti.\n${url}`) });
+            resultado("cuestionario", `Enlace listo. Mándaselo a Vicente. Sirve hasta el ${fechaCorta(r.vence)}.`, { extra: entregar(url, `Hola, Vicente. Te paso unas preguntas para que tu página ya trabaje por ti. Casi todo es tocar una opción, se guarda solo y puedes hacerlo en ratos. Ábrelo siempre en el mismo teléfono, porque lo personal solo se vuelve a abrir ahí. El enlace es nada más para ti.\n${url}`) });
           } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("cuestionario", explicar(x)); }
         });
       } }, q || enlace ? "Crear otro enlace" : "Crear enlace para Vicente"),

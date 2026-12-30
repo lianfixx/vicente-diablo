@@ -79,7 +79,7 @@ h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.05; }
 @keyframes mecer { from { transform: translate(-1.6%, -1px); } to { transform: translate(1.6%, 1.2%); } }
 
 #propina { position: relative; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 0 var(--margen) 1.1rem; }
-.remate { font-family: var(--titular); font-size: clamp(1.35rem, 6vw, 1.75rem); line-height: 1.1; color: var(--tinta); text-align: center; }
+.remate { font-family: var(--titular); font-size: clamp(1.35rem, 6vw, 1.75rem); line-height: 1.1; color: var(--tinta); text-align: center; text-wrap: balance; }
 .remate.salta { animation: saltar .55s var(--rebote); }
 @keyframes saltar { from { transform: translateY(.5rem) scale(.94); opacity: 0; } }
 .monto { display: flex; align-items: center; justify-content: center; gap: .1em; max-width: 100%; margin-top: .35rem; font-family: var(--titular); font-size: calc(clamp(4.2rem, 23vw, 6.4rem) * var(--k, 1)); line-height: 1; color: var(--rojo); cursor: text; }
@@ -353,6 +353,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .logo { width: 5.4rem; }
   .monto { font-size: calc(4rem * var(--k, 1)); }
 }
+@media (max-width: 33.99rem) { .sol { bottom: max(1.3rem, calc(4.7rem - min(26%, 19.5vw))); } } /* la ola no le corta la estrella */
 /* Celular bajo: cede la foto y se aprietan los espacios para que el botón quepa sin deslizar. */
 @media (max-width: 59.99rem) and (max-height: 52rem) {
   .arriba { min-height: 13.5rem; padding-top: 4.6rem; }
@@ -414,7 +415,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .donar h1 { font-size: 2.1rem; }
   .olas-chicas { display: none; }
   .sol { bottom: -4%; height: 74%; }
-  #propina { flex: 1 1 54%; align-content: center; padding-top: 3.9rem; padding-bottom: .4rem; }
+  #propina { flex: 1 1 54%; align-content: center; padding-top: 4.6rem; padding-bottom: .4rem; }
   .remate { font-size: 1.1rem; }
   .monto { font-size: calc(3.2rem * var(--k, 1)); }
   .cola { height: .9rem; margin-top: 0; }
@@ -453,6 +454,11 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   #dar { min-height: 4rem; font-size: 1.65rem; }
   #propina .nota { max-width: 27rem; text-align: left; font-size: 1rem; }
   #propina .falla { text-align: left; }
+  /* Mientras no se cobra en línea se pide además un correo: se aprieta para que la frase no caiga sobre la ola. */
+  .donar:has(#donar-espera:not([hidden])) { --alto: max(52rem, 100svh); }
+  .donar:has(#donar-espera:not([hidden])) .monto { margin-top: .1rem; font-size: calc(clamp(3.6rem, min(10.5svh, 6.6vw), 6.4rem) * var(--k, 1)); }
+  .donar:has(#donar-espera:not([hidden])) .cola { height: 1.4rem; }
+  .donar:has(#donar-espera:not([hidden])) .pua { aspect-ratio: 10 / 6; }
 
   .roja .interior { min-height: calc(100svh - 7rem); padding-bottom: 17rem; }
   .figura { left: auto; right: calc(var(--margen) + 6vw); bottom: 16svh; width: min(28vw, 50svh); translate: none; }
@@ -565,6 +571,7 @@ html { scroll-padding-bottom: 6rem; }
 .acciones { display: flex; flex-wrap: wrap; gap: .8rem; max-width: none; }
 /* Lo que se ve al terminar de pedir algo: en la portada, en contrataciones y en dudas. */
 .recibida { align-content: start; }
+.duda > .recibida { margin-top: 2rem; }
 .recibida :is(h2, h3) { font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1; color: var(--rojo); }
 .recibida :is(h2, h3):focus { outline: 0; }
 .recibida p { margin-top: .9rem; }

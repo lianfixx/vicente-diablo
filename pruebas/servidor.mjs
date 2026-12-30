@@ -1664,15 +1664,17 @@ await grupo("cuestionario: el enlace vence, se cierra y avisa de cambios", async
 });
 
 await grupo("cuestionario: lo personal no llega al panel y se borra cuando se prometió", async () => {
-  const CONTESTO = { formatos: { ops: ["Solo"] }, precio_costa: { solo: "6000" }, trato: { ok: true, dato: ["Lo que se le mostró."] }, apodo: { apodo: "Chente" }, historia: { texto: "Nació cantando" }, cuentas: { basta: "30000" }, _paso: "algo_mas" };
+  const CONTESTO = { formatos: { ops: ["Solo"] }, precio_costa: { solo: "6000" }, trato: { ok: true, dato: ["Lo que se le mostró."] }, apodo: { apodo: "Chente" }, llegaste: "Llegó cantando", cuentas: { musico: "30000" }, _paso: "algo_mas" };
   const armar = async () => {
     const env = entorno(), panel = await panelDe(env), t = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
-    const suyo = (metodo, datos) => pedir(env, metodo, "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${t}` }, datos });
+    /* Un teléfono guarda su cookie entre una visita y otra, con el enlace que sea. */
+    const telefono = () => { let cookie; return async (metodo, datos, enlace = t) => { const r = await pedir(env, metodo, "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${enlace}` }, datos, cookie }); cookie = r.cookie?.split(";")[0] || cookie; return r; }; };
+    const suyo = telefono();
     const guarda = async (terminado) => (await suyo("PUT", { cambios: CONTESTO, ...(terminado && { terminado }) })).estado;
     const hay = () => Object.keys(JSON.parse(env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas));
     const fila = (c, v) => env.DB.filas(`UPDATE cuestionario SET ${c} = ?`, v), vence = (f) => env.DB.filas("UPDATE ajustes SET valor = ? WHERE clave = 'cuestionario_vence'", f);
     const otroDia = async () => { env.DB.filas("DELETE FROM ajustes WHERE clave = 'mantenimiento'"); await pedir(env, "GET", "/api/estado"); await new Promise((f) => setTimeout(f, 20)); return hay().includes("apodo"); };
-    return { env, panel, suyo, guarda, hay, fila, vence, otroDia, enPanel: async () => (await panel("GET", "datos")).d.cuestionario };
+    return { env, panel, suyo, telefono, guarda, hay, fila, vence, otroDia, enPanel: async () => (await panel("GET", "datos")).d.cuestionario };
   };
   const SE_QUEDA = ["formatos", "precio_costa", "trato"];
 
@@ -1683,8 +1685,8 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
   es("él sí vuelve a ver todo lo suyo", Object.keys((await c.suyo("GET")).d.respuestas).length, 7);
   await c.guarda(true);
   es("al enviarlo se le dice el último día, y al panel cuándo se borra", [(await c.suyo("GET")).d.borra, (await c.enPanel()).personales], [sumarDias(hoyMexico(), 60), { cuantas: 3, borra: sumarDias(hoyMexico(), 25) }]);
-  const abre = async (t) => (t ? (await pedir(c.env, "GET", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${t}` } })) : (await c.suyo("GET"))).d.respuestas;
-  es("ya enviado, el enlace no vuelve a abrir lo personal", [Object.keys(await abre()).sort(), (await abre())._guardadas.sort()], [["_guardadas", "_paso", ...SE_QUEDA], ["apodo", "cuentas", "historia"]]);
+  const abre = async (t) => (await c.suyo("GET", undefined, t)).d.respuestas;
+  es("ya enviado, el enlace no vuelve a abrir lo personal", [Object.keys(await abre()).sort(), (await abre())._guardadas.sort()], [["_guardadas", "_paso", ...SE_QUEDA], ["apodo", "cuentas", "llegaste"]]);
   const otroEnlace = (await c.panel("POST", "cuestionario", {})).d.url.split("#")[1];
   es("tampoco uno nuevo", /Chente|cantando|30000/.test(JSON.stringify(await abre(otroEnlace))), false);
   c.fila("terminado", haceDias(23));
@@ -1699,18 +1701,33 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
 
   c = await armar();
   await c.guarda(true);
-  es("se borra desde el panel en cuanto se usa, una sola vez", [(await c.panel("DELETE", "cuestionario", { personal: true })).estado, c.hay().includes("historia"), (await c.panel("DELETE", "cuestionario", { personal: true })).estado, (await c.suyo("GET")).estado], [200, false, 409, 200]);
+  es("se borra desde el panel en cuanto se usa, una sola vez", [(await c.panel("DELETE", "cuestionario", { personal: true })).estado, c.hay().includes("llegaste"), (await c.panel("DELETE", "cuestionario", { personal: true })).estado, (await c.suyo("GET")).estado], [200, false, 409, 200]);
   await c.panel("POST", "cuestionario", {});
   es("con otro enlace no se le vuelve a preguntar lo que ya envió", c.hay().includes("_borrado"));
 
-  // A medias y con otro enlace: lo que contestó con el anterior no se abre, lo que falta sí se le pregunta.
+  // El enlace también lo tiene Emi: lo personal solo se abre en el teléfono donde se escribió, aunque falte enviarlo.
   c = await armar();
   await c.guarda();
-  const segundo = (await c.panel("POST", "cuestionario", {})).d.url.split("#")[1], conEse = (metodo, datos) => pedir(c.env, metodo, "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${segundo}` }, datos });
-  es("un enlace nuevo no abre lo contestado con el anterior", [/Chente|cantando|30000/.test(JSON.stringify((await conEse("GET")).d)), (await conEse("GET")).d.respuestas._guardadas.sort()], [false, ["apodo", "cuentas", "historia"]]);
-  await conEse("PUT", { cambios: { metas: { ops: ["Hacer una gira"] } } });
-  es("y lo que escribe con el nuevo sí lo ve", (await conEse("GET")).d.respuestas.metas, { ops: ["Hacer una gira"] });
-  es("sin perder nada de antes", ["apodo", "cuentas", "historia", "metas"].every((k) => c.hay().includes(k)));
+  const deEmi = c.telefono(), visto = (await deEmi("GET")).d, guardado = () => JSON.parse(c.env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas);
+  es("en otro teléfono no se abre lo personal, solo dice cuál ya está", [/Chente|cantando|30000/.test(JSON.stringify(visto)), visto.respuestas._guardadas.sort(), visto.respuestas.formatos, "_de" in visto.respuestas], [false, ["apodo", "cuentas", "llegaste"], { ops: ["Solo"] }, false]);
+  es("sin cookie, tampoco", /Chente|cantando|30000/.test(JSON.stringify((await c.telefono()("GET")).d)), false);
+  const galleta = (await c.telefono()("GET")).cookie;
+  es("la cookie solo viaja al cuestionario y no se lee desde la página", [/Path=\/api\/cuestionario;/.test(galleta), /HttpOnly; Secure; SameSite=Strict/.test(galleta)], [true, true]);
+  es("en el panel no sale nada de eso", /_de|_medias|Chente/.test(JSON.stringify((await c.panel("GET", "datos")).d.cuestionario)), false);
+  const segundo = (await c.panel("POST", "cuestionario", {})).d.url.split("#")[1];
+  es("con otro enlace, su teléfono sí abre lo suyo y otro no", [Object.keys(await abre(segundo)).length, (await deEmi("GET", undefined, segundo)).d.respuestas._guardadas.length], [7, 3]);
+  await deEmi("PUT", { cambios: { apodo: null, cuentas: { fijas: ["La temporada"] } } }, segundo);
+  es("desde otro teléfono no se quita lo que ahí no se ve, y lo que se escribe se junta", [guardado().apodo, guardado().cuentas], [{ apodo: "Chente" }, { musico: "30000", fijas: ["La temporada"] }]);
+  es("y sigue sin abrirse ahí", "cuentas" in (await deEmi("GET", undefined, segundo)).d.respuestas, false);
+  await c.suyo("PUT", { cambios: { cuentas: { musico: null, fijas: ["La temporada"] }, llegaste: null } }, segundo);
+  es("en el suyo sí puede borrar un renglón o la respuesta", [guardado().cuentas, "llegaste" in guardado(), "llegaste" in guardado()._de], [{ fijas: ["La temporada"] }, false, false]);
+  await c.suyo("PUT", { cambios: { formatos: { solo_lleva: "voz" } } }, segundo);
+  es("lo que no es personal se reemplaza entero", guardado().formatos, { solo_lleva: "voz" });
+  await c.suyo("PUT", { cambios: { _de: { apodo: "x" }, _guardadas: ["x"], _borrado: "2027-01-01", _medias: ["apodo"] }, terminado: true }, segundo);
+  es("la pantalla no puede escribir lo que lleva el servidor", ["_guardadas", "_borrado"].map((k) => k in guardado()).concat(guardado()._de.apodo === "x"), [false, false, false]);
+  es("lo que dejó a medias se sigue abriendo en su teléfono, y en otro no", [(await abre(segundo)).apodo, (await abre(segundo))._guardadas, (await deEmi("GET", undefined, segundo)).d.respuestas.apodo], [{ apodo: "Chente" }, ["cuentas"], undefined]);
+  await c.panel("DELETE", "cuestionario", { personal: true });
+  es("al borrar no queda ni de qué teléfono era", Object.keys(guardado()).sort(), ["_borrado", "formatos", "precio_costa", "trato"]);
 
   c = await armar();
   await c.guarda();
@@ -3065,6 +3082,16 @@ const PROPUESTA = { para: "bar", empresa: "Bar X", ciudad: "Mazunte", cuando: "L
 let red4 = 0;
 const proponer = (env, cambio = {}, extra = {}) => pedir(env, "POST", "/api/propuesta", { datos: { ...PROPUESTA, clave: randomBytes(16).toString("hex"), ...cambio }, ip: `10.${++red4 >> 8}.${red4 & 255}.1`, ...extra });
 const guardadas = (env) => env.DB.filas("SELECT * FROM propuestas ORDER BY creado, id");
+
+await grupo("propuesta: cada renglón de la carta llega al panel", async () => {
+  const env = entorno({ STRIPE_SECRET_KEY: "" }), pagina = readFileSync(join(RAIZ, "sitio/contrataciones/index.html"), "utf8");
+  const sueltos = ["para", "empresa", "ciudad", "cuando", "nombre", "correo", "telefono", "factura", "mas", "sitio"];
+  const renglones = [...new Set([...pagina.matchAll(/<(?:input|select|textarea)[^>]* name="(\w+)"/g)].map((m) => m[1]))].filter((n) => !sueltos.includes(n));
+  await proponer(env, { datos: Object.fromEntries(renglones.map((n) => [n, `dato de ${n}`])) });
+  es("el servidor guarda todos", [renglones.length > 8, renglones.filter((n) => JSON.parse(guardadas(env)[0].datos)[n] !== `dato de ${n}`)], [true, []]);
+  const nombres = SOLO_PANEL_JS.match(/const PIDE = \{([^}]*)\}/)[1];
+  es("y el panel los enseña con su nombre", renglones.filter((n) => !new RegExp(`\\b${n}: "`).test(nombres)), []);
+});
 
 await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () => {
   const env = entorno({ STRIPE_SECRET_KEY: "" }), panel = await panelDe(env), t = telefono(`${FCM}propuestas`);

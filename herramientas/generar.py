@@ -312,7 +312,6 @@ def contrataciones():
     ))
     discos = "".join(f'<li><img src="/images/disco-{d}.webp" width="640" height="640" alt="" loading="lazy"><b>{t}</b><span>{a}</span></li>' for d, t, a in (
         ("dirt-surf", "Dirt Surf", 2026), ("loco-por-tu-amor", "Loco por tu amor", 2026), ("me-dicen-el-diablo", "Me dicen El Diablo", 2024), ("jazzectro", "Jazzectro", 2022)))
-    si_no = ("Sí", "Una parte", "No")
     triangulo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>'
     cuerpo = f"""<section class="donar" id="portada" aria-labelledby="frase">
 <div class="arriba">
@@ -367,8 +366,8 @@ def contrataciones():
 <details class="mas"><summary data-t="carta.mas"></summary><div class="renglones">
 {elegir("duracion", ("Un set de 45 minutos", "Un set de 60 a 90 minutos", "Dos sets", "Tres sets o más"), q=todos)}
 {escribir("espacio", 60, q="casino")}
-{elegir("sonido", si_no, q=todos)}
-{elegir("hospedaje", si_no, q="festival casino gobierno")}
+{elegir("sonido", ("Lo ponen ellos", "Ponen una parte", "Lo lleva Vicente"), q=todos)}
+{elegir("hospedaje", ("Lo cubren ellos", "Cubren una parte", "No lo cubren"), q="festival casino gobierno")}
 {escribir("presupuesto", 60)}
 {escribir("telefono", 30, 'autocomplete="tel"', tipo="tel")}
 {hueco("mas", '<textarea id="p-mas" name="mas" maxlength="600" rows="2"></textarea>', frase="carta.tambien", que="carta.tambien.que", clase=" entero")}

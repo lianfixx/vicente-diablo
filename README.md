@@ -17,7 +17,7 @@ Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada c
 - **Panel.** En `/panel/` están las propinas y sus mensajes, las propuestas, las cotizaciones, las fechas ocupadas, los conciertos con sus días de viaje, las cantidades sugeridas, los precios y el interruptor «Cobros en línea». Ahí mismo se cambia la fecha, la hora o el lugar de una contratación pagada: la factura del saldo se anula y sale otra. También se le pone otra fecha a quien pagó cuando la suya ya se había ocupado. Al cancelar pregunta quién canceló y dice cuánto toca devolver según las condiciones; la devolución se hace en Stripe y el aviso sigue ahí hasta que se registra. Lo que pagan por transferencia o en efectivo se anota con «Ya me pagó por fuera». Enseña devoluciones y reclamaciones, recuerda los saldos que vencen y, si se instala en el teléfono, avisa cuando entra una propina, una reserva o una propuesta.
 - **Datos de la gente.** Una reserva que nadie pagó se borra sola a los 30 días; antes de borrarla se pregunta a Stripe si alguien la pagó. En el panel se borran el nombre y el mensaje de una propina, y los datos de un cliente cuando su contrato se canceló sin haber pagado, o cuando ya pasó la fecha y no queda nada pendiente.
 - **Domicilio.** El de Vicente se escribe en el panel (Ajustes, «Contacto y domicilio») y de ahí sale en la reserva, en las cotizaciones y en los textos legales. No va en el repositorio.
-- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes. Sus precios, días, reglas y acuerdos llegan al panel. Lo personal no llega: solo lo lee Claude, su enlace deja de abrirlo en cuanto lo envía y se borra al usarse o, a más tardar, 25 días después. Cómo se cumple está en `ia/CUESTIONARIO.md`.
+- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes. Sus precios, días, reglas y acuerdos llegan al panel. Lo personal no llega: solo lo lee Claude, no se abre en otro teléfono ni después de enviarlo, y se borra al usarse o, a más tardar, 25 días después. Cómo se cumple está en `ia/CUESTIONARIO.md`.
 
 ## Qué hay en cada carpeta
 
@@ -89,8 +89,10 @@ npx wrangler d1 time-travel restore vicente-diablo --timestamp=2027-01-15T18:00:
 Restaurar reemplaza toda la base. Al terminar enseña el punto anterior, por si hay que deshacerlo. Una vez al mes, y antes de aplicar tablas nuevas, baja una copia y guárdala fuera del repositorio:
 
 ```
-npx wrangler d1 export vicente-diablo --remote --output=../vicente-diablo.sql
+npx wrangler d1 export vicente-diablo --remote --output=../vicente-diablo.sql --table=d1_migrations --table=ajustes --table=propinas --table=cotizaciones --table=bloqueos --table=conciertos --table=accesos --table=dispositivos --table=ritmo --table=propuestas --table=avisos
 ```
+
+La copia no lleva el cuestionario de Vicente. Lo personal solo lo lee Claude y se borra, así que no se guarda en ningún otro lado.
 
 ## Publicar
 
