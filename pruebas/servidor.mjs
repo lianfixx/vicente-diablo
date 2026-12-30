@@ -889,21 +889,21 @@ await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestio
   const q1 = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
   const q2 = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
   const cues = (metodo, t, extra) => pedir(env, metodo, "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${t}` }, ...extra });
-  es("el enlace anterior deja de servir", [(await cues("GET", q1)).estado, (await cues("GET", q2)).d, (await pedir(env, "GET", "/api/cuestionario")).estado], [401, { respuestas: {}, terminado: false }, 401]);
+  es("el enlace anterior deja de servir", [(await cues("GET", q1)).estado, (await cues("GET", q2)).d, (await pedir(env, "GET", "/api/cuestionario")).estado], [401, { respuestas: {}, terminado: false, borra: null }, 401]);
   const guardar = async (cambios, extra) => (await cues("PUT", q2, { datos: { cambios, ...extra } })).estado;
   const leer = async () => (await cues("GET", q2)).d;
-  es("primer guardado, sin nulos", [await guardar({ p1: { op: "Corregir", texto: "viejo" }, nada: null }), (await leer())], [200, { respuestas: { p1: { op: "Corregir", texto: "viejo" } }, terminado: false }]);
-  await Promise.all([guardar({ p2: "Escrito en Safari" }), guardar({ _paso: "nombre" })]);
+  es("primer guardado, sin nulos", [await guardar({ trato: { op: "Corregir", texto: "viejo" }, nada: null }), (await leer())], [200, { respuestas: { trato: { op: "Corregir", texto: "viejo" } }, terminado: false, borra: null }]);
+  await Promise.all([guardar({ tabla: "Escrito en Safari" }), guardar({ _paso: "nombre" })]);
   const juntas = (await leer()).respuestas; // llegan a la vez: el orden puede variar
-  es("dos ventanas no se borran", [juntas.p1, juntas.p2, juntas._paso], [{ op: "Corregir", texto: "viejo" }, "Escrito en Safari", "nombre"]);
-  await guardar({ p1: { op: "Sí" }, p2: null, lista: [{ fecha: FECHA }] }, { terminado: true });
-  es("cada pregunta se reemplaza entera y null la quita", await leer(), { respuestas: { _paso: "nombre", p1: { op: "Sí" }, lista: [{ fecha: FECHA }] }, terminado: true });
-  await guardar({ lista: [] }, { terminado: false });
-  es("terminado no se quita", await leer(), { respuestas: { _paso: "nombre", p1: { op: "Sí" }, lista: [] }, terminado: true });
-  es("80 KB en total, no por envío", [await guardar({ a: "x".repeat(40000) }), await guardar({ b: "ñ".repeat(22000) }), await guardar({ c: "x".repeat(82000) }), "b" in (await leer()).respuestas], [200, 413, 413, false]);
-  es("lleno, se puede acortar", [await guardar({ a: "corto" }), (await leer()).respuestas.a], [200, "corto"]);
+  es("dos ventanas no se borran", [juntas.trato, juntas.tabla, juntas._paso], [{ op: "Corregir", texto: "viejo" }, "Escrito en Safari", "nombre"]);
+  await guardar({ trato: { op: "Sí" }, tabla: null, ocupado: [{ fecha: FECHA }] }, { terminado: true });
+  es("cada pregunta se reemplaza entera y null la quita", await leer(), { respuestas: { _paso: "nombre", trato: { op: "Sí" }, ocupado: [{ fecha: FECHA }] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
+  await guardar({ ocupado: [] }, { terminado: false });
+  es("terminado no se quita", await leer(), { respuestas: { _paso: "nombre", trato: { op: "Sí" }, ocupado: [] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
+  es("160 KB en total, no por envío", [await guardar({ formatos: "x".repeat(80000) }), await guardar({ permiso: "ñ".repeat(43000) }), await guardar({ fotos: "x".repeat(164000) }), "permiso" in (await leer()).respuestas], [200, 413, 413, false]);
+  es("lleno, se puede acortar", [await guardar({ formatos: "corto" }), (await leer()).respuestas.formatos], [200, "corto"]);
   es("cambios que no son objeto", [await guardar([1]), await guardar(undefined), await guardar("x")], [422, 422, 422]);
-  es("en el panel", Object.keys((await datos()).cuestionario), ["respuestas", "actualizado", "terminado"]);
+  es("en el panel", Object.keys((await datos()).cuestionario), ["respuestas", "actualizado", "terminado", "personales"]);
 
   const otro = await panelDe(env, "Otro");
   const ido = (await datos()).dispositivos.find((x) => x.nombre === "Otro").id;
@@ -1651,7 +1651,7 @@ await grupo("cuestionario: el enlace vence, se cierra y avisa de cambios", async
   es("al otro día ya no: ni leer ni guardar", [await abrir(t), (await guardar(t, { a: "x" })).estado], [401, 401]);
   env.DB.filas("DELETE FROM ajustes WHERE clave = 'cuestionario_vence'");
   es("uno de antes, sin fecha, sigue abierto", [await abrir(t), (await datos()).cuestionario_enlace], [200, { vence: null }]);
-  await guardar(t, { nombre: "Vicente" });
+  await guardar(t, { contacto: { correo: "x@ejemplo.mx" } });
   await guardar(t, { sonido: "Sí" }, { terminado: true });
   const antes = (await datos()).cuestionario;
   await new Promise((f) => setTimeout(f, 5));
@@ -1660,7 +1660,102 @@ await grupo("cuestionario: el enlace vence, se cierra y avisa de cambios", async
   await guardar(t, { sonido: "No" });
   const despues = (await datos()).cuestionario;
   es("corregir una respuesta sí se nota", [despues.actualizado > despues.terminado, despues.terminado === antes.terminado], [true, true]);
-  es("cerrarlo", [(await panel("DELETE", "cuestionario", {})).estado, await abrir(t), (await datos()).cuestionario_enlace, (await datos()).cuestionario.respuestas.nombre], [200, 401, null, "Vicente"]);
+  es("cerrarlo", [(await panel("DELETE", "cuestionario", {})).estado, await abrir(t), (await datos()).cuestionario_enlace, (await datos()).cuestionario.respuestas.contacto?.correo], [200, 401, null, "x@ejemplo.mx"]);
+});
+
+await grupo("cuestionario: lo personal no llega al panel y se borra cuando se prometió", async () => {
+  const CONTESTO = { formatos: { ops: ["Solo"] }, precio_costa: { solo: "6000" }, trato: { ok: true, dato: ["Lo que se le mostró."] }, apodo: { apodo: "Chente" }, llegaste: "Llegó cantando", cuentas: { musico: "30000" }, _paso: "algo_mas" };
+  const armar = async () => {
+    const env = entorno(), panel = await panelDe(env), t = (await panel("POST", "cuestionario", {})).d.url.split("#")[1];
+    /* Un teléfono guarda su cookie entre una visita y otra, con el enlace que sea. */
+    const telefono = () => { let cookie; return async (metodo, datos, enlace = t) => { const r = await pedir(env, metodo, "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${enlace}` }, datos, cookie }); cookie = r.cookie?.split(";")[0] || cookie; return r; }; };
+    const suyo = telefono();
+    const guarda = async (terminado) => (await suyo("PUT", { cambios: CONTESTO, ...(terminado && { terminado }) })).estado;
+    const hay = () => Object.keys(JSON.parse(env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas));
+    const fila = (c, v) => env.DB.filas(`UPDATE cuestionario SET ${c} = ?`, v), vence = (f) => env.DB.filas("UPDATE ajustes SET valor = ? WHERE clave = 'cuestionario_vence'", f);
+    const otroDia = async () => { env.DB.filas("DELETE FROM ajustes WHERE clave = 'mantenimiento'"); await pedir(env, "GET", "/api/estado"); await new Promise((f) => setTimeout(f, 20)); return hay().includes("apodo"); };
+    return { env, panel, suyo, telefono, guarda, hay, fila, vence, otroDia, enPanel: async () => (await panel("GET", "datos")).d.cuestionario };
+  };
+  const SE_QUEDA = ["formatos", "precio_costa", "trato"];
+
+  let c = await armar();
+  await c.guarda();
+  let ve = await c.enPanel();
+  es("el panel solo sabe cuántas son", [Object.keys(ve.respuestas).sort(), ve.personales, /Chente|cantando|30000/.test(JSON.stringify((await c.panel("GET", "datos")).d))], [["_paso", ...SE_QUEDA], { cuantas: 3, borra: null }, false]);
+  es("él sí vuelve a ver todo lo suyo", Object.keys((await c.suyo("GET")).d.respuestas).length, 7);
+  await c.guarda(true);
+  es("al enviarlo se le dice el último día, y al panel cuándo se borra", [(await c.suyo("GET")).d.borra, (await c.enPanel()).personales], [sumarDias(hoyMexico(), 60), { cuantas: 3, borra: sumarDias(hoyMexico(), 25) }]);
+  const abre = async (t) => (await c.suyo("GET", undefined, t)).d.respuestas;
+  es("ya enviado, el enlace no vuelve a abrir lo personal", [Object.keys(await abre()).sort(), (await abre())._guardadas.sort()], [["_guardadas", "_paso", ...SE_QUEDA], ["apodo", "cuentas", "llegaste"]]);
+  const otroEnlace = (await c.panel("POST", "cuestionario", {})).d.url.split("#")[1];
+  es("tampoco uno nuevo", /Chente|cantando|30000/.test(JSON.stringify(await abre(otroEnlace))), false);
+  c.fila("terminado", haceDias(23));
+  es("a los 23 días sigue", await c.otroDia(), true);
+  c.fila("terminado", haceDias(25));
+  es("a los 25 se borra solo, aunque el enlace siga abierto", await c.otroDia(), false);
+  es("lo que la página usa se queda", c.hay().sort(), ["_borrado", ...SE_QUEDA]);
+  ve = await c.enPanel();
+  const tarde = (cambios) => pedir(c.env, "PUT", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${otroEnlace}` }, datos: { cambios } });
+  es("lo que manda una pestaña que se quedó abierta ya no entra", [(await tarde({ apodo: { cuento: "otra vez" }, formatos: { ops: ["Banda"] } })).estado, c.hay().includes("apodo"), JSON.parse(c.env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas).formatos], [200, false, { ops: ["Banda"] }]);
+  es("y el panel ya no anuncia nada por usar", [ve.personales.cuantas, /^\d{4}-/.test(ve.respuestas._borrado), Boolean(ve.terminado)], [0, true, true]);
+
+  c = await armar();
+  await c.guarda(true);
+  es("se borra desde el panel en cuanto se usa, una sola vez", [(await c.panel("DELETE", "cuestionario", { personal: true })).estado, c.hay().includes("llegaste"), (await c.panel("DELETE", "cuestionario", { personal: true })).estado, (await c.suyo("GET")).estado], [200, false, 409, 200]);
+  await c.panel("POST", "cuestionario", {});
+  es("con otro enlace no se le vuelve a preguntar lo que ya envió", c.hay().includes("_borrado"));
+
+  // El enlace también lo tiene Emi: lo personal solo se abre en el teléfono donde se escribió, aunque falte enviarlo.
+  c = await armar();
+  await c.guarda();
+  const deEmi = c.telefono(), visto = (await deEmi("GET")).d, guardado = () => JSON.parse(c.env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas);
+  es("en otro teléfono no se abre lo personal, solo dice cuál ya está", [/Chente|cantando|30000/.test(JSON.stringify(visto)), visto.respuestas._guardadas.sort(), visto.respuestas.formatos, "_de" in visto.respuestas], [false, ["apodo", "cuentas", "llegaste"], { ops: ["Solo"] }, false]);
+  es("sin cookie, tampoco", /Chente|cantando|30000/.test(JSON.stringify((await c.telefono()("GET")).d)), false);
+  const galleta = (await c.telefono()("GET")).cookie;
+  es("la cookie solo viaja al cuestionario y no se lee desde la página", [/Path=\/api\/cuestionario;/.test(galleta), /HttpOnly; Secure; SameSite=Strict/.test(galleta)], [true, true]);
+  es("en el panel no sale nada de eso", /_de|_medias|Chente/.test(JSON.stringify((await c.panel("GET", "datos")).d.cuestionario)), false);
+  const segundo = (await c.panel("POST", "cuestionario", {})).d.url.split("#")[1];
+  es("con otro enlace, su teléfono sí abre lo suyo y otro no", [Object.keys(await abre(segundo)).length, (await deEmi("GET", undefined, segundo)).d.respuestas._guardadas.length], [7, 3]);
+  await deEmi("PUT", { cambios: { apodo: null, cuentas: { fijas: ["La temporada"] } } }, segundo);
+  es("desde otro teléfono no se quita lo que ahí no se ve, y lo que se escribe se junta", [guardado().apodo, guardado().cuentas], [{ apodo: "Chente" }, { musico: "30000", fijas: ["La temporada"] }]);
+  es("si se quiso quitar algo que ahí no se ve, lo dice", [(await deEmi("PUT", { cambios: { apodo: null } }, segundo)).d, (await c.suyo("PUT", { cambios: { recuerdo: null } }, segundo)).d], [{ ok: true, no_quitadas: ["apodo"] }, { ok: true }]);
+  es("lo que se escribió desde dos teléfonos no se abre en ninguno", [(await abre(segundo))._guardadas, "apodo" in (await abre(segundo)), (await deEmi("GET", undefined, segundo)).d.respuestas._guardadas.sort()], [["cuentas"], true, ["apodo", "cuentas", "llegaste"]]);
+  es("y sigue sin abrirse ahí", "cuentas" in (await deEmi("GET", undefined, segundo)).d.respuestas, false);
+  await c.suyo("PUT", { cambios: { cuentas: { musico: null, fijas: ["La temporada"] }, llegaste: null } }, segundo);
+  es("en el suyo sí puede borrar un renglón o la respuesta", [guardado().cuentas, "llegaste" in guardado(), "llegaste" in guardado()._de], [{ fijas: ["La temporada"] }, false, false]);
+  await c.suyo("PUT", { cambios: { formatos: { solo_lleva: "voz" } } }, segundo);
+  es("lo que no es personal se reemplaza entero", guardado().formatos, { solo_lleva: "voz" });
+  await c.suyo("PUT", { cambios: { _de: { apodo: "x" }, _guardadas: ["x"], _borrado: "2027-01-01", _medias: ["apodo"] }, terminado: true }, segundo);
+  es("la pantalla no puede escribir lo que lleva el servidor", ["_guardadas", "_borrado"].map((k) => k in guardado()).concat(guardado()._de.apodo === "x"), [false, false, false]);
+  es("lo que dejó a medias se sigue abriendo en su teléfono, y en otro no", [(await abre(segundo)).apodo, (await abre(segundo))._guardadas, (await deEmi("GET", undefined, segundo)).d.respuestas.apodo], [{ apodo: "Chente" }, ["cuentas"], undefined]);
+  await c.panel("DELETE", "cuestionario", { personal: true });
+  es("al borrar no queda ni de qué teléfono era", Object.keys(guardado()).sort(), ["_borrado", "formatos", "precio_costa", "trato"]);
+
+  c = await armar();
+  await c.guarda();
+  c.fila("actualizado", haceDias(61));
+  es("a medias y con el enlace vigente no se borra", await c.otroDia(), true);
+  c.vence(sumarDias(hoyMexico(), -1));
+  es("a medias, 60 días después y con el enlace vencido, sí", [await c.otroDia(), c.hay().includes("formatos")], [false, true]);
+  await c.panel("POST", "cuestionario", {});
+  es("y si se le manda otro enlace, se le pregunta de nuevo", c.hay().includes("_borrado"), false);
+  es("sin nada contestado no hay qué borrar", (await (await armar()).panel("DELETE", "cuestionario", { personal: true })).estado, 409);
+
+  // Sin llave de Stripe también se cumple.
+  c = await armar();
+  await c.guarda(true); c.fila("terminado", haceDias(40)); delete c.env.STRIPE_SECRET_KEY;
+  es("el borrado no depende de Stripe", await c.otroDia(), false);
+
+  // En la pantalla del panel.
+  c = await armar();
+  await c.guarda();
+  const nota = async () => (await pantalla(c.env, c.panel, "#ajustes")).$("#b-cuestionario").textContent;
+  es("a medias, dice que hay personales sin enseñarlas ni ofrecer borrarlas", [/Va en 6 respuestas/.test(await nota()), /Hay 3 respuestas personales que solo lee Claude\. Se borran después de usarse\./.test(await nota()), /Chente|cantando/.test(await nota()), /Ya se usaron, borrar/.test(await nota())], [true, true, false, false]);
+  await c.guarda(true);
+  const p = await pantalla(c.env, c.panel, "#ajustes");
+  es("ya enviado, dice hasta cuándo", /Se borran el .* o antes, cuando ya se hayan usado\./.test(p.$("#b-cuestionario").textContent));
+  await p.confirmar("[data-foco=q-personal]");
+  es("y se borran desde ahí", [p.texto("#b-cuestionario .resultado"), c.hay().includes("apodo"), /Lo personal se borró hoy\./.test(p.$("#b-cuestionario").textContent)], ["Lo personal ya se borró. Lo demás sigue aquí.", false, true]);
 });
 
 await grupo("cotización del panel: vale 30 días y a más tardar un día antes", async () => {
@@ -1952,7 +2047,7 @@ await grupo("pantalla del panel: contratos pagados, vencidos y datos borrados", 
   es("advierte antes de cambiar", /^¿Cambiar la contratación de Ana López\? Queda para el .*, a las 19:00, en Zipolite\. Lo que ya pagó se conserva\. La factura del saldo se anula y le llega otra por correo\. El .* vuelve a estar libre en el sitio\. No se le avisa del cambio; escríbele tú\.$/.test(await p.confirmar(forma, "submit", false)));
   es("si se arrepiente, no cambia", estadoDe(env, id).fecha, FECHA);
   await p.confirmar(forma, "submit");
-  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por WhatsApp$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
+  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por WhatsAppAvisarle por correo$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
   S.falla = (l) => l.ruta.startsWith("/v1/invoices");
   p.escribir({ [`m-fecha-${id}`]: dia(3) });
   await p.confirmar(forma, "submit");
@@ -2990,6 +3085,16 @@ let red4 = 0;
 const proponer = (env, cambio = {}, extra = {}) => pedir(env, "POST", "/api/propuesta", { datos: { ...PROPUESTA, clave: randomBytes(16).toString("hex"), ...cambio }, ip: `10.${++red4 >> 8}.${red4 & 255}.1`, ...extra });
 const guardadas = (env) => env.DB.filas("SELECT * FROM propuestas ORDER BY creado, id");
 
+await grupo("propuesta: cada renglón de la carta llega al panel", async () => {
+  const env = entorno({ STRIPE_SECRET_KEY: "" }), pagina = readFileSync(join(RAIZ, "sitio/contrataciones/index.html"), "utf8");
+  const sueltos = ["para", "empresa", "ciudad", "cuando", "nombre", "correo", "telefono", "factura", "mas", "sitio"];
+  const renglones = [...new Set([...pagina.matchAll(/<(?:input|select|textarea)[^>]* name="(\w+)"/g)].map((m) => m[1]))].filter((n) => !sueltos.includes(n));
+  await proponer(env, { datos: Object.fromEntries(renglones.map((n) => [n, `dato de ${n}`])) });
+  es("el servidor guarda todos", [renglones.length > 8, renglones.filter((n) => JSON.parse(guardadas(env)[0].datos)[n] !== `dato de ${n}`)], [true, []]);
+  const nombres = SOLO_PANEL_JS.match(/const PIDE = \{([^}]*)\}/)[1];
+  es("y el panel los enseña con su nombre", renglones.filter((n) => !new RegExp(`\\b${n}: "`).test(nombres)), []);
+});
+
 await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () => {
   const env = entorno({ STRIPE_SECRET_KEY: "" }), panel = await panelDe(env), t = telefono(`${FCM}propuestas`);
   await panel("POST", "avisos", t.registro);
@@ -3008,6 +3113,7 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   es("vacía", await falta({ para: "", empresa: "", ciudad: "", cuando: "", nombre: "", correo: "", telefono: "" }), ["para", "empresa", "ciudad", "cuando", "nombre", "correo"]);
   es("tipos raros", await falta({ para: "constructor", empresa: 5, ciudad: null, cuando: {}, nombre: [], correo: 1, telefono: {}, datos: "x" }), ["para", "empresa", "ciudad", "cuando", "nombre", "correo"]);
   es("correo y teléfono", [await falta({ correo: "ana@ejemplo" }), await falta({ correo: `${"a".repeat(116)}@b.mx` }), await falta({ telefono: "123" }), await falta({ telefono: "1".repeat(31) }), await falta({ telefono: "+52 (954) 000 0001 - 0000000000" }), await falta({ telefono: "" })], [["correo"], ["correo"], ["telefono"], ["telefono"], ["telefono"], 200]);
+  es("un ayuntamiento también puede pedir", [await falta({ para: "gobierno", empresa: "Ayuntamiento X" }), await falta({ para: "gobierno", ciudad: "" })], [200, ["ciudad"]]);
   es("una disquera dice qué busca y no necesita ciudad ni fecha", [await falta({ para: "disquera", ciudad: "", cuando: "", datos: {} }), await falta({ para: "disquera", empresa: "Sello Y", ciudad: "", cuando: "", datos: { interes: "Publicar música con él" } })], [["interes"], 200]);
   es("su aviso lo dice", t.leer().at(-1), { tipo: "propuesta", titulo: "Propuesta de Sello Y", texto: "Publicar música con él. Ábrela en el panel.", ruta: "#contratos" });
   await proponer(env, { empresa: "E".repeat(100), cuando: "c".repeat(200), datos: { mas: "m".repeat(900), presupuesto: "p".repeat(90), uso: "u".repeat(200), factura: "sí", admin: true, __proto__: { x: 1 }, sonido: { a: 1 } } });
@@ -3125,10 +3231,10 @@ await grupo("pantalla del panel: propuestas", async () => {
   es("dice en palabras lo que mandaron, una vez cada cosa", ["Bar o antro", "FormatoDúo", "TiempoDos sets", "CupoHasta 100", "TratoCantidad fija", "Ofrece8,000 pesos", "FacturaLa necesita", "Hay terraza.\nCierra a las 12.", "Mazunte", "Los jueves de 9", "f1@ejemplo.com", "954 000 0001"].map((x) => ficha.textContent.split(x).length - 1), Array(12).fill(1));
   es("botones", botones(), ["WhatsApp", "Correo", "Hacer cotización", "Atendida", "Borrar"]);
   const [wa, correo] = ficha.querySelectorAll(".acciones a").map((x) => new URL(x.atributos.href, ORIGEN));
-  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu propuesta de Foro 1 para Vicente Diablo. Gracias por escribir. ¿Cuándo te queda bien platicarla?"]);
-  es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu propuesta para Vicente Diablo"]);
+  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu solicitud de cotización de Vicente Diablo para Foro 1. Gracias por escribir. ¿Cuándo te queda bien platicarla?"]);
+  es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu solicitud de cotización de Vicente Diablo"]);
   const [aMarca] = p.$(`#c-${marca}`).querySelectorAll(".acciones a");
-  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your proposal from Brand & Co for Vicente Diablo. Thank you for writing. When would be a good time to talk about it?"]);
+  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your request for a Vicente Diablo quote for Brand & Co. Thank you for writing. When would be a good time to talk about it?"]);
 
   await p.tocar(`[data-foco=a-${id}]`);
   es("atendida", [p.texto("#b-propuestas .resultado p"), guardadas(env).find((x) => x.id === id).atendida !== null, p.$("#b-propuestas").textContent.includes("Atendidas (1)")], ["La solicitud de Foro 1 quedó como atendida.", true, true]);
@@ -3197,6 +3303,17 @@ await grupo("pantalla del panel: del cuestionario a los precios y la agenda", as
   es("cada bloqueo con su motivo, sin pisar el que había", [de(dia(5)), de(dia(8)), de(dia(9)), de(dia(10)), de(dia(140)), de(dia(141)) ?? null], ["Evento privado, Puebla", "Familia", "Descanso", "Europa", "Europa", null]);
   es("lo de Europa va marcado y en tramos de 120 días", p.red.enviado.map((x) => x.datos), [{ desde: dia(10), hasta: dia(129), motivo: "Europa", abierto: "europa" }, { desde: dia(130), hasta: dia(140), motivo: "Europa", abierto: "europa" }]);
   es("y queda como agregada, sin botón", [fila(2).endsWith("Ya está"), filas()[2].querySelector("button")], [true, null]);
+  // Con hora, boletos y los días de camino, que contestó en cada fecha.
+  VD_DIAS_DE_CAMINO: {
+    const suyos = [{ desde: dia(300), hasta: dia(300), que: "publico", lugar: "Musicon", ciudad: "Den Haag", hora: "20:30", enlace: "https://musicon.nl/", antes: 2, despues: 1 }, { desde: dia(310), hasta: dia(311), que: "privado", lugar: "", ciudad: "Mérida", hora: "", enlace: "", antes: 1, despues: 1 },
+      { desde: dia(320), hasta: dia(320), que: "publico", lugar: "Foro", ciudad: "Puebla", hora: "", enlace: "musicon punto nl", antes: 0, despues: 0 }];
+    p = await pantalla(env, panel, "#ajustes", { ...lee, VD_DIAS_DE: () => suyos });
+    es("dice la hora y los días de camino", fila(0).includes("Presentación, Musicon, Den Haag, 20:30, 2 días para llegar, 1 para regresar"));
+    await agregar(0); await panel("POST", "bloqueo", { desde: dia(312), motivo: "Familia" }); await agregar(1); await agregar(2);
+    es("la anuncia con su hora y sus boletos, y aparta el camino", [env.DB.filas("SELECT hora, enlace FROM conciertos WHERE fecha = ?", dia(300)), [298, 299, 301].map((n) => Boolean(de(dia(n))))], [[{ hora: "20:30", enlace: "https://musicon.nl/" }], [true, true, true]]);
+    es("de una tocada privada también, sin pisar lo que ya había", [309, 310, 311, 312].map((n) => de(dia(n))), ["Viaje a Mérida", "Evento privado, Mérida", "Evento privado, Mérida", "Familia"]);
+    es("un enlace mal escrito no impide anunciarla", env.DB.filas("SELECT hora, enlace FROM conciertos WHERE fecha = ?", dia(320)), [{ hora: "", enlace: "" }]);
+  }
   // Se agrega desde dos teléfonos: el segundo tiene la lista vieja.
   env.DB.filas("DELETE FROM conciertos");
   p = await pantalla(env, panel, "#ajustes", lee);

@@ -1,6 +1,6 @@
 /*
  * POST /api/propuesta · todo lo que se pide desde el sitio sin pagar: el precio de una fiesta, la propuesta de un festival,
- * casino, bar, marca o disquera, una duda o aclaración, y una propina mientras los cobros están cerrados. No cobra nada, así
+ * casino, bar, marca, gobierno o disquera, una duda o aclaración, y una propina mientras los cobros están cerrados. No cobra nada, así
  * que funciona con los cobros apagados. Se lee en el panel, de ahí se contesta, y se borra sola a los 12 meses.
  *
  * `clave` identifica el intento: mandarla otra vez no crea otra y, mientras nadie la atienda, guarda lo que se corrigió.
@@ -14,7 +14,7 @@ import { json, manejar, exigirMismoSitio, leerJSON, texto, parrafo, limpiarCorre
 const LUGAR = ["empresa", "ciudad", "cuando", "nombre"];
 /** Lo que no puede faltar según para qué es, además del correo. Lo que no esté en `CAMPOS` se busca en `DATOS`. */
 const PIDE = {
-  festival: LUGAR, casino: LUGAR, bar: LUGAR, marca: LUGAR, disquera: ["empresa", "interes", "nombre"],
+  festival: LUGAR, casino: LUGAR, bar: LUGAR, marca: LUGAR, gobierno: LUGAR, disquera: ["empresa", "interes", "nombre"],
   fiesta: ["ciudad", "nombre"], duda: ["nombre", "mas"], propina: ["presupuesto"],
 };
 /** Lo opcional y su tope. Una clave que no esté aquí no se guarda. */

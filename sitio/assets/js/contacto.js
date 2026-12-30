@@ -48,7 +48,7 @@
         idioma: VD.idioma, sitio: $("#d-sitio").value, clave,
       });
       enviando = false; pintar();
-      forma.hidden = true; listo.hidden = false; $("h2", listo).focus({ preventScroll: true }); listo.scrollIntoView({ block: "center" });
+      forma.hidden = true; $(".duda > .entrada").hidden = true; listo.hidden = false; $("h2", listo).focus({ preventScroll: true }); scrollTo({ top: 0, behavior: "instant" });
     } catch (error) {
       enviando = false; pintar();
       const campos = (error.cuerpo?.campos || []).map((n) => (n === "mas" ? "mensaje" : n)).filter((n) => mal[n]);

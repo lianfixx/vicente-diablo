@@ -122,8 +122,8 @@ negocios restringidos de Stripe (versión del 22/09/2026).
 - **Qué hacer antes de cobrar:** describir la actividad tal cual es al activar la cuenta (cobro de
   propinas y presentaciones de un músico, por encargo suyo) y preguntar a Stripe por escrito si la
   acepta. Si dice que no, la salida es que Vicente tenga su propia cuenta, sola o conectada.
-- **Entre Emi y Vicente** falta un acuerdo por escrito: qué cobra Sistemas Digitales, qué descuenta,
-  cuándo entrega el dinero y quién responde por devoluciones y contracargos.
+- **Encargo de cobro.** Falta ponerlo por escrito y con fecha cierta. La regla 2.7.1.3 pide contrato para
+  facturar a cuenta de terceros.
 - **Fiscal** (revisado el 25/12/2026 con las leyes vigentes y la RMF 2026, que rige hasta el 31/12/2026).
   El CFDI lo emite quien presta el servicio: Vicente al cliente, por cada pago, dentro de las 24 horas. Le
   basta estar dado de alta, tener e.firma y usar «Genera tu factura», gratis (regla 2.2.8). Quien cobra por
@@ -203,8 +203,7 @@ Artículos cotejados ese día en los textos vigentes de la Cámara de Diputados.
    inventaron: los da Emi.
 3. **Stripe:** confirmar por escrito que acepta cobrar por encargo de Vicente. La cuenta ya está activa
    (sección 3).
-4. **Acuerdo entre Emi y Vicente** sobre los cobros, por escrito y con fecha cierta, y las dos consultas al
-   SAT de la sección 3. Releer las reglas cuando salga la RMF 2027.
+4. **Encargo de cobro** por escrito y con fecha cierta, y las dos consultas al SAT de la sección 3. Releer las reglas cuando salga la RMF 2027.
 5. **Registro ante Profeco:** la NOM-174-SCFI-2007 exige registrar los contratos de adhesión de
    proveedores de «eventos sociales». No está confirmado que un músico contratado para una fiesta quede
    dentro, ni si es proveedor mercantil (LFPC art. 5; Código de Comercio art. 75 fr. XI). Emi indicó el

@@ -7,11 +7,12 @@
 (() => {
   "use strict";
   const $ = (s, en = document) => en.querySelector(s);
-  const { aplica, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, cantidad, dinero, unir, PREGUNTEN, PUBLICA, PRIVADA, EUROPA } = VD_REGLAS;
+  const { aplica, guardada, aMedias, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, dias, cantidad, dinero, unir, marcaDe, CONFIANZA, DIAS_PERSONAL, PREGUNTEN, PUBLICA, PRIVADA, EUROPA } = VD_REGLAS;
   const contenido = $("#contenido"), sigue = $("#sigue"), atras = $("#atras"), falla = $("#falla");
   const PENDIENTE = "vd-cuestionario-cambios";
   const token = location.hash.slice(1);
   let R = {}, terminado = false; // respuestas y si ya las envió
+  let borra = "";                // hasta qué día se queda lo personal que ya envió
   let servidor = {};             // lo último que se sabe que tiene el servidor
   let pendientes = {};           // pregunta → { valor (null si se borró), antes: [lo que tenía o pudo quedar en el servidor] }
   let paso = "inicio";           // "inicio", el id de una pregunta, "revision" o "fin"
@@ -40,7 +41,7 @@
   /* Compara respuestas sin importar el orden de sus campos. */
   const enOrden = (v) => (Array.isArray(v) ? v.map(enOrden) : v && typeof v === "object" ? Object.keys(v).sort().map((k) => [k, enOrden(v[k])]) : v ?? null);
   const igual = (a, b) => JSON.stringify(enOrden(a)) === JSON.stringify(enOrden(b));
-  const contestada = (p) => !!VD_ENPALABRAS(p, R[p.id], R);
+  const contestada = (p) => (guardada(p, R) ? !aMedias(p, R) : !!VD_ENPALABRAS(p, R[p.id], R));
   /* Solo cuenta lo que le toca contestar; cambia con sus respuestas. */
   const lasSuyas = () => VD_PREGUNTAS.filter((p) => aplica(p, R));
   const faltantes = () => lasSuyas().filter((p) => leFalta(p, R));
@@ -56,9 +57,9 @@
     const r = await fetch("/api/cuestionario", { headers: { Authorization: `Bearer ${token}` } });
     if (sinAcceso(r)) return false;
     if (!r.ok) throw new Error(String(r.status));
-    const { respuestas, terminado: ya } = await r.json();
+    const { respuestas, terminado: ya, borra: hasta } = await r.json();
     servidor = respuestas && typeof respuestas === "object" && !Array.isArray(respuestas) ? respuestas : {};
-    terminado ||= !!ya;
+    terminado ||= !!ya; borra = hasta || borra;
     return true;
   }
   /* Lo que faltó guardar vale solo si nadie cambió esa pregunta desde otro lado. La que está a la vista sí se conserva. */
@@ -66,23 +67,36 @@
     R = { ...servidor }; pendientes = {};
     for (const [id, p] of Object.entries(lista)) {
       const cambiada = !p.antes?.some((v) => igual(servidor[id], v));
-      if (igual(servidor[id], p.valor) || (cambiada && id !== aLaVista)) { local.quitar([id]); continue; }
+      const sinVer = p.fallo && servidor._guardadas?.includes(id); // se escribió aquí, no se pudo guardar y el servidor no enseña lo suyo
+      if (igual(servidor[id], p.valor) || (cambiada && id !== aLaVista && !sinVer)) { local.quitar([id]); continue; }
       pendientes[id] = p;
       if (p.valor == null) delete R[id]; else R[id] = p.valor;
     }
   }
+  /* Lo personal se junta con lo que ya haya: lo que borró o desmarcó se manda en null, salvo donde no está viendo lo que tenía. */
+  function completo(id, valor) {
+    const p = VD_PREGUNTAS.find((x) => x.id === id);
+    return !p?.borra || !valor || typeof valor !== "object" || R._guardadas?.includes(id) ? valor : { ...(p.tipo === "varias" && { ops: null }), ...Object.fromEntries((p.campos || []).map((c) => [c.id, null])), ...valor };
+  }
+  /* Lo que borró donde no ve lo que ya había no se manda, para no quitar toda su respuesta. */
+  const vacia = (id, p) => p.valor == null && !!R._guardadas?.includes(id);
   function enviar(lista, { fin, ...mas } = {}) {
     const cambios = {};
     for (const [id, p] of Object.entries(lista)) {
-      cambios[id] = p.valor;
+      if (!vacia(id, p)) cambios[id] = completo(id, p.valor);
       p.antes = [p.antes[0], ...p.antes.slice(1).slice(-2), p.valor]; // aunque no llegue la respuesta, pudo guardarse
     }
     return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, ...(fin && { terminado: true }) }), ...mas });
   }
   function cambio(id) {
     if (!pendientes[id] && igual(R[id] ?? null, servidor[id] ?? null)) return; // eligió otra vez lo mismo
-    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null] };
+    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null], ...(pendientes[id]?.fallo && { fallo: true }) };
     clearTimeout(espera); espera = setTimeout(guardar, 900);
+  }
+  /* Lo personal que no ha terminado se sigue abriendo en este teléfono aunque ya lo haya enviado. */
+  function quedaAMedias(p, si) {
+    if (!p.borra || aMedias(p, R) === si) return;
+    R._medias = [...(R._medias || []).filter((x) => x !== p.id), ...(si ? [p.id] : [])]; cambio("_medias");
   }
   /* Devuelve true si todo lo escrito quedó en el servidor. Con «fin» además avisa que ya terminó. */
   async function guardar({ fin } = {}) {
@@ -94,30 +108,32 @@
     enCurso = null;
     return bien && hayPendientes() ? guardar() : bien;
   }
+  const fallaron = () => { for (const p of Object.values(pendientes)) p.fallo = true; local.respaldar(); };
   async function mandar(fin) {
-    const noSirvio = () => { local.respaldar(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
-    let lista;
+    const noSirvio = () => { fallaron(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
+    let lista, r;
     try {
       if (dudoso) { if (!await leerServidor()) return noSirvio(); conciliar(pendientes, paso); }
       lista = { ...pendientes };
-      const r = await enviar(lista, { fin });
+      r = await enviar(lista, { fin });
       if (sinAcceso(r)) return noSirvio();
-      if (r.status === 413) { local.respaldar(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
+      if (r.status === 413) { fallaron(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
       if (!r.ok) throw new Error(String(r.status));
     } catch {
-      dudoso = true; local.respaldar();
+      dudoso = true; fallaron();
       estado("Sin conexión, falta guardar", true);
       reintento = setTimeout(guardar, 8000);
       return false;
     }
     dudoso = false;
+    const { no_quitadas = [] } = await r.json().catch(() => ({})), quedan = [...no_quitadas, ...Object.keys(lista).filter((id) => vacia(id, lista[id]))];
     for (const [id, p] of Object.entries(lista)) {
-      servidor[id] = p.valor;
+      if (!vacia(id, p)) servidor[id] = p.valor;
       // Si se siguió escribiendo mientras se guardaba, esa pregunta queda pendiente.
       if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
     }
     local.quitar(Object.keys(lista)); if (hayPendientes()) local.respaldar();
-    estado("Guardado");
+    if (quedan.length) estado(quedan.includes(paso) ? "Aquí no se puede borrar. Escribe encima." : "Lo que borraste sigue guardado.", true); else estado("Guardado");
     return true;
   }
   addEventListener("online", () => guardar());
@@ -125,18 +141,18 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden || !hayPendientes()) return;
     if (!dudoso) enviar(pendientes, { keepalive: true }).catch(() => {});
-    local.respaldar();
+    fallaron();
   });
 
   /* ---------- Controles ---------- */
-  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 80 KB del servidor
+  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 160 KB del servidor
   const limpio = (v) => (typeof v === "string" ? v.trim() : "");
   const nada = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
   /* Lo que ya viene escrito vale como respuesta cuando toca «Siguiente», no antes. */
   const suya = (p) => R[p.id] ?? p.puesto ?? {};
   function poner(p, valor) {
     if (nada(valor)) delete R[p.id]; else R[p.id] = valor;
-    cambio(p.id); rotular();
+    quedaAMedias(p, !nada(valor) || (!!R._guardadas?.includes(p.id) && servidor[p.id] != null)); cambio(p.id); rotular();
   }
   function parte(p, clave, valor) {
     const v = { ...suya(p) };
@@ -221,13 +237,13 @@
     una: (p) => h("div", { class: "opciones", role: "radiogroup", "aria-labelledby": "titulo" }, p.opciones.map((o) => { const mas = p.detalle?.(R, o); return h("label", {}, h("input", { type: "radio", name: "r", value: o, checked: R[p.id]?.op === o, onchange: () => parte(p, "op", o) }), h("span", {}, o, mas && h("small", {}, mas))); })),
     varias: (p) => {
       const caja = h("div", { class: "opciones", role: "group", "aria-labelledby": "titulo" });
-      caja.append(...p.opciones.map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => parte(p, "ops", marcadas(caja, e.currentTarget, p.sola)) }), o)));
+      caja.append(...p.opciones.filter((o) => !p.sin?.(R, o)).map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => parte(p, "ops", marcadas(caja, e.currentTarget, p.sola)) }), o)));
       return caja;
     },
     grupo: () => null,
     filas: (p) => {
       const caja = h("div", { class: "filas-dias" }), TOPE = 40;
-      let filas = [...(suya(p).filas || [])], abierta = -1;
+      let filas = [...(suya(p).filas || [])], abierta = R[p.id] == null && filas.length === 1 ? 0 : -1; // la que ya viene escrita se abre para completarla
       // Una lista vacía también es respuesta: quitó la que ya venía.
       const guarda = () => { const v = { ...suya(p), filas: filas.map((f) => Object.fromEntries(Object.entries(f).filter(([, x]) => !nada(x)))) }; poner(p, v); };
       const pinta = (foco) => {
@@ -238,14 +254,17 @@
       };
       const editor = (f, i) => {
         const pon = (k, v) => { f = filas[i] = { ...f, [k]: v }; guarda(); };
-        const dia = (k, etiqueta) => h("div", { class: "campo", "data-campo": `r-${k}-${i}` }, h("label", { for: `r-${k}-${i}` }, etiqueta), h("input", { type: "date", id: `r-${k}-${i}`, value: f[k] || "", oninput: (e) => pon(k, e.currentTarget.value) }));
-        const texto = (k, etiqueta) => escrito({ id: `r-${k}-${i}`, etiqueta, valor: f[k], maximo: 80, alCambiar: (v) => pon(k, v) });
+        const dia = (k, etiqueta, tipo = "date") => h("div", { class: "campo", "data-campo": `r-${k}-${i}` }, h("label", { for: `r-${k}-${i}` }, etiqueta), h("input", { type: tipo, id: `r-${k}-${i}`, value: f[k] || "", oninput: (e) => pon(k, e.currentTarget.value) }));
+        const texto = (k, etiqueta, maximo = 80) => escrito({ id: `r-${k}-${i}`, etiqueta, valor: f[k], maximo, alCambiar: (v) => pon(k, v) });
+        const camino = (k, etiqueta) => toques({ id: `r-${k}-${i}`, etiqueta, opciones: [["Ninguno", "0"], "1", "2", "3"], valor: f[k], alCambiar: (v) => pon(k, v) });
         const cuerpo = h("div", { class: "fila-datos" });
         const segun = () => cuerpo.replaceChildren(...(!f.que ? [] : [
           variosDias(f) ? h("div", { class: "par" }, dia("desde", "Desde"), dia("hasta", "Hasta")) : dia("desde", "Día"),
           [PUBLICA, PRIVADA].includes(f.que) && texto("lugar", f.que === PUBLICA ? "Lugar" : "Lugar, si lo quieres decir"),
           ([PUBLICA, PRIVADA].includes(f.que) || f.que === EUROPA) && texto("ciudad", "Ciudad"),
-        ].filter(Boolean)));
+          f.que === PUBLICA && [dia("hora", "Hora, si ya la sabes", "time"), texto("enlace", "Enlace de los boletos, si hay", 300)],
+          [PUBLICA, PRIVADA].includes(f.que) && [camino("antes", "Días que necesitas para llegar"), camino("despues", "Días para regresar")],
+        ].flat().filter(Boolean)));
         segun();
         return h("div", { class: "fila", role: "group", "aria-label": `Fecha ${i + 1}` },
           toques({ id: `r-que-${i}`, etiqueta: "¿Qué es?", columnas: 2, opciones: p.que, valor: f.que, alCambiar: (v) => { pon("que", v); segun(); } }), cuerpo,
@@ -315,22 +334,22 @@
     if (paso === "inicio") {
       const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
       return pantalla({}, h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
-        h("p", {}, hechas ? `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.` : "Con esto tu página puede cotizar, apartar fechas y preparar tus contratos sin preguntarte cada vez."),
-        h("p", {}, `${hechas ? "" : "Toma unos 25 minutos y casi todo se contesta con un toque. Solo te preguntamos por quienes tú marques, sean fiestas, bares, festivales o empresas. "}Se guarda solo. Puedes dejarlo a medias y volver con este mismo enlace. Si no quieres escribir, usa el micrófono de tu teclado.`),
-        h("p", {}, "Lo que dice «Privado» no se publica."),
+        hechas ? h("p", {}, `Qué bueno que volviste. Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : [
+          h("p", {}, "Queremos conocerte bien para que tu página conteste como lo harías tú. Con lo que nos cuentes, ella da tus precios, aparta tus fechas y prepara tus contratos. Tú te ocupas de tocar."),
+          h("p", {}, "Contesta como si lo platicaras. Casi todo es tocar una opción y, donde hay que escribir, puedes dictarle al teléfono. Si haces de todo, toma cerca de una hora. Se guarda solo y puedes hacerlo en ratos, con este mismo enlace y en este mismo teléfono.")],
+        R._borrado ? h("p", {}, "Lo personal que contestaste ya se borró.") : CONFIANZA.map((x) => h("p", {}, x)),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
-          hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo")),
-        h("p", { class: "nota" }, "Tus respuestas las reciben Emi y Sistemas Digitales, que lleva tu página. Se usan para tu página, tus contratos y para contestarle a quien te quiera contratar. Para corregirlas o borrarlas, escríbele a Emi."),
-        h("p", { class: "nota" }, h("a", { class: "suelto", href: "/legal/privacidad/", target: "_blank", rel: "noopener" }, "Aviso de privacidad"))));
+          hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
     }
     if (paso === "fin") {
       const pide = porMandar(R), faltan = faltantes().length;
       const mensaje = `Hola, Emi. Ya contesté las preguntas de mi página. Te mando ${unir(pide.map((x) => x[1]))}.`;
-      return pantalla({}, h("h1", {}, "Gracias, Vicente. Ya quedó"), h("div", { class: "pregunta" },
+      return pantalla({}, h("h1", {}, faltan > 0 ? "Gracias, Vicente. Ya casi queda" : "Gracias, Vicente. Ya quedó"), h("div", { class: "pregunta" },
         faltan > 0 && h("p", {}, faltan === 1 ? "Te faltó una pregunta que sí necesitamos. Con este mismo enlace la contestas cuando quieras." : `Te faltaron ${faltan} preguntas que sí necesitamos. Con este mismo enlace las contestas cuando quieras.`),
+        h("p", {}, `${R._borrado ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre con este enlace y se borra a más tardar el ${dias(borra)}.` : ""} Lo que escribamos de tu historia te lo enseñamos antes de publicarlo.`.trim()),
         h("p", {}, "Ahora mándale esto a Emi por WhatsApp."),
         h("ul", { class: "conocido" }, pide.map((x) => h("li", {}, x[0]))),
-        h("p", {}, "Si alguien te cancela o te cambia un día, avísale a Emi ese mismo día."),
+        h("p", {}, "De aquí en adelante, si alguien te busca por fuera, mándale el enlace de tu página. Si te cancelan o te cambian un día, avísale a Emi ese mismo día."),
         h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan ? "Contestar lo que falta" : "Ver o cambiar mis respuestas"))));
     }
     if (paso === "revision") {
@@ -339,32 +358,42 @@
       const renglon = (x, dice, accion, de) => h("div", { class: "con-quitar" }, h("div", {}, h("p", {}, x.pregunta), h("p", { class: contestada(x) && de !== "falta" ? null : "sin" }, dice)), h("button", { type: "button", class: "enlace", "data-ir": de === "falta" ? null : x.id, "aria-label": `${accion}, ${x.pregunta}`, onclick: () => ir(x.id, [["revision", de === "falta" ? "" : x.id]]) }, accion));
       const lista = (titulo, renglones) => renglones.length > 0 && h("section", {}, h("h2", {}, titulo), renglones);
       return pantalla({ avance: true, pie: true }, h("h1", {}, "Revisa y envía"), h("p", { class: "nota" }, faltan.length ? `Contestaste ${hechas} de ${todas.length}. Puedes enviarlo así y terminar después.` : "Ya está todo lo que necesitamos. Puedes cambiar lo que quieras antes de enviarlo."),
+        todas.some((x) => x.borra && R[x.id] != null && contestada(x)) && h("p", { class: "nota" }, "Cuando lo envíes, lo personal ya no se vuelve a enseñar. Léelo ahora por si quieres cambiar algo."),
         h("form", { id: "pregunta", class: "revision", novalidate: true, onsubmit: (e) => { e.preventDefault(); terminar(); } },
           lista("Esto sí nos falta", faltan.map((x) => renglon(x, leFalta(x, R), contestada(x) ? "Completar" : "Contestar", "falta"))),
           // Lo que no ha contestado y sí hace falta ya está arriba: aquí no se repite.
-          partes.map((parte) => lista(parte, todas.filter((x) => x.parte === parte && (contestada(x) || !x.obligatoria)).map((x) => renglon(x, VD_ENPALABRAS(x, R[x.id], R) || "Sin contestar", contestada(x) ? "Cambiar" : "Contestar"))))));
+          partes.map((parte) => lista(parte, todas.filter((x) => x.parte === parte && (contestada(x) || !x.obligatoria)).map((x) => renglon(x, guardada(x, R) ? "Ya está guardada y no se vuelve a enseñar." : VD_ENPALABRAS(x, R[x.id], R) || "Sin contestar", contestada(x) ? "Cambiar" : "Contestar"))))));
     }
     if (!p || !aplica(p, R)) return regreso.length ? volver() : ir(siguiente(p) || "revision", [], true); // dejó de aplicar: a la que sigue
-    // Según lo que marca cambia cuántas le tocan, así que se cuenta otra vez con cada respuesta.
-    contar = () => { const l = lasSuyas(), i = l.indexOf(p) + 1; $("#donde").textContent = `${p.parte}, ${i} de ${l.length}`; $("#barra").value = i / (l.length + 1); };
+    // El número es de su parte y la barra, de todo. Según lo que marca cambia cuántas le tocan, así que se cuenta otra vez con cada respuesta.
+    contar = () => { const l = lasSuyas(), deLaParte = l.filter((x) => x.parte === p.parte); $("#donde").textContent = `${p.parte}, ${deLaParte.indexOf(p) + 1} de ${deLaParte.length}`; $("#barra").value = (l.indexOf(p) + 1) / (l.length + 1); };
     contar();
     if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     const ayuda = typeof p.ayuda === "function" ? p.ayuda(R) : p.ayuda, aviso = p.aviso && h("p", { class: "aviso-suave" }, p.aviso.texto);
     if (aviso) condicionales.push([aviso, () => p.aviso.si(R, suya(p))]);
-    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), p.reservada && h("p", { class: "privado" }, "Privado"), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
+    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), marcaDe(p, R) && h("p", { class: "marca" }, marcaDe(p, R)), guardada(p, R) && h("p", { class: "aviso-suave" }, aMedias(p, R) ? "Esta la empezaste, pero aquí ya no se ve lo que llevabas. Contéstala completa, porque lo que pongas ahora toma el lugar de lo anterior." : "Esta ya la contestaste y está guardada, por eso sale vacía. Contéstala otra vez solo si quieres cambiar algo."), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
       h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit(e) {
         e.preventDefault();
         if (R[p.id] == null && p.puesto) poner(p, p.puesto);
-        if (!hayDudas(p)) avanzar();
-      } }, p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt]) => h("img", { src, alt, width: 300, height: 300 }))), dibujar[p.tipo](p), campos(p), p.nota && h("p", { class: "nota" }, p.nota), aviso && h("div", { "aria-live": "polite" }, aviso)));
+        if (hayDudas(p)) return;
+        if (!leFalta(p, R)) quedaAMedias(p, false);
+        avanzar();
+      } }, p.animo && h("p", { class: "aviso-suave" }, p.animo), p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt], i) => h("figure", {}, h("img", { src, alt, width: 300, height: 300 }), h("figcaption", {}, String(i + 1))))), p.arriba && h("ul", { class: "conocido" }, p.arriba(R).map((x) => h("li", {}, x))), dibujar[p.tipo](p), campos(p), p.nota && h("p", { class: "nota" }, p.nota), aviso && h("div", { "aria-live": "polite" }, aviso)));
     rotular();
   }
   async function terminar() {
     if (sigue.getAttribute("aria-busy")) return;
     sigue.setAttribute("aria-busy", "true"); falla.hidden = true;
+    for (const p of VD_PREGUNTAS) if (R[p.id] != null) quedaAMedias(p, !!leFalta(p, R));
     const bien = await guardar({ fin: true });
     sigue.removeAttribute("aria-busy");
-    if (bien) { terminado = true; return ir("fin"); }
+    if (bien) {
+      terminado = true;
+      // El servidor ya no vuelve a entregar lo personal con este enlace: aquí tampoco se queda a la vista.
+      for (const p of VD_PREGUNTAS) if (p.borra && R[p.id] != null && !aMedias(p, R)) { delete R[p.id]; delete servidor[p.id]; R._guardadas = [...(R._guardadas || []).filter((x) => x !== p.id), p.id]; }
+      borra ||= new Date(Date.now() + DIAS_PERSONAL * 864e5 - 216e5).toISOString().slice(0, 10); // día en México
+      return ir("fin");
+    }
     falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono. Revisa la conexión e intenta de nuevo."; falla.hidden = false;
   }
   function ir(destino, de = [], reemplaza = false) {
@@ -374,7 +403,7 @@
   }
   /* La que sigue o la anterior de las que le tocan; sin «p», la primera. */
   function siguiente(p, hacia = 1) {
-    for (let i = VD_PREGUNTAS.indexOf(p) + hacia; i >= 0 && i < VD_PREGUNTAS.length; i += hacia) if (aplica(VD_PREGUNTAS[i], R)) return VD_PREGUNTAS[i].id;
+    for (let i = VD_PREGUNTAS.indexOf(p) + hacia; i >= 0 && i < VD_PREGUNTAS.length; i += hacia) if (aplica(VD_PREGUNTAS[i], R) && !(guardada(VD_PREGUNTAS[i], R) && contestada(VD_PREGUNTAS[i]))) return VD_PREGUNTAS[i].id;
     return "";
   }
   /* De vuelta a la revisión o a la tabla, en el renglón de donde salió. */
@@ -400,6 +429,9 @@
     } catch {
       return pantalla({}, h("h1", {}, "No se pudieron abrir las preguntas"), h("div", { class: "pregunta" }, h("p", {}, "Revisa tu conexión. Lo que ya contestaste está guardado."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: abrir }, "Intentar de nuevo"))));
     }
+    // De lo personal que el servidor ya no enseña no se puede saber cuál es más nueva: vale la que está allá, salvo lo que aquí no se alcanzó a guardar.
+    const respaldo = local.leer();
+    local.quitar((servidor._guardadas || []).filter((id) => !respaldo[id]?.fallo));
     conciliar(local.leer());
     guardar();
     paso = terminado ? "fin" : "inicio";

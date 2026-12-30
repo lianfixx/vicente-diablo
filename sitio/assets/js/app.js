@@ -93,7 +93,7 @@
   function ponerIdioma(nuevo) {
     if (nuevo === idioma || !LOCAL[nuevo]) return;
     if (esPortada) { ruta = `/${nuevo}/`; limpiarDireccion(); } // lo que se copie o se comparta abre en ese idioma
-    const cambiar = () => { idioma = nuevo; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
+    const cambiar = () => { idioma = nuevo; raiz.lang = LOCAL[nuevo]; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
     if (document.startViewTransition && !quieto.matches) document.startViewTransition(cambiar); else cambiar();
   }
   $$(".menu a").forEach((a) => { if (a.pathname === location.pathname && !a.hash) a.setAttribute("aria-current", "page"); });
@@ -162,7 +162,7 @@
   }
 
   const VD = window.VD = { consulta,
-    $, $$, t, dinero, simbolo, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [],
+    $, $$, t, dinero, simbolo, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [], colaDelDiablo,
     get idioma() { return idioma; }, get local() { return LOCAL[idioma]; }, get moneda() { return moneda; },
   };
 
@@ -220,9 +220,9 @@
       correoD.setAttribute("aria-invalid", String(clave === "contratar.falta.correo"));
     }
     /** Con los cobros apagados no se pierde la propina: se guarda cuánto y a qué correo mandar el enlace. */
-    async function apuntar(c) {
+    async function apuntar(c, desdeBarra) {
       const correo = correoD.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { avisar("contratar.falta.correo"); correoD.focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { if (correo || !desdeBarra) avisar("contratar.falta.correo"); correoD.focus({ preventScroll: desdeBarra }); return; }
       enviando = true; claveD = claveD || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""); pintarMonto();
       try {
         await enviar("/api/propuesta", { para: "propina", correo, datos: { presupuesto: dinero(c, moneda) }, idioma, sitio: "", clave: claveD });
@@ -270,7 +270,9 @@
       if (!valido(c)) { avisar("donar.limite"); cajaMonto.scrollIntoView({ block: "center" }); campo.focus({ preventScroll: true }); return; }
       avisar("");
       if (estado.abierto === false) {
-        if (!apuntado) { if (boton === dockDar) espera.scrollIntoView({ block: "center" }); await apuntar(c); }
+        // Desde la barra se vuelve arriba: al correo que falta, o a la nota si ya se apuntó.
+        if (boton === dockDar) (apuntado ? nota : espera).scrollIntoView({ block: "center" });
+        if (apuntado) nota.focus({ preventScroll: true }); else await apuntar(c, boton === dockDar);
         return;
       }
       enviando = true; pintarMonto(); cubrir(boton);
@@ -303,15 +305,15 @@
       if (!falla.hidden) avisar(falla.dataset.clave);
     });
 
-    // La barra aparece cuando el botón principal queda atrás y se quita en Contratar y en el pie.
+    // La barra aparece cuando la propina queda atrás y se quita en Contratar y en el pie.
     if ("IntersectionObserver" in window) {
-      const visto = { boton: true, contratar: false, pie: false };
+      const visto = { propina: true, contratar: false, pie: false };
       const ver = (clave) => (es) => {
         const x = es[es.length - 1];
-        visto[clave] = clave === "boton" ? x.isIntersecting || x.boundingClientRect.top > 0 : x.isIntersecting;
-        dock.hidden = visto.boton || visto.contratar || visto.pie;
+        visto[clave] = clave === "propina" ? x.isIntersecting || x.boundingClientRect.top > 0 : x.isIntersecting;
+        dock.hidden = visto.propina || visto.contratar || visto.pie;
       };
-      new IntersectionObserver(ver("boton")).observe(dar);
+      new IntersectionObserver(ver("propina")).observe(forma);
       new IntersectionObserver(ver("contratar"), { rootMargin: "0px 0px -35%" }).observe($("#contratar"));
       new IntersectionObserver(ver("pie")).observe($(".pie"));
       const enlaces = $$(".menu a").filter((l) => l.hash && $(l.hash)), seccion = new IntersectionObserver((es) => es.forEach((x) => {
