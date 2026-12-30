@@ -177,7 +177,6 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await hastaLa("sin_preguntar"); await q.marca("No, esperen siempre mi respuesta"); ok(await p.isVisible("text=Así nadie puede apartar en línea."), "si hay que preguntarle siempre, dice qué cambia");
     await hastaLa("trato"); ok(await p.getAttribute("main a", "href") === "/legal/terminos/", "el trato enlaza las condiciones completas");
     await hastaLa("trato_cancelas"); await q.clic('main button:text-is("Cambiaría algo")'); await p.fill("#r", "La mitad me parece mucho"); await sigue();
-    ok(/Todo se cotiza, se aparta y se paga en tu página\./.test(await p.textContent("main")), "dice que todo se pide en su página");
     await hastaLa("contacto"); await q.llena({ correo: "vicente@" }); await q.clic("#sigue"); ok(await p.isVisible("text=Ese correo no está completo."), "avisa si el correo está incompleto"); await q.llena({ correo: "vicente@ejemplo.mx" });
     await hastaLa("domicilio"); await sigue();
     await hastaLa("fotos"); ok(await p.waitForFunction(() => document.images.length === 12 && [...document.images].every((i) => i.naturalWidth), null, { timeout: 8000 }).then(() => true, () => false), "las fotos cargan");
@@ -196,7 +195,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(q.terminado && r.trato?.ok === true && r.trato.dato.length === 6 && r.trato.pregunta && /^\d{4}-/.test(r.trato.cuando) && r.trato_cancelas.ok === false && r.tabla.dato.some((x) => x.includes("$7,000")), "guarda el texto exacto que aceptó y cuándo");
     ok(!anchas.length, `nada se sale a 320, 390 y 1280 px ${anchas.join(" | ")}`);
     ok(!chicos.length, `los botones miden 44 px o más ${[...new Set(chicos)].join(" | ")}`);
-    ok(new Set(vistas).size === 67, `son 64 preguntas con lo que contestó, portada, revisión y cierre (${new Set(vistas).size})`);
+    ok(new Set(vistas).size === 65, `son 62 preguntas con lo que contestó, portada, revisión y cierre (${new Set(vistas).size})`);
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     await cerrar(p);
   });
@@ -210,7 +209,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       await contestar(p, { formatos: { ops: ["Solo"] }, quien: { ops: ["Personas para su fiesta"] }, donde_tocas: { ops: ["En otras partes de México"] }, intereses: { ops: ["Solo tocar en vivo"] }, sonido: { personas: "80" }, domicilio: { completo: "Calle 1, Centro, 71980" } }[aqui]); await q.clic("#sigue");
       if (aqui === "ocupado" && await cual(p) === aqui) { await q.clic('main button:text-is("Listo")'); await q.clic("#sigue"); }
     }
-    ok(vistas.length === 53 && !vistas.some((x) => /noche|festival|clientes|espera|^europa|derechos|armar/.test(x)), `contesta 53 y nada de negocios ni de Europa (${vistas.length}, ${vistas.filter((x, i) => vistas.indexOf(x) !== i)})`);
+    ok(vistas.length === 51 && !vistas.some((x) => /noche|festival|clientes|espera|^europa|derechos|armar/.test(x)), `contesta 51 y nada de negocios ni de Europa (${vistas.length}, ${vistas.filter((x, i) => vistas.indexOf(x) !== i)})`);
     ok(/Ya está todo lo que necesitamos/.test(await p.textContent("main")), "y no le falta nada");
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     // Lo personal ya se usó y se borró: no se vuelve a preguntar.
@@ -574,6 +573,12 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       const v = await nueva(); await v.ir(`/?quien=${quien}`); await v.waitForURL("**/contrataciones/**");
       ok(await v.isChecked(`[name=para][value=${valor}]`), `el enlace de antes, ?quien=${quien}, lleva a la página nueva con «${valor}» elegido`); await cerrar(v);
     }
+    // Lo elegido queda en la dirección, el título cabe al cambiar de idioma y en tableta el botón del video no tapa a nadie.
+    const x = await nueva({ viewport: { width: 768, height: 1024 } }); await x.ir("/contrataciones/?para=marca&idioma=es"); await opcion(x, "para", "bar"); await x.waitForFunction(() => document.querySelector("#sol").dataset.foto === "bar");
+    ok(new URL(x.url()).search === "?para=bar", "lo elegido queda en la dirección"); await x.reload(); ok(await x.isChecked("[name=para][value=bar]"), "y al recargar sigue elegido");
+    ok(await x.locator("#ver").evaluate((e) => e.offsetWidth < 45), "en tableta el botón del video es solo el triángulo");
+    for (const l of ["nl", "en", "fr", "es"]) { await idioma(x, l); await opcion(x, "para", "disquera"); ok(await x.locator("#palabra").evaluate((e) => { const c = e.getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth; }), `el título cabe en ${l}`); }
+    await cerrar(x);
     const p = await nueva(), enviadas = [];
     let respuesta = { status: 422, json: { error: "datos", campos: ["correo"] } };
     await p.route("**/api/propuesta", (r) => { enviadas.push(r.request().postDataJSON()); return respuesta ? r.fulfill(respuesta) : r.abort(); });

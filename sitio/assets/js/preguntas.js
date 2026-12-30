@@ -201,7 +201,7 @@
         { id: "quien", tipo: "una", etiqueta: "¿Quién hace tus facturas?", falta: "decir quién hace tus facturas", columnas: 1, opciones: ["Yo", CONTADOR, "Nadie todavía"], si: (r, v) => DADO_DE_ALTA.includes(v.op) },
         { id: "correo", tipo: "correo", opcional: true, etiqueta: "¿A qué correo le mandamos los datos?", ayuda: "Pídele permiso antes de darnos su correo.", si: (r, v) => DADO_DE_ALTA.includes(v.op) && v.quien === CONTADOR },
         { id: "papeles", tipo: "varias", opcional: true, suelto: true, etiqueta: "¿Cuáles de estos papeles ya tienes?", ayuda: "Algunas empresas y gobiernos los piden antes de pagarte. Aquí solo dinos cuáles tienes, no los mandes.", si: (r) => acepta(r, "hotel", "casino", "festival", "empresa", "gobierno"), columnas: 1, sola: ["Ninguno todavía", "No sé qué son"],
-          opciones: ["Constancia del SAT de que voy al corriente", "Firma electrónica del SAT vigente", "Estado de cuenta a mi nombre", "Comprobante de domicilio", "Seguro por daños a otras personas", "Registro REPSE", "Ninguno todavía", "No sé qué son"] }],
+          opciones: ["Constancia del SAT de que voy al corriente", "Firma electrónica del SAT vigente", "Comprobante de domicilio", "Seguro por daños a otras personas", "Registro REPSE", "Ninguno todavía", "No sé qué son"] }],
         aviso: { si: (r, v) => DADO_DE_ALTA.includes(v.op), texto: "El IVA va dentro de los precios que vas a poner. Si cobras $11,600, $10,000 son de tu trabajo y $1,600 de IVA." } },
     ]],
 
@@ -322,8 +322,7 @@
 
     ["Tus días y tus viajes", [
       { id: "agenda", tipo: "una", obligatoria: true, animo: "Ya pasó lo más largo. Faltan tus días, los acuerdos y lo que viene. Si quieres, cierra y sigue mañana.", pregunta: "¿Alguien más te consigue fechas?", ayuda: "Para que ninguna fecha se te cruce con otra.", opciones: ["No, solo yo", "Un amigo o un músico", AGENCIA], campos: [
-        { id: "libre", tipo: "una", etiqueta: "¿Puedes tocar también por tu lado?", falta: "decir si puedes tocar también por tu lado", opciones: ["Sí", TODO_POR_AHI], si: (r, v) => v.op === AGENCIA }],
-        aviso: { si: (r, v) => v.op === AGENCIA && v.libre === TODO_POR_AHI, texto: "Platícalo con Emi antes de enviar esto, para que no se te crucen los compromisos." } },
+        { id: "libre", tipo: "una", etiqueta: "¿Puedes tocar también por tu lado?", falta: "decir si puedes tocar también por tu lado", opciones: ["Sí", TODO_POR_AHI], si: (r, v) => v.op === AGENCIA }] },
       { id: "temporada", tipo: "grupo", obligatoria: true, si: (r) => enMexico(r) || enEuropa(r), pregunta: "¿Por dónde andas durante el año?", ayuda: (r) => `Así te buscamos fechas donde ya vas a estar.${enEuropa(r) ? " Si no marcas un mes, contamos con que estás en México." : ""}`, campos: [
         { ...enMeses("mallorca", "En Mallorca", [CAMBIA, NO_VOY]), falta: "decir en qué meses estás en Mallorca", si: enEuropa }, { ...enMeses("holanda", "En Países Bajos", [CAMBIA, NO_VOY]), falta: "decir en qué meses estás en Países Bajos", si: enEuropa },
         { id: "otro", opcional: true, etiqueta: "¿Vas a otro lugar cada año?", ayuda: "Dinos cuál y en qué meses." },
@@ -382,16 +381,6 @@
         "Por ejemplo, si el evento cuesta $10,000 y cancelas cinco días antes, se le devuelve lo que pagó y le pagas otros $10,000.",
         "Si la presentación sale mal por algo tuyo, se le regresa al menos el 20 % de lo que pagó. En los dos casos puede pedir también que le pagues otros daños."],
         { ayuda: "Quien te contrata también paga si cancela, según cuánto falte. La diferencia es con más de 30 días. A esa persona se le devuelve su dinero y a ti te cuesta el 20 %.", botones: ["Sí, de acuerdo", "Cambiaría algo"], corregir: "¿Qué cambiarías?" }),
-      confirmar("trato_trabajo", "Así trabajamos desde ahora. ¿Estás de acuerdo?", [
-        "Todo se cotiza, se aparta y se paga en tu página. Los pagos los recibe Sistemas Digitales, de Emi, que lleva tu página y los cobros por encargo tuyo, como dicen las condiciones. Si alguien te busca por fuera, le mandas el enlace.",
-        "Si un bar te paga en persona esa noche, nos dices cuánto fue y queda anotado.",
-        "Antes de decir que sí a otra cosa, le avisas a Emi para bloquear ese día. Lo que ya tenías cerrado sigue como lo acordaste.",
-        "Tus precios valen hasta que avises. Un cambio no toca las fechas ya apartadas.",
-        "En línea solo se aparta un evento por día. Si puedes con otro, lo vemos contigo. Si es en otra parte de México, tampoco se aparta en línea el día de antes ni el de después.",
-        "Tú les pagas a tus músicos y todos tienen 18 años o más. Si te falta uno, llevas a otro que toque lo mismo.",
-        "Si se empieza tarde por causa de quien organiza, terminas a la hora acordada o te paga la hora extra.",
-        "Puedes parar la música si hay riesgo para la gente o para el equipo."],
-        { enlace: ["/legal/terminos/", "Ver las condiciones completas"], botones: ["Sí, de acuerdo", "Cambiaría algo"], corregir: "¿Qué cambiarías?" }),
       confirmar("permiso", "Así se usan tu imagen y tu música. ¿Das permiso?", [
         "Tu página usa tu nombre, tu logotipo, tus fotos, tus videos y avances de tus canciones, también para anunciar tus presentaciones.",
         "Quien te contrata puede anunciar esa fecha con tu nombre, tu logotipo y una foto. La gente puede grabarte con su teléfono para uso personal.",
@@ -403,14 +392,13 @@
     ]],
 
     ["Dónde encontrarte", [
-      { id: "contacto", tipo: "grupo", obligatoria: true, pregunta: "¿Dónde te encontramos?", ayuda: "No sale en tu página. A quien ya pagó, Emi le pasa un día antes el teléfono que digas para ese día.", campos: [
+      { id: "contacto", tipo: "grupo", obligatoria: true, pregunta: "¿Dónde te encontramos?", ayuda: "No sale en tu página. Un día antes del evento le pasamos a quien te contrató el teléfono que digas para ese día.", campos: [
         { id: "whatsapp", tipo: "telefono", etiqueta: "WhatsApp", falta: "el WhatsApp", une: " ", autocompletar: "tel" },
         { id: "correo", tipo: "correo", etiqueta: "Correo", falta: "el correo", une: " ", autocompletar: "email" },
         { id: "dia", tipo: "una", etiqueta: "El día del evento, ¿a quién llaman?", falta: "decir a quién llaman el día del evento", opciones: ["A mí", "A alguien que va conmigo"] },
         { id: "acompana", etiqueta: "¿Quién y en qué número?", falta: "decir quién y en qué número", si: (r, v) => v.dia === "A alguien que va conmigo" },
         { id: "idiomas", tipo: "varias", etiqueta: "¿En qué idiomas hablas con quien te contrata?", falta: "decir en qué idiomas hablas", columnas: 3, opciones: ["Español", "Inglés", "Francés", "Neerlandés", "Italiano", "Otro"], lee: (v) => minuscula(unir(v.idiomas.map((x, i) => (x === "Otro" ? minuscula(limpio(v.otro)) || "otro" : i ? minuscula(x) : x)))) },
         { id: "otro", etiqueta: "¿Cuál otro?", falta: "decir qué otro idioma", callado: true, si: (r, v) => v.idiomas?.includes("Otro") }] },
-      { id: "cuenta", tipo: "una", obligatoria: true, pregunta: "¿Dónde quieres recibir tu dinero?", ayuda: "Solo dinos dónde. El número de cuenta y los detalles de tus pagos los ves directo con Emi.", opciones: ["En una cuenta de México", "En una cuenta de Europa", "Según dónde toque", "De otra forma, lo platico con Emi", "Todavía no tengo cuenta a mi nombre"] },
       { id: "domicilio", tipo: "grupo", obligatoria: true, publica: true, pregunta: "¿Qué nombre y dirección ponemos en tu página?", ayuda: "La ley pide que quien contrata los vea antes de pagar, así que cualquiera los va a poder ver.", puesto: { nombre: "Vicente García Torres" }, campos: [
         { id: "nombre", etiqueta: "Tu nombre completo, como sale en tu INE", ayuda: "Con él se hacen tus contratos.", falta: "tu nombre completo", autocompletar: "name" },
         { id: "completo", tipo: "largo", etiqueta: "Calle y número, colonia, municipio, estado y código postal", ayuda: "No tiene que ser la de tu casa. Puede ser otra donde recibas avisos.", falta: "la dirección", autocompletar: "street-address", maximo: 300, lee: (v) => limpio(v.completo), pelon: true,

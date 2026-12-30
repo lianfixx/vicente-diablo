@@ -53,9 +53,9 @@ const R = {
 const con = (cambios) => ({ ...R, ...cambios });
 
 grupo("las preguntas", () => {
-  es("son 64, en doce partes seguidas", [P.length, P.map((x) => x.parte).filter((x, i, t) => x !== t[i - 1])], [64, ["Para conocerte", "Cómo tocas", "Con quién y dónde", "Cómo te va hoy", "Fiestas y eventos", "Bares, hoteles y casinos", "Festivales, empresas y gobierno", "Tus reglas", "Tus días y tus viajes", "Los acuerdos", "Dónde encontrarte", "Tu música y lo que viene"]]);
-  es("sin nombres repetidos", new Set(P.map((x) => x.id)).size, 64);
-  es("ninguna pregunta repite el título de otra", new Set(P.map((x) => x.pregunta)).size, 64);
+  es("son 62, en doce partes seguidas", [P.length, P.map((x) => x.parte).filter((x, i, t) => x !== t[i - 1])], [62, ["Para conocerte", "Cómo tocas", "Con quién y dónde", "Cómo te va hoy", "Fiestas y eventos", "Bares, hoteles y casinos", "Festivales, empresas y gobierno", "Tus reglas", "Tus días y tus viajes", "Los acuerdos", "Dónde encontrarte", "Tu música y lo que viene"]]);
+  es("sin nombres repetidos", new Set(P.map((x) => x.id)).size, 62);
+  es("ninguna pregunta repite el título de otra", new Set(P.map((x) => x.pregunta)).size, 62);
   es("las que usa el panel siguen ahí", ["trato", "trato_cancelas", "tabla", "permiso", "domicilio", "ocupado", "sin_preguntar"].every((id) => p(id)));
   es("las condicionales", P.filter((x) => x.si).map((x) => x.id), ["armar", "sonido", "horas", "precio_costa", "hora_extra", "cortas", "precio_mexico", "precio_europa", "noche", "precio_noche", "noches", "festival", "clientes", "espera", "temporada", "viaje", "viajan", "europa", "derechos", "musica_desde"]);
   es("las que se pueden saltar", P.filter((x) => !x.obligatoria).map((x) => x.id), ["recuerdo", "lugares", "gracias", "algo_mas"]);
@@ -71,7 +71,8 @@ grupo("las preguntas", () => {
   es("lo ya borrado no se vuelve a preguntar", [P.filter((x) => aplica(x, { _borrado: "2027-03-01T00:00:00Z" }) && x.borra).length, falta("apodo", {}), falta("apodo", { _borrado: "2027-03-01T00:00:00Z" })], [0, "Sin contestar", ""]);
   es("el domicilio se publica, y se dice al preguntarlo", [p("domicilio").publica, /cualquiera los va a poder ver/.test(p("domicilio").ayuda) && /No tiene que ser la de tu casa/.test(p("domicilio").campos[1].ayuda)], [true, true]);
   es("su teléfono y su correo no se publican", /^No sale en tu página/.test(p("contacto").ayuda) && !p("contacto").puesto);
-  es("el número de cuenta no se escribe aquí", /número de cuenta.*directo con Emi/.test(p("cuenta").ayuda) && !p("cuenta").campos);
+  // Emi pidió que aquí no vaya quién recibe los pagos ni a qué cuenta: eso se ve aparte.
+  es("no pregunta por cuentas de banco ni dice quién recibe los pagos", /Sistemas Digitales|número de cuenta|estado de cuenta/i.test(JSON.stringify([P.map((x) => [x, typeof x.ayuda === "function" ? x.ayuda(R) : "", x.muestra?.(R)]), CONFIANZA])), false);
   es("ningún teléfono escrito en las preguntas, que cualquiera puede leer", /\+?\d[\d\s]{9,}\d/.test(JSON.stringify(P)), false);
   // Todo lo que se lee en pantalla.
   const leidos = [];
@@ -92,8 +93,8 @@ grupo("cantidades y texto", () => {
 grupo("qué aplica", () => {
   const con_ = (...ops) => ({ quien: { ops } }), de = (parte, r) => P.filter((x) => x.parte === parte && aplica(x, r)).length;
   const tocaEn = (...ops) => ({ donde_tocas: { ops } }), SOLO_COSTA = tocaEn("Solo en la costa"), SIN_EUROPA = tocaEn("En otras partes de México");
-  es("quien solo hace fiestas en México contesta 54", suyas({ ...con_("Personas para su fiesta"), ...SIN_EUROPA }).length, 54);
-  es("y si solo toca en la costa, 50", suyas({ ...con_("Personas para su fiesta"), ...SOLO_COSTA }).length, 50);
+  es("quien solo hace fiestas en México contesta 52", suyas({ ...con_("Personas para su fiesta"), ...SIN_EUROPA }).length, 52);
+  es("y si solo toca en la costa, 48", suyas({ ...con_("Personas para su fiesta"), ...SOLO_COSTA }).length, 48);
   es("de lo que no toca no se le pregunta", [SOLO_COSTA, SIN_EUROPA, tocaEn("En Europa")].map((r) => ["precio_mexico", "precio_europa", "temporada", "viaje", "viajan"].filter((id) => aplica(p(id), { ...con_("Personas para su fiesta"), ...r }))), [[], ["precio_mexico", "temporada", "viaje", "viajan"], ["precio_europa", "temporada", "viaje", "viajan"]]);
   es("si en la costa cobra el viaje, sí se le pregunta cómo viaja", ["viaje", "viajan"].map((id) => aplica(p(id), { ...SOLO_COSTA, zona_costa: { ops: ["Huatulco"], resto: "Cobro lo mismo más el viaje" } })), [true, true]);
   es("y no ve nada de bares, festivales ni empresas", ["Bares, hoteles y casinos", "Festivales, empresas y gobierno"].map((x) => de(x, con_("Personas para su fiesta"))), [0, 0]);

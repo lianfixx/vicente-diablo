@@ -25,8 +25,8 @@ const PARA = {
   festival: "Cotización a festivales y foros, contrato", clientes: "Cotización a empresas, gobierno y causas, uso de imagen", fechas_altas: "Cotización, precios del año siguiente", rebaja: "Respuesta a solicitudes, cotización", regateo: "Qué contestar si ofrecen menos", espera: "Cotización y contrato con negocios y gobierno",
   no_hago: "Condiciones, respuesta a solicitudes, contrato", tabla: "Panel, portada y cotización", agenda: "Que no se crucen fechas, saber si alguien más lo contrata", temporada: "Dónde y cuándo buscarle fechas", ocupado: "Días ocupados y conciertos del panel, portada", aviso: "Respuesta a solicitudes con poco tiempo",
   sin_preguntar: "Si se puede apartar en línea, operación diaria", viaje: "Cotización de viaje, contrato", viajan: "Boletos, cuartos y equipaje de la cotización", europa: "Cotización en Europa, avisar a tiempo quién tramita el permiso, factura allá",
-  trato: "Condiciones publicadas, contrato", atrasos: "Qué se contesta cuando se atrasan o cambian de día", trato_cancelas: "Condiciones publicadas, contrato", trato_trabajo: "Contrato, calendario, todo se pide por la página", permiso: "Toda la página, carteles de quien contrata, condiciones",
-  contacto: "Avisos del panel, contacto del día del evento", cuenta: "A dónde se le deposita", domicilio: "Reserva, cotización, aviso de privacidad, condiciones, contrato", metas: "Qué buscarle primero", viene: "Lo nuevo en la portada, cuándo anunciarlo", intereses: "Página de contrataciones, respuesta a propuestas",
+  trato: "Condiciones publicadas, contrato", atrasos: "Qué se contesta cuando se atrasan o cambian de día", trato_cancelas: "Condiciones publicadas, contrato", permiso: "Toda la página, carteles de quien contrata, condiciones",
+  contacto: "Avisos del panel, contacto del día del evento", domicilio: "Reserva, cotización, aviso de privacidad, condiciones, contrato", metas: "Qué buscarle primero", viene: "Lo nuevo en la portada, cuándo anunciarlo", intereses: "Página de contrataciones, respuesta a propuestas",
   derechos: "Respuesta a disqueras, cine y marcas, contrato", musica_desde: "Respuesta a disqueras, cine, marcas y otros artistas", fotos: "Créditos de las fotos", gracias: "Página de gracias", algo_mas: "Lo que corresponda",
 };
 /* En papel no se esconde nada: se dice cuándo toca contestar. */
@@ -102,7 +102,7 @@ article { break-inside: avoid; padding: 0 0 12pt; } h3 { font-size: 11.5pt; line
 .campos { margin-top: 5pt; } .campos li { display: grid; grid-template-columns: 13.5em 1fr; gap: 10pt; padding: 3.5pt 0; border-top: .5pt solid #E6DEDF; } .campos b { font-weight: 600; } .campos div:not(.lineas) { display: flex; flex-wrap: wrap; gap: 2pt 13pt; } span { white-space: nowrap; }
 u { display: inline-block; height: 1.05em; border-bottom: .75pt solid #8C7D82; text-decoration: none; vertical-align: baseline; } .lineas i { display: block; height: 19pt; border-bottom: .75pt solid #B9ADB1; }
 table { width: 100%; margin-top: 5pt; border-collapse: collapse; font-size: 9.5pt; } th, td { height: 19pt; padding: 2pt 5pt; border: .5pt solid #B9ADB1; text-align: left; } th { font-weight: 600; } td:nth-child(2), td:nth-child(3) { width: 12%; } td:nth-child(4) { width: 9%; } td:first-child { width: 25%; } td:last-child { width: 16%; }
-.fotos { display: flex; flex-wrap: wrap; gap: 8pt; margin-top: 5pt; } .fotos figure { margin: 0; } .fotos img { display: block; width: 70pt; height: 70pt; object-fit: cover; border-radius: 3pt; } .fotos figcaption { font-weight: 600; text-align: center; } .escribe { margin-top: 5pt; font-weight: 600; }
+.fotos { display: flex; flex-wrap: wrap; gap: 8pt; margin-top: 5pt; } .fotos figure { margin: 0; } .fotos img { display: block; width: 78pt; height: 60pt; object-fit: contain; border-radius: 3pt; background: #F3ECE2; } .fotos figcaption { font-weight: 600; text-align: center; } .escribe { margin-top: 5pt; font-weight: 600; }
 </style><h1>Cuestionario para Vicente</h1><div class="entrada">${ENTRADA.map((t) => `<p>${e(t)}</p>`).join("")}</div>
 ${porParte.map(([parte, lista]) => `<h2>${e(parte)}</h2>${lista.map((p) => {
   const x = partes(p), largo = Math.max(0, ...x.opciones.map((o) => String(o).length)), junta = x.opciones.join("").length < 75 ? " juntas" : largo < 42 && x.opciones.length > 4 ? " dos" : "";
@@ -118,12 +118,12 @@ ${x.escribe != null ? `${x.escribe ? `<p class="escribe">${e(x.escribe)}</p>` : 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const navegador = await chromium.launch(), pagina = await navegador.newPage();
 await pagina.setContent(html, { waitUntil: "load" });
-// Las fotos van del tamaño en que se imprimen: enteras, el PDF pesa 4 MB.
+// Las fotos van del tamaño en que se imprimen: con las originales, el PDF pesa 4 MB.
 await pagina.evaluate(async () => {
   await document.fonts.ready;
   for (const i of document.images) {
-    const c = document.createElement("canvas"), lado = Math.min(i.naturalWidth, i.naturalHeight); c.width = c.height = 260;
-    c.getContext("2d").drawImage(i, (i.naturalWidth - lado) / 2, (i.naturalHeight - lado) / 2, lado, lado, 0, 0, 260, 260);
+    const c = document.createElement("canvas"), k = 330 / Math.max(i.naturalWidth, i.naturalHeight); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+    c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
     i.src = c.toDataURL("image/jpeg", 0.8); await i.decode();
   }
 });

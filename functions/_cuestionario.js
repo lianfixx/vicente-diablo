@@ -15,7 +15,7 @@ export const SE_QUEDAN = [
   "historia", "lugares", "formatos", "donde_tocas", "armar", "ambiente", "pedidos", "reparto", "tecnica", "al_llegar", "quien", "zona_costa", "sonido", "factura", "horas", "precio_costa",
   "hora_extra", "cortas", "precio_mexico", "precio_europa", "noche", "precio_noche", "noches", "festival", "clientes", "fechas_altas", "rebaja",
   "regateo", "espera", "no_hago", "tabla", "agenda", "temporada", "ocupado", "aviso", "sin_preguntar", "viaje", "viajan", "europa", "trato",
-  "atrasos", "trato_cancelas", "trato_trabajo", "permiso", "contacto", "cuenta", "domicilio", "intereses", "derechos", "musica_desde", "fotos",
+  "atrasos", "trato_cancelas", "permiso", "contacto", "domicilio", "intereses", "derechos", "musica_desde", "fotos",
   "gracias",
 ];
 export const DIAS_PROMETIDOS = 60, DIAS_ENVIADO = 25, DIAS_A_MEDIAS = 60;

@@ -276,7 +276,7 @@ Las empresas y muchos hoteles la piden. Si no puedes o no sabes, no pasa nada.
 - ¿Te darías de alta para tocar donde piden factura? ☐ Sí   ☐ Primero quiero entenderlo   ☐ Por ahora no
 - ¿Quién hace tus facturas? ☐ Yo   ☐ Mi contador o contadora   ☐ Nadie todavía
 - ¿A qué correo le mandamos los datos? (pídele permiso antes de darnos su correo) ______________________________
-- ¿Cuáles de estos papeles ya tienes? (algunas empresas y gobiernos los piden antes de pagarte. Aquí solo dinos cuáles tienes, no los mandes) ☐ Constancia del SAT de que voy al corriente   ☐ Firma electrónica del SAT vigente   ☐ Estado de cuenta a mi nombre   ☐ Comprobante de domicilio   ☐ Seguro por daños a otras personas   ☐ Registro REPSE   ☐ Ninguno todavía   ☐ No sé qué son
+- ¿Cuáles de estos papeles ya tienes? (algunas empresas y gobiernos los piden antes de pagarte. Aquí solo dinos cuáles tienes, no los mandes) ☐ Constancia del SAT de que voy al corriente   ☐ Firma electrónica del SAT vigente   ☐ Comprobante de domicilio   ☐ Seguro por daños a otras personas   ☐ Registro REPSE   ☐ Ninguno todavía   ☐ No sé qué son
 
 <sub>Se usa en: Contrato, cotización y alta de proveedor con empresas.</sub>
 
@@ -813,25 +813,7 @@ Quien te contrata también paga si cancela, según cuánto falte. La diferencia 
 
 <sub>Se usa en: Condiciones publicadas, contrato.</sub>
 
-### 52. Así trabajamos desde ahora. ¿Estás de acuerdo?
-
-- Todo se cotiza, se aparta y se paga en tu página. Los pagos los recibe Sistemas Digitales, de Emi, que lleva tu página y los cobros por encargo tuyo, como dicen las condiciones. Si alguien te busca por fuera, le mandas el enlace.
-- Si un bar te paga en persona esa noche, nos dices cuánto fue y queda anotado.
-- Antes de decir que sí a otra cosa, le avisas a Emi para bloquear ese día. Lo que ya tenías cerrado sigue como lo acordaste.
-- Tus precios valen hasta que avises. Un cambio no toca las fechas ya apartadas.
-- En línea solo se aparta un evento por día. Si puedes con otro, lo vemos contigo. Si es en otra parte de México, tampoco se aparta en línea el día de antes ni el de después.
-- Tú les pagas a tus músicos y todos tienen 18 años o más. Si te falta uno, llevas a otro que toque lo mismo.
-- Si se empieza tarde por causa de quien organiza, terminas a la hora acordada o te paga la hora extra.
-- Puedes parar la música si hay riesgo para la gente o para el equipo.
-
-- ☐ Sí, de acuerdo
-- ☐ Cambiaría algo
-
-¿Qué cambiarías? ________________
-
-<sub>Se usa en: Contrato, calendario, todo se pide por la página.</sub>
-
-### 53. Así se usan tu imagen y tu música. ¿Das permiso?
+### 52. Así se usan tu imagen y tu música. ¿Das permiso?
 
 - Tu página usa tu nombre, tu logotipo, tus fotos, tus videos y avances de tus canciones, también para anunciar tus presentaciones.
 - Quien te contrata puede anunciar esa fecha con tu nombre, tu logotipo y una foto. La gente puede grabarte con su teléfono para uso personal.
@@ -849,9 +831,9 @@ Quien te contrata también paga si cancela, según cuánto falte. La diferencia 
 
 ## Parte 11. Dónde encontrarte
 
-### 54. ¿Dónde te encontramos?
+### 53. ¿Dónde te encontramos?
 
-No sale en tu página. A quien ya pagó, Emi le pasa un día antes el teléfono que digas para ese día.
+No sale en tu página. Un día antes del evento le pasamos a quien te contrató el teléfono que digas para ese día.
 
 - WhatsApp ______________________________
 - Correo ______________________________
@@ -861,19 +843,7 @@ No sale en tu página. A quien ya pagó, Emi le pasa un día antes el teléfono 
 
 <sub>Se usa en: Avisos del panel, contacto del día del evento.</sub>
 
-### 55. ¿Dónde quieres recibir tu dinero?
-
-Solo dinos dónde. El número de cuenta y los detalles de tus pagos los ves directo con Emi.
-
-- ☐ En una cuenta de México
-- ☐ En una cuenta de Europa
-- ☐ Según dónde toque
-- ☐ De otra forma, lo platico con Emi
-- ☐ Todavía no tengo cuenta a mi nombre
-
-<sub>Se usa en: A dónde se le deposita.</sub>
-
-### 56. ¿Qué nombre y dirección ponemos en tu página?
+### 54. ¿Qué nombre y dirección ponemos en tu página?
 
 *Sale en tu página*
 
@@ -886,7 +856,7 @@ La ley pide que quien contrata los vea antes de pagar, así que cualquiera los v
 
 ## Parte 12. Tu música y lo que viene
 
-### 57. ¿Qué te gustaría lograr en uno o dos años?
+### 55. ¿Qué te gustaría lograr en uno o dos años?
 
 *Personal*
 
@@ -910,7 +880,7 @@ Con esto decidimos qué buscarte primero.
 
 <sub>Se usa en: Qué buscarle primero.</sub>
 
-### 58. ¿Qué viene en tu música?
+### 56. ¿Qué viene en tu música?
 
 *Personal*
 
@@ -924,7 +894,7 @@ Cuenta aunque todavía sea una idea.
 
 <sub>Se usa en: Lo nuevo en la portada, cuándo anunciarlo.</sub>
 
-### 59. Además de tocar en vivo, ¿qué te interesa?
+### 57. Además de tocar en vivo, ¿qué te interesa?
 
 *Sale en tu página*
 
@@ -937,7 +907,7 @@ Cuenta aunque todavía sea una idea.
 
 <sub>Se usa en: Página de contrataciones, respuesta a propuestas.</sub>
 
-### 60. ¿De quién son tus canciones?
+### 58. ¿De quién son tus canciones?
 
 *Solo si te interesa grabar, cine o disquera*
 
@@ -955,7 +925,7 @@ Es lo primero que pregunta una disquera o quien quiere usar una.
 
 <sub>Se usa en: Respuesta a disqueras, cine y marcas, contrato.</sub>
 
-### 61. ¿Cómo trabajas cuando no es tocar en vivo?
+### 59. ¿Cómo trabajas cuando no es tocar en vivo?
 
 *Solo si te interesa grabar, escribir, cine o disquera*
 
@@ -969,7 +939,7 @@ En los precios pon lo menos que cobrarías, en pesos. De ahí se sube según el 
 
 <sub>Se usa en: Respuesta a disqueras, cine, marcas y otros artistas.</sub>
 
-### 62. ¿Quién te tomó estas fotos?
+### 60. ¿Quién te tomó estas fotos?
 
 *Sale en tu página*
 
@@ -996,7 +966,7 @@ Son las de tus dos páginas. Dinos por número quién tomó cada una, para poner
 
 <sub>Se usa en: Créditos de las fotos.</sub>
 
-### 63. ¿Qué le decimos a quien te deja una propina?
+### 61. ¿Qué le decimos a quien te deja una propina?
 
 *Sale en tu página · Se puede saltar*
 
@@ -1008,7 +978,7 @@ Son las de tus dos páginas. Dinos por número quién tomó cada una, para poner
 
 <sub>Se usa en: Página de gracias.</sub>
 
-### 64. ¿Qué se nos pasó preguntarte?
+### 62. ¿Qué se nos pasó preguntarte?
 
 *Personal · Se puede saltar*
 
