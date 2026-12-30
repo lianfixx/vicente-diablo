@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 2026-12-30 · Fotos enteras, menos adornos y discos al día
+- Agente: Claude Code
+- Solicitud: Emi, 30/12/2026: que la página se vea más limpia, fresca y profesional sin quitar secciones ni herramientas; que ya no haya fotos recortadas; que «Con banda» muestre una banda; que la portada de `/contrataciones/` sea una foto nítida; e investigar bien los discos.
+- Portada: una sola foto a pantalla completa en lugar de la figura recortada con sol, palmas y anillos. La ola pasa de cuatro franjas a dos y su orilla cambia de color con la cantidad. La luz de WebGL queda sobre la foto y sube con la cantidad; los hongos solo salen con las cantidades grandes. Siguen igual el título, el monto con cuernos, las púas, la cola, la ruta, el papel picado, el jardín del pie y los cuatro idiomas.
+- «Llévalo a tu fiesta», `/gracias/`, la cotización, el cartel del código QR y las imágenes que se ven al compartir usan fotos enteras. `/contrataciones/` tiene su propia imagen para compartir. Las hace `herramientas/compartir.mjs`.
+- `/contrataciones/`: foto de escenario a pantalla completa, foto de la banda completa, las portadas de sus dos álbumes y una opción nueva para gobiernos y causas, que llega al panel.
+- Ruta: todas las fotos con la misma proporción, y la de Ámsterdam es otra, frente al Rijksmuseum.
+- Discos: se agregaron Dirt Surf (reggae), del 26/12/2026, y Me dicen El Diablo, de 2024. El texto dice sus dos álbumes y lo más nuevo. Datos, portadas y avances de Apple Music. Dirt Surf y Me dicen El Diablo ofrecen solo Apple Music porque no se pudo confirmar su enlace exacto de Spotify.
+- Procedencia de las fotos nuevas, todas publicadas: la portada, del canal de YouTube de Vicente; el escenario y el acordeón, de la galería de The Latin Experience (thelatinxperience.com), 2024; la banda, de un video suyo de 2022 en YouTube (CoJxyf8OJIU); Ámsterdam, de su Linktree. No se retocó a ninguna persona.
+- Se quitaron siete imágenes que ya no se usan. Siguen en el historial.
+- Archivos: `sitio/`, `functions/api/propuesta.js`, `herramientas/`, `documentos/cuestionario-vicente.pdf`, `pruebas/`, `AGENTS.md`.
+- Verificación: `pruebas/servidor.mjs` (983), `pruebas/preguntas.mjs` (127), `pruebas/verificar.py`, y el recorrido del navegador contra la vista previa. Portada y `/contrataciones/` miradas en nueve tamaños, de 320 a 1920 px, y en celular acostado.
+- Pendiente: que Vicente diga quién tomó cada foto y si se pueden usar. La pregunta 42 del cuestionario ya muestra las nuevas.
+
 ## 2026-12-30 · Cuestionario para fiestas y negocios, y todo se pide por la página
 - Agente: Claude Code
 - Solicitud: Emi, 30/12/2026: que las preguntas para Vicente contemplen bien a las personas y también a antros, bares, festivales y demás; quitar de la página su WhatsApp y su número; quitar «Para anunciarlo»; que todas las contrataciones se gestionen por la página.

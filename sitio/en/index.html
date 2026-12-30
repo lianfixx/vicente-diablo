@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vicente Diablo · Live music from the coast of Oaxaca</title>
 <meta name="description" content="The Devil doesn’t want your soul, a tip will do. Listen to Vicente Diablo and book him for your party on the Oaxaca coast, elsewhere in Mexico or in Europe.">
-<meta name="theme-color" content="#F9D45F">
+<meta name="theme-color" content="#050529">
 <meta property="og:title" content="The Devil doesn’t want your soul. A tip will do.">
 <meta property="og:description" content="Vicente Diablo plays cumbia, salsa, reggae and Mexican songs. Have a listen and bring him to your party.">
 <meta property="og:url" content="https://vicente-diablo.pages.dev/en/">
@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://vicente-diablo.pages.dev/og-en.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Vicente Diablo laughing as he plays the guitar">
+<meta property="og:image:alt" content="Vicente Diablo laughing at the microphone in a flowered shirt">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://vicente-diablo.pages.dev/en/">
 <link rel="alternate" hreflang="es" href="https://vicente-diablo.pages.dev/es/">
@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/diablo-titular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" imagesrcset="/images/vicente-guitarra-640.webp 640w, /images/vicente-guitarra.webp 974w" imagesizes="(min-width: 60rem) 54vw, 100vw" fetchpriority="high">
+<link rel="preload" as="image" imagesrcset="/images/vicente-portada-760.webp 760w, /images/vicente-portada-1300.webp 1300w, /images/vicente-portada.webp 2200w" imagesizes="max(100vw, 178svh)" fetchpriority="high">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/sitio.css">
 <script src="/assets/js/telon.js"></script>
@@ -66,30 +66,23 @@
 <main id="contenido">
   <section class="donar" id="donar" aria-labelledby="donar-titulo">
     <div class="arriba">
-      <canvas class="cielo" id="cielo" aria-hidden="true"></canvas>
       <h1 id="donar-titulo" data-t="donar.titulo">The Devil doesn’t want your soul.</h1>
       <div class="escena">
-        <svg class="planta palma-1" viewBox="0 0 288 314" aria-hidden="true"><use href="/assets/img/papel.svg#palma"/></svg>
-        <svg class="planta palma-2" viewBox="0 0 288 314" aria-hidden="true"><use href="/assets/img/papel.svg#palma"/></svg>
-        <div class="quien">
-          <svg class="sol" id="sol" viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cabeza"/></svg>
-          <img class="vicente" srcset="/images/vicente-guitarra-640.webp 640w, /images/vicente-guitarra.webp 974w" sizes="(min-width: 60rem) 54vw, 100vw" src="/images/vicente-guitarra.webp" width="974" height="630" alt="Vicente Diablo laughing as he plays the guitar" data-t-alt="foto.donar" fetchpriority="high">
+        <div class="retrato">
+          <img class="vicente" srcset="/images/vicente-portada-760.webp 760w, /images/vicente-portada-1300.webp 1300w, /images/vicente-portada.webp 2200w" sizes="max(100vw, 178svh)" src="/images/vicente-portada-1300.webp" width="1300" height="731" alt="Vicente Diablo laughing at the microphone in a flowered shirt" data-t-alt="foto.donar" fetchpriority="high">
+          <i class="voz" id="voz" aria-hidden="true"></i>
         </div>
-        <svg class="planta hongo-1" viewBox="0 0 202 222" aria-hidden="true"><use href="/assets/img/papel.svg#hongo"/></svg>
-        <svg class="planta hongo-2" viewBox="0 0 202 222" aria-hidden="true"><use href="/assets/img/papel.svg#hongo"/></svg>
-        <svg class="planta hongo-3" viewBox="0 0 202 222" aria-hidden="true"><use href="/assets/img/papel.svg#hongo"/></svg>
       </div>
+      <canvas class="cielo" id="cielo" aria-hidden="true"></canvas>
+      <svg class="planta hongo-1" viewBox="0 0 202 222" aria-hidden="true"><use href="/assets/img/papel.svg#hongo"/></svg>
+      <svg class="planta hongo-2" viewBox="0 0 202 222" aria-hidden="true"><use href="/assets/img/papel.svg#hongo"/></svg>
       <svg class="olas olas-anchas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
-        <path class="ola-1" d="M-80 306C120 236 380 226 610 340S900 700 1130 724 1420 660 1680 700V960H-80Z"/>
-        <path class="ola-2" d="M-80 340C110 268 360 262 590 378S880 738 1110 764 1430 712 1680 740V960H-80Z"/>
-        <path class="ola-3" d="M-80 372C100 304 340 296 570 412S860 776 1090 802 1440 760 1680 784V960H-80Z"/>
-        <path class="ola-4" d="M-80 390C96 324 332 316 558 432S850 798 1080 826 1444 788 1680 812V960H-80Z"/>
+        <path class="ola-1" d="M-80 372C100 304 340 296 570 412S860 776 1090 802 1440 760 1680 784V960H-80Z"/>
+        <path class="ola-2" d="M-80 390C96 324 332 316 558 432S850 798 1080 826 1444 788 1680 812V960H-80Z"/>
       </svg>
       <svg class="olas olas-chicas" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
-        <path class="ola-1" d="M-40 34C20 6 70 8 120 34S230 60 280 34 380 10 440 32V110H-40Z"/>
-        <path class="ola-2" d="M-40 48C10 66 60 66 110 46S210 18 270 44 390 64 440 44V110H-40Z"/>
-        <path class="ola-3" d="M-40 66C20 42 80 44 130 64S240 84 300 62 400 48 440 62V110H-40Z"/>
-        <path class="ola-4" d="M-40 78C20 56 80 58 130 76S240 94 300 74 400 60 440 74V110H-40Z"/>
+        <path class="ola-1" d="M-40 66C20 42 80 44 130 64S240 84 300 62 400 48 440 62V110H-40Z"/>
+        <path class="ola-2" d="M-40 78C20 56 80 58 130 76S240 94 300 74 400 60 440 74V110H-40Z"/>
       </svg>
     </div>
 
@@ -174,7 +167,7 @@
         <li class="parada"><span class="senal senal-3"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-mallorca"/></svg></span><div><h3 data-t="el.mallorca.t">Mallorca</h3><p data-t="el.mallorca.p">Here he plays salsa with Diablo con Manteca. In 2024 he was on the program of Música al carrer, Pollença’s summer concerts, and he filmed part of his video series on the island.</p></div><img src="/images/parada-mallorca.webp" width="960" height="675" alt="Vicente sings with his band, all dressed in white" data-t-alt="foto.mallorca" loading="lazy"></li>
         <li class="parada"><span class="senal senal-4"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-marruecos"/></svg></span><div><h3 data-t="el.marruecos.t">Morocco</h3><p data-t="el.marruecos.p">Camels on the beach and a song with dbasser, Las Palabras de Argán, named after the tree that grows there.</p></div><img src="/images/parada-marruecos.webp" width="900" height="792" alt="Vicente and two friends pose with a camel on the beach" data-t-alt="foto.marruecos" loading="lazy"></li>
         <li class="parada"><span class="senal senal-5"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-egipto"/></svg></span><div><h3 data-t="el.egipto.t">Dahab, Egypt</h3><p data-t="el.egipto.p">By the Red Sea he filmed a video set to his song La Evolución de mi Ciudad.</p></div><img src="/images/parada-egipto.webp" width="820" height="1064" alt="Vicente smiles in a headscarf on a street in Dahab" data-t-alt="foto.egipto" loading="lazy"></li>
-        <li class="parada"><span class="senal senal-6"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-amsterdam"/></svg></span><div><h3 data-t="el.amsterdam.t">Amsterdam</h3><p data-t="el.amsterdam.p">Guitar in hand outside the Rijksmuseum. In October 2026 he was on the official Amsterdam Dance Event program.</p></div><img src="/images/parada-amsterdam.webp" width="720" height="1152" alt="Vicente sings with his guitar outside the Rijksmuseum" data-t-alt="foto.amsterdam" loading="lazy"></li>
+        <li class="parada"><span class="senal senal-6"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="/assets/img/papel.svg#p-amsterdam"/></svg></span><div><h3 data-t="el.amsterdam.t">Amsterdam</h3><p data-t="el.amsterdam.p">Guitar in hand outside the Rijksmuseum. In October 2026 he was on the official Amsterdam Dance Event program.</p></div><img src="/images/parada-rijksmuseum.webp" width="640" height="640" alt="Vicente plays the guitar in front of the Rijksmuseum" data-t-alt="foto.amsterdam" loading="lazy"></li>
         <li class="parada ultima"><span class="senal senal-7"><svg viewBox="0 0 107 126.5" aria-hidden="true"><use href="/assets/img/papel.svg#cara"/></svg></span><div><h3 data-t="el.fiesta.t">Your party could be next</h3><p><a href="#contratar" data-t="el.fiesta.p">See when he’s free</a></p></div></li>
       </ol>
     </div>
@@ -203,7 +196,7 @@
           <label class="formato"><input type="radio" name="formato" value="solo"><img src="/images/formato-solo.webp" width="720" height="721" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.solo">Vicente solo</b><span data-t="formato.solo.p">His voice and his guitar</span><span data-detalle="solo"></span><strong data-precio="solo"></strong></span></label>
           <label class="formato"><input type="radio" name="formato" value="duo" checked><img src="/images/formato-duo.webp" width="800" height="500" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.duo">As a duo</b><span data-t="formato.duo.p">With another musician</span><span data-detalle="duo"></span><strong data-precio="duo"></strong></span></label>
           <label class="formato"><input type="radio" name="formato" value="trio"><img src="/images/formato-trio.webp" width="800" height="562" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.trio">As a trio</b><span data-t="formato.trio.p">With two others</span><span data-detalle="trio"></span><strong data-precio="trio"></strong></span></label>
-          <label class="formato"><input type="radio" name="formato" value="banda"><img src="/images/formato-banda.webp" width="800" height="524" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.banda">Full band</b><span data-t="formato.banda.p">The full group</span><span data-detalle="banda"></span><strong data-precio="banda"></strong></span></label>
+          <label class="formato"><input type="radio" name="formato" value="banda"><img src="/images/formato-grupo-800.webp" width="800" height="551" alt="" loading="lazy"><span class="formato-pie"><b data-t="formato.banda">Full band</b><span data-t="formato.banda.p">The full group</span><span data-detalle="banda"></span><strong data-precio="banda"></strong></span></label>
         </div>
       </fieldset>
       <div class="paso paso-doble">
@@ -250,7 +243,7 @@
       <p class="cotizar" id="r-cotizar" hidden><button type="button" class="enlace" data-t="contratar.cotizar">Need a tax invoice or something different? Ask for a quote</button></p>
     </form>
     <div class="hoja recibida" id="r-listo" role="status" hidden><h3 tabindex="-1" data-t="contratar.listo.t">Done, we have it</h3><p data-t="contratar.listo.p">We’ll reply to the email you gave.</p><button type="button" class="boton" data-t="contratar.listo.otra">Ask for another date</button></div>
-    <div class="baile"><img class="fiesta" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="Vicente sings in a pineapple shirt with one hand raised" data-t-alt="foto.fiesta" loading="lazy"></div>
+    <figure class="baile"><img srcset="/images/vicente-acordeon-800.webp 800w, /images/vicente-acordeon.webp 1400w" sizes="(min-width: 60rem) 36vw, 100vw" src="/images/vicente-acordeon-800.webp" width="800" height="533" alt="Vicente sings and plays the accordion at a party, under a tent full of people" data-t-alt="foto.fiesta" loading="lazy"></figure>
   </section>
 </main>
 

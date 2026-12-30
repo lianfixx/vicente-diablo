@@ -468,7 +468,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.click(".mas summary");
     const seVen = async (quien) => { await opcion(p, "para", quien); return p.evaluate(() => [...document.querySelectorAll("#propuesta-forma :is(input:not([type=radio]), select, textarea)")].filter((e) => e.offsetParent && !e.closest(".trampa")).map((e) => e.name).sort().join()); };
     const comunes = ["correo", "cuando", "empresa", "mas", "nombre", "presupuesto", "telefono"];
-    for (const [quien, suyos] of Object.entries({ festival: ["aforo", "ciudad", "duracion", "factura", "formato", "hospedaje", "sonido"], casino: ["ciudad", "duracion", "espacio", "factura", "formato", "hospedaje", "sonido"], bar: ["aforo", "ciudad", "duracion", "factura", "formato", "sonido", "trato"], marca: ["aforo", "ciudad", "duracion", "factura", "formato", "sonido", "uso"], disquera: ["cancion", "interes", "uso"] })) {
+    for (const [quien, suyos] of Object.entries({ festival: ["aforo", "ciudad", "duracion", "factura", "formato", "hospedaje", "sonido"], casino: ["ciudad", "duracion", "espacio", "factura", "formato", "hospedaje", "sonido"], bar: ["aforo", "ciudad", "duracion", "factura", "formato", "sonido", "trato"], marca: ["aforo", "ciudad", "duracion", "factura", "formato", "sonido", "uso"], gobierno: ["aforo", "ciudad", "duracion", "factura", "formato", "hospedaje", "sonido"], disquera: ["cancion", "interes", "uso"] })) {
       ok(await seVen(quien) === [...comunes, ...suyos].sort().join(), `${quien}: pregunta solo lo suyo`);
     }
     await p.click('[data-elige="disquera"]'); ok(await p.isChecked("[name=para][value=disquera]"), "«Soy de una disquera» deja elegida la opción");
@@ -618,8 +618,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.route(/itunes\.apple\.com/, (r) => r.fulfill({ status: 404 }));
     await p.route(/youtube-nocookie\.com/, (r) => r.fulfill({ body: "<p>video</p>", contentType: "text/html" }));
     await p.ir("/");
-    ok(await p.locator(".disco").count() === 8, "están los ocho discos");
+    ok(await p.locator(".disco").count() === 10, "están los diez discos, con el más nuevo primero");
     await p.locator(".disco-boton").first().click(); await p.waitForSelector("#musica-falla:not([hidden])");
+    ok((await p.locator("#musica-falla a").getAttribute("href")).includes("music.apple.com"), "el que no tiene enlace de Spotify ofrece el de Apple Music");
+    await p.locator(".disco-boton").nth(1).click(); await p.waitForSelector('#musica-falla a[href*="spotify.com"]');
     ok((await p.locator("#musica-falla a").getAttribute("href")).includes("spotify.com") && await p.locator(".disco .completa a").count() === 2, "si el avance no suena, lo dice y ofrece la canción completa");
     ok(/dbasser/.test(await p.innerText("#discos")), "las canciones con invitados dicen con quién");
     await p.locator(".video-boton").first().click(); await p.waitForSelector("#video[open] iframe");

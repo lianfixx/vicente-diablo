@@ -325,8 +325,9 @@
 
     ["Tu página y tu música", [
       { id: "fotos", tipo: "grupo", obligatoria: true, pregunta: "¿Quién te tomó estas fotos?", ayuda: "Para poner su nombre. Si no te acuerdas o alguna no se debe usar, dilo aquí.",
-        fotos: [["/images/formato-solo.webp", "Vicente riendo con su guitarra en el escenario"], ["/images/parada-mexico.webp", "Vicente cantando con la mano en alto y luz amarilla"],
-          ["/images/formato-duo.webp", "Vicente cantando junto a un guitarrista en la playa"], ["/images/parada-mallorca.webp", "Vicente cantando de blanco con su grupo al aire libre"]],
+        fotos: [["/images/vicente-portada-760.webp", "Vicente riendo frente al micrófono con luz morada"], ["/images/vicente-foro-760.webp", "Vicente cantando en un escenario de luz verde"],
+          ["/images/vicente-acordeon-800.webp", "Vicente cantando con acordeón bajo una carpa"], ["/images/formato-grupo-800.webp", "Vicente con su banda en la playa al atardecer"],
+          ["/images/formato-solo.webp", "Vicente riendo con su guitarra en el escenario"], ["/images/parada-mallorca.webp", "Vicente cantando de blanco con su grupo al aire libre"]],
         campos: [{ id: "quien", tipo: "largo", etiqueta: "Quién las tomó", falta: "decir quién las tomó", pelon: true, lee: (v) => limpio(v.quien) },
           { id: "permiso", tipo: "una", etiqueta: "¿Te dieron permiso de usarlas?", falta: "decir si te dieron permiso", opciones: ["Sí, todas", "No de todas", "No sé"] }] },
       { id: "presumir", tipo: "texto", pregunta: "¿Qué dos o tres lugares quieres que mencionemos?", ayuda: "Donde ya hayas tocado, con nombre, ciudad y año." },

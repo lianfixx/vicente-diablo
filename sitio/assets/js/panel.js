@@ -705,7 +705,7 @@
   };
 
   /* ---------- Solicitudes: precios para fiestas, propuestas de negocios, dudas y propinas pendientes ---------- */
-  const PARA = { fiesta: "Fiesta particular", festival: "Festival o foro", casino: "Casino u hotel", bar: "Bar o antro", marca: "Marca o empresa", disquera: "Disquera o editora", duda: "Duda o aclaración", propina: "Propina" };
+  const PARA = { fiesta: "Fiesta particular", festival: "Festival o foro", casino: "Casino u hotel", bar: "Bar o antro", marca: "Marca o empresa", gobierno: "Gobierno o causa", disquera: "Disquera o editora", duda: "Duda o aclaración", propina: "Propina" };
   const CFDI = "La necesita. Antes de que pague, pídele RFC, nombre o razón social, régimen fiscal y código postal. El recibo de Stripe no es una factura fiscal.";
   const PIDE = { motivo: "Motivo", interes: "Interés", cancion: "Canción", uso: "Uso", zona: "Zona", hora: "Hora", formato: "Formato", duracion: "Tiempo", aforo: "Cupo", sonido: "Sonido", espacio: "Espacio", hospedaje: "Hospedaje", trato: "Trato", presupuesto: "Ofrece" };
   /* [saludo, asunto] según lo que pidió. {de} es la empresa o, en una fiesta, el lugar. */

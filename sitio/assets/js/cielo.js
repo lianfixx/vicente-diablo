@@ -1,22 +1,22 @@
 /*
- * Vicente Diablo · el cielo de la portada. WebGL 2 directo, sin librerías: es un solo dibujo y three.js pesaría 50 veces más.
- * Anillos de papel recortado que salen del sol con cuernos. Cuanto más se da, más se ondulan y más se hace de noche.
- * Sin WebGL quedan los anillos fijos del CSS; con movimiento reducido se dibuja un solo cuadro.
+ * Vicente Diablo · la luz de la portada. WebGL 2 directo, sin librerías: es un solo dibujo y three.js pesaría 50 veces más.
+ * Anillos que salen de la boca de Vicente y tiñen la foto. Cuanto más se da, más se ven y más se ondulan.
+ * Sin WebGL queda la foto sola; con movimiento reducido se dibuja un solo cuadro.
  */
 (function () {
   "use strict";
   const VD = window.VD, lienzo = document.getElementById("cielo");
   if (!VD || !lienzo) return;
-  const raiz = document.documentElement, seccion = document.getElementById("donar"), sol = document.getElementById("sol");
+  const raiz = document.documentElement, seccion = document.getElementById("donar"), sol = document.getElementById("voz");
   const gl = lienzo.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
 
   // Cinco cielos: amanecer, mañana, mediodía, atardecer y noche. En los dos últimos los tonos son oscuros para que el título claro se lea.
   const CIELOS = [
-    { c: ["#FFF2CC", "#FFE7A8", "#FFDD8C", "#FFEBBB", "#FFD9A0", "#FFF6DE"], onda: 0.25, meta: "#FFE7A8" },
-    { c: ["#FBDD7C", "#F9D45F", "#FCE49A", "#F8CB4A", "#FBDD7C", "#FDEBB2"], onda: 0.4, meta: "#F9D45F" },
-    { c: ["#F9D45F", "#F7C23E", "#FBDD7C", "#F5AE33", "#FACB4A", "#FCE49A"], onda: 0.6, meta: "#F9D45F" },
-    { c: ["#CC0033", "#A80C46", "#D9242E", "#8A0F4F", "#B8003A", "#C43A1E"], onda: 1.1, meta: "#A80C46" },
-    { c: ["#2A0A2E", "#5A0F45", "#1B1440", "#8A0F3C", "#0D3B4A", "#3A0C3C"], onda: 1.9, meta: "#2A0A2E" },
+    { c: ["#FFF2CC", "#FFE7A8", "#FFDD8C", "#FFEBBB", "#FFD9A0", "#FFF6DE"], onda: 0.25 },
+    { c: ["#FBDD7C", "#F9D45F", "#FCE49A", "#F8CB4A", "#FBDD7C", "#FDEBB2"], onda: 0.4 },
+    { c: ["#F9D45F", "#F7C23E", "#FBDD7C", "#F5AE33", "#FACB4A", "#FCE49A"], onda: 0.6 },
+    { c: ["#CC0033", "#A80C46", "#D9242E", "#8A0F4F", "#B8003A", "#C43A1E"], onda: 1.1 },
+    { c: ["#2A0A2E", "#5A0F45", "#1B1440", "#8A0F3C", "#0D3B4A", "#3A0C3C"], onda: 1.9 },
   ];
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const PALETAS = CIELOS.map((x) => x.c.flatMap(rgb));
@@ -88,10 +88,8 @@ void main(){
     dibujar(); seguir();
   }
   const seguir = () => { if (!cuadro && visible && lienzo.style.display !== "none" && !document.hidden && !VD.quieto.matches) cuadro = requestAnimationFrame(paso); };
-  const tema = document.querySelector('meta[name="theme-color"]');
   function tenir() {
     const nivel = Number(raiz.dataset.nivel);
-    if (tema) tema.content = CIELOS[nivel].meta;
     if (VD.quieto.matches) { actual.set(PALETAS[nivel]); onda = CIELOS[nivel].onda; dibujar(); }
   }
   new MutationObserver(tenir).observe(raiz, { attributeFilter: ["data-nivel"] });

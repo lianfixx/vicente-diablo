@@ -1,5 +1,5 @@
 /*
- * Vicente Diablo · /contrataciones/: la propuesta de un festival, casino, bar, marca o disquera.
+ * Vicente Diablo · /contrataciones/: la propuesta de un festival, casino, bar, marca, gobierno o disquera.
  * La propuesta se guarda en el panel (POST /api/propuesta). Las opciones viajan en español porque quien las lee es Vicente.
  */
 (function () {

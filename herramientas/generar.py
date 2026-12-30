@@ -67,7 +67,7 @@ VIDEOS = re.findall(r'<li><a class="video-boton".*?</li>', INDEX, re.S)
 CABECERA_INT = re.sub(r'href="#(?!contenido)', 'href="/#', CABECERA)
 
 
-def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase="", cabeza="", guiones=(), final=""):
+def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase="", cabeza="", guiones=(), final="", imagen=("og", "Vicente Diablo ríe frente al micrófono con camisa de flores")):
     robots = "" if indexar else '\n<meta name="robots" content="noindex">'
     canon = f"""
 <meta property="og:title" content="{html.escape(titulo)}">
@@ -76,10 +76,10 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase=""
 <meta property="og:site_name" content="Vicente Diablo">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
-<meta property="og:image" content="{DOMINIO}/og.jpg">
+<meta property="og:image" content="{DOMINIO}/{imagen[0]}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Vicente Diablo ríe con su guitarra frente a un sol con cuernos">
+<meta property="og:image:alt" content="{html.escape(imagen[1])}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{DOMINIO}{ruta}">""" if indexar else ""
     return f"""<!doctype html>
@@ -268,16 +268,16 @@ def gracias():
 <p class="entrada" id="m-nota" role="status" tabindex="-1" hidden></p>
 <p class="acciones"><a class="boton" id="g-escribir" href="/contacto/?motivo=2" data-t="gracias.escribir" hidden>Decirnos qué prefieres</a><a class="boton" id="g-cotizacion" href="/" data-t="gracias.cotizacion" hidden>Ver tu contratación</a><a class="boton-claro" href="/#musica" data-t="gracias.volver">Seguir escuchando</a></p>
 </section>
-<img class="figura" src="/images/vicente-fiesta.webp" width="560" height="1148" alt="" data-t-alt="foto.fiesta">"""
+<figure class="baile"><img srcset="/images/vicente-acordeon-800.webp 800w, /images/vicente-acordeon.webp 1400w" sizes="(min-width: 60rem) 46vw, 100vw" src="/images/vicente-acordeon-800.webp" width="800" height="533" alt="" data-t-alt="foto.fiesta"></figure>"""
     destino = SITIO / "gracias" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
 
 
 def contrataciones():
-    """La página para festivales, casinos, bares, marcas y disqueras. Cada dato sale de fuentes públicas (enlazadas aquí y en CHANGELOG.md)."""
+    """La página para festivales, casinos, bares, marcas, gobiernos y disqueras. Cada dato sale de fuentes públicas (enlazadas aquí y en CHANGELOG.md)."""
     afuera = 'target="_blank" rel="noopener"'
-    todos = "festival casino bar marca"
+    todos = "festival casino bar marca gobierno"
 
     def opciones(grupo, claves):
         """Lo que se manda va en español, porque lo lee Vicente; lo que se ve, en el idioma de la página."""
@@ -306,11 +306,9 @@ def contrataciones():
         ("", "https://www.amsterdam-dance-event.nl/en/artists-speakers/vicente-diablo/2922603/", ">Amsterdam Dance Event", "neg.ade.p"),
         ("", "https://uepmallorca.app/ajuntament-de-pollenca-i-amp-impulsen-agenda-musical-estiuenca/", ' data-t="neg.pollenca">', "neg.pollenca.p"),
     ))
-    quienes = "".join(f'<label><input type="radio" name="para" value="{k}"{" checked" if k == "festival" else ""}><span data-t="prop.{k}"></span></label>' for k in ("festival", "casino", "bar", "marca", "disquera"))
+    quienes = "".join(f'<label><input type="radio" name="para" value="{k}"{" checked" if k == "festival" else ""}><span data-t="prop.{k}"></span></label>' for k in ("festival", "casino", "bar", "marca", "gobierno", "disquera"))
     cuerpo = f"""<section class="foro" aria-labelledby="foro-titulo">
-<div class="foro-foto"><img srcset="/images/vicente-escenario-720.webp 720w, /images/vicente-escenario.webp 1200w" sizes="(min-width: 60rem) 58vw, 100vw" src="/images/vicente-escenario.webp" width="1200" height="1200" alt="" data-t-alt="foto.solo" fetchpriority="high">
-<svg class="corte corte-ancho" viewBox="0 0 100 900" preserveAspectRatio="none" aria-hidden="true"><path fill="#F9D45F" d="M0 0H74C40 120 96 230 70 360S30 560 62 690 84 830 60 900H0Z"/><path fill="#CC0033" d="M0 0H60C28 126 82 236 56 366S18 566 48 694 70 834 46 900H0Z"/><path fill="#1F0B12" d="M0 0H36C8 132 60 240 34 372S0 572 26 700 48 838 24 900H0Z"/></svg>
-<svg class="corte corte-chico" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#F9D45F" d="M0 40C60 8 110 12 160 36S270 62 320 38 380 22 400 30V101H0Z"/><path fill="#CC0033" d="M0 56C60 26 110 30 160 52S270 78 320 54 380 38 400 46V101H0Z"/><path fill="#1F0B12" d="M0 76C60 48 110 52 160 72S270 96 320 74 380 58 400 66V101H0Z"/></svg></div>
+<div class="foro-foto"><img srcset="/images/vicente-foro-760.webp 760w, /images/vicente-foro-1200.webp 1200w, /images/vicente-foro.webp 2200w" sizes="(min-width: 60rem) 118vw, 150vw" src="/images/vicente-foro-1200.webp" width="1200" height="800" alt="" data-t-alt="foto.solo" fetchpriority="high"></div>
 <div class="foro-texto"><h1 id="foro-titulo" data-t="neg.titulo"></h1>
 <p class="entrada" data-t="neg.bajada"></p>
 <p class="acciones"><a class="boton-dar" href="#propuesta" data-t="neg.proponer"></a><a class="boton-claro" href="#verlo" data-t="neg.verlo"></a></p></div>
@@ -321,8 +319,8 @@ def contrataciones():
 <figure class="cita"><blockquote data-t="neg.cita"></blockquote><figcaption><a href="https://www.fodors.com/world/mexico-and-central-america/mexico/oaxaca/places/puerto-escondido/things-to-do/nightlife" {afuera}>Fodor’s Travel</a>, <span data-t="neg.cita.de"></span></figcaption></figure></div>
 <ul id="donde-lista">{donde}</ul></section>
 <section class="tramo par" aria-labelledby="formato-t">
-<div class="mitad"><img src="/images/formato-banda.webp" width="800" height="524" alt="" loading="lazy"><h2 id="formato-t" data-t="neg.formato"></h2><p data-t="neg.formato.p"></p><p data-t="neg.formato.p2"></p></div>
-<div class="mitad"><div class="portadas"><img src="/images/disco-jazzectro.webp" width="640" height="640" alt="" loading="lazy"><img src="/images/disco-loco-por-tu-amor.webp" width="640" height="640" alt="" loading="lazy"></div><h2 data-t="neg.discos"></h2><p data-t="neg.discos.p"></p>
+<div class="mitad"><img src="/images/formato-grupo.webp" width="1280" height="882" alt="" data-t-alt="foto.banda" loading="lazy"><h2 id="formato-t" data-t="neg.formato"></h2><p data-t="neg.formato.p"></p><p data-t="neg.formato.p2"></p></div>
+<div class="mitad"><div class="portadas"><img src="/images/disco-jazzectro.webp" width="640" height="640" alt="" loading="lazy"><img src="/images/disco-me-dicen-el-diablo.webp" width="640" height="640" alt="" loading="lazy"></div><h2 data-t="neg.discos"></h2><p data-t="neg.discos.p"></p>
 <p class="enlaces"><a href="https://open.spotify.com/artist/228vnYCdTy8uNa6FX5soOM" {afuera}>Spotify</a> <a href="https://music.apple.com/mx/artist/vicente-diablo/1616558530" {afuera}>Apple Music</a> <a href="#propuesta" data-elige="disquera" data-t="neg.discos.boton"></a></p></div>
 </section>
 <section class="propuesta" id="propuesta" aria-labelledby="propuesta-t">
@@ -344,10 +342,10 @@ def contrataciones():
 <details class="mas"><summary data-t="prop.mas.t"></summary><div class="datos">
 {lista("formato", "formato", ["formato.solo", "formato.duo", "formato.trio", "formato.banda", "formato.el"], todos)}
 {lista("duracion", "duracion", [f"duracion.{i}" for i in range(1, 5)], todos)}
-{lista("aforo", "aforo", [f"aforo.{i}" for i in range(1, 5)], "festival bar marca")}
+{lista("aforo", "aforo", [f"aforo.{i}" for i in range(1, 5)], "festival bar marca gobierno")}
 {escribir("espacio", 60, 'autocomplete="off"', quienes="casino")}
 {lista("sonido", "sonido", ["si", "parte", "no"], todos)}
-{lista("hospedaje", "hospedaje", ["si", "parte", "no"], "festival casino")}
+{lista("hospedaje", "hospedaje", ["si", "parte", "no"], "festival casino gobierno")}
 {lista("trato", "trato", [f"trato.{i}" for i in range(1, 5)], "bar")}
 {escribir("cancion", 100, 'autocomplete="off"', quienes="disquera")}
 {escribir("uso", 120, 'autocomplete="off"', ejemplo=True, quienes="marca disquera")}
@@ -363,9 +361,9 @@ def contrataciones():
 </div></section>"""
     destino = SITIO / "contrataciones" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)
-    foto = '\n<link rel="preload" as="image" imagesrcset="/images/vicente-escenario-720.webp 720w, /images/vicente-escenario.webp 1200w" imagesizes="(min-width: 60rem) 58vw, 100vw" fetchpriority="high">'
+    foto = '\n<link rel="preload" as="image" imagesrcset="/images/vicente-foro-760.webp 760w, /images/vicente-foro-1200.webp 1200w, /images/vicente-foro.webp 2200w" imagesizes="(min-width: 60rem) 118vw, 150vw" fetchpriority="high">'
     destino.write_text(rellenar(pagina("/contrataciones/", ES["neg.pestana"], ES["neg.descripcion"], cuerpo, clase="escenario", cabeza=foto,
-                                       guiones=("textos-contrataciones", "videos", "contrataciones"), final="\n" + VENTANA)), encoding="utf-8")
+                                       guiones=("textos-contrataciones", "videos", "contrataciones"), final="\n" + VENTANA, imagen=("og-contrataciones", ES["foto.solo"]))), encoding="utf-8")
 
 
 # Cómo se describe a Vicente en la ficha que leen los buscadores.
