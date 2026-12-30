@@ -135,7 +135,7 @@ negocios restringidos de Stripe (versión del 22/09/2026).
   La cotización en línea pide avisar antes de pagar si se necesita CFDI, y en español el sitio ya no llama
   «factura» al cobro del saldo, sino «enlace para pagar el saldo».
 
-### Contratación por WhatsApp y cotización en línea
+### Contratación a distancia y cotización en línea
 - **Cuándo hay contrato:** cuando el cliente acepta la cotización y se confirma el anticipo. La base
   guarda el momento en que aceptó.
 - **Cinco días hábiles para revocar, LFPC art. 56:** cuentan desde el pago. No aplica si el evento es
@@ -152,7 +152,7 @@ negocios restringidos de Stripe (versión del 22/09/2026).
 - El sitio anterior no guardaba datos. El nuevo guarda en Cloudflare D1 propinas con nombre y mensaje
   opcionales, y cotizaciones con nombre, correo, lugar y pagos. No guarda tarjetas. Para frenar abusos
   guarda por poco tiempo una huella de la dirección IP, no la dirección.
-- El aviso cubre también lo que se recibe por WhatsApp, que antes no mencionaba (LFPDPPP arts. 14 y 15).
+- El aviso cubre todo lo que se escribe en los formularios de la página (LFPDPPP arts. 14 y 15).
 - **Encargados** (art. 2 fr. XII): Sistemas Digitales, Cloudflare y Stripe tratan datos por cuenta de
   Vicente. No son transferencias (art. 2 fr. XX).
 - **Seguridad, arts. 18 y 19:** el panel solo abre en dispositivos autorizados y las copias de la base no
@@ -186,11 +186,19 @@ Artículos cotejados ese día en los textos vigentes de la Cámara de Diputados.
   de trabajo aunque el papel diga otra cosa (LFT arts. 20, 21, 304 y 305). La plantilla de contrato es para
   un evento suelto; para una temporada hace falta otra.
 
+- **Medio de contacto (30/12/2026).** La página ya no publica el teléfono personal de Vicente. Las dudas, las
+  aclaraciones, las cancelaciones y los derechos sobre los datos se piden en `/contacto/`, que guarda la
+  solicitud y la pone en el panel. La ley pide además un teléfono para aclaraciones, así que el panel lo exige
+  en Ajustes y avisa si falta antes de encender los cobros.
+- **Forma de pago con negocios (LFPC art. 58).** Los descuentos y recargos del cuestionario se aplican parejo a
+  quien cumpla la condición, no según quién pregunta.
+
 ## 5. Pendientes que no se pueden cerrar desde aquí
 
 1. **Domicilio completo de Vicente** para el aviso y las condiciones (LFPDPPP art. 15 fr. I; LFPC art.
-   76 Bis fr. III). Se pregunta en el cuestionario. También falta un correo de contacto; mientras, el
-   único medio es el WhatsApp.
+   76 Bis fr. III). Se pregunta en el cuestionario. Las dudas y las
+   aclaraciones se reciben en la página, en `/contacto/`. Falta un teléfono de trabajo, que la misma
+   fracción III pide; se escribe en el panel (Ajustes, «Contacto y domicilio») y ahí mismo sale.
 2. **Quién es Sistemas Digitales.** Falta el nombre de su titular, su domicilio y su régimen fiscal. No se
    inventaron: los da Emi.
 3. **Stripe:** confirmar por escrito que acepta cobrar por encargo de Vicente. La cuenta ya está activa

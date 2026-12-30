@@ -101,7 +101,7 @@ export const onRequestGet = manejar(async (contexto) => {
     bloqueos,
     viaje: VIAJE,
     conciertos,
-    ajustes: { correo: ajustes.correo || "", domicilio: ajustes.domicilio || "", propina: sugeridos(ajustes), tarifas: tarifasGuardadas(ajustes), tarifas_prueba: PRUEBA },
+    ajustes: { correo: ajustes.correo || "", telefono: ajustes.telefono || "", domicilio: ajustes.domicilio || "", propina: sugeridos(ajustes), tarifas: tarifasGuardadas(ajustes), tarifas_prueba: PRUEBA },
     dispositivos: dispositivos.map((d) => ({ ...d, actual: d.id === data.dispositivo.id })),
     cuestionario: c ? { respuestas: JSON.parse(c.respuestas), actualizado: c.actualizado, terminado: c.terminado } : null,
     // Sin `vence` es un enlace de antes: vale hasta que se cierre.

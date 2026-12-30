@@ -1,6 +1,6 @@
 /*
- * POST /api/panel/ajustes {correo?, domicilio?, propina?, tarifas?} · correo y domicilio públicos, propinas sugeridas y precios para reservar
- * en línea (en centavos). `tarifas: null` los quita: la gente vuelve a preguntar por WhatsApp.
+ * POST /api/panel/ajustes {correo?, telefono?, domicilio?, propina?, tarifas?} · contacto y domicilio públicos, propinas sugeridas y precios
+ * para reservar en línea (en centavos). `tarifas: null` los quita: la gente vuelve a pedir el precio.
  */
 import { PROPINA, leerAjustes, sugeridos, sugeridosValidos, guardarAjuste } from "../../_estado.js";
 import { tarifasValidas } from "../../_tarifas.js";
@@ -14,6 +14,11 @@ export const onRequestPost = manejar(async ({ request, env }) => {
     const correo = limpiarCorreo(d.correo);
     if (typeof d.correo !== "string" || (correo && !correoValido(correo))) campos.push("correo");
     else cambios.push(guardarAjuste(env, "correo", correo));
+  }
+  if (d.telefono !== undefined) {
+    const telefono = texto(d.telefono, 30), cifras = telefono.replace(/\D/g, "").length;
+    if (typeof d.telefono !== "string" || (telefono && (!/^\+?[\d\s().-]+$/.test(telefono) || cifras < 10 || cifras > 15))) campos.push("telefono");
+    else cambios.push(guardarAjuste(env, "telefono", telefono));
   }
   if (d.domicilio !== undefined) {
     const domicilio = texto(d.domicilio, 300);

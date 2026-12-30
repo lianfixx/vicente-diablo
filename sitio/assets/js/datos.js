@@ -1,7 +1,6 @@
-/* Vicente Diablo · datos públicos: contacto y canciones. Fechas, cantidades, precios y correo se cambian en /panel/.
+/* Vicente Diablo · datos públicos: canciones. Fechas, cantidades, precios, correo y teléfono se cambian en /panel/.
    «muestra» es el avance oficial de 30 segundos que publica Apple; «spotify» solo donde se conoce el enlace exacto; «con», quien la firma con él. */
 window.VD_DATOS = {
-  whatsapp: "529541257547",
   canciones: [
     { titulo: "Loco por tu amor", anio: "2026", imagen: "/images/disco-loco-por-tu-amor.webp", muestra: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/73/e0/86/73e086ff-901c-2b7d-b844-9efe6d5dad43/mzaf_1972252552183474137.plus.aac.p.m4a", apple: "https://music.apple.com/mx/album/loco-por-tu-amor/6835599825?i=6835599826", spotify: "https://open.spotify.com/track/1rmWrA2BgpTQ4HXFtTRPBT" },
     { titulo: "El Corrido del Pitufo", anio: "2025", imagen: "/images/disco-el-corrido-del-pitufo.webp", muestra: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/36/30/b6/3630b6da-ac70-f530-4c92-73cfe7154600/mzaf_10582274875883878684.plus.aac.p.m4a", apple: "https://music.apple.com/mx/album/el-corrido-del-pitufo/1841848284?i=1841848287", spotify: "https://open.spotify.com/track/0KAqrmAUvuuFBDQ3gg7sDp" },

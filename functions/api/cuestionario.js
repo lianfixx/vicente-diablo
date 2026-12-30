@@ -7,7 +7,7 @@
  */
 import { json, manejar, leerJSON, esObjeto, huella, ahoraISO, hoyMexico, Falla } from "../_util.js";
 
-const MAXIMO = 60 * 1024;
+const MAXIMO = 80 * 1024;
 
 /* json_patch también mezcla por dentro: primero se quitan las preguntas que cambian y luego se ponen completas. */
 const MEZCLA = `json_patch(json_patch(cuestionario.respuestas, (SELECT json_group_object(key, NULL) FROM json_each(?1))), ?1)`;

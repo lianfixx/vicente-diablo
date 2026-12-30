@@ -128,7 +128,7 @@ export function impedimento(env, ajustes, c, hoy = hoyMexico()) {
 
 /**
  * Lo que la portada necesita para reservar. `temporada` son los días en que Vicente está en Europa: si ninguno se puede
- * apartar, no se publica ese precio y la zona sigue por WhatsApp.
+ * apartar, no se publica ese precio y la zona se pide en el mismo formulario.
  */
 export const reservaPublica = (tarifas, hoy, temporada) => ({
   prueba: tarifas.prueba,

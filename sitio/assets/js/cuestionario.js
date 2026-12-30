@@ -129,7 +129,7 @@
   });
 
   /* ---------- Controles ---------- */
-  const LARGO = 1200; // con todo lleno, las respuestas siguen cabiendo en los 60 KB del servidor
+  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 80 KB del servidor
   const limpio = (v) => (typeof v === "string" ? v.trim() : "");
   const nada = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
   /* Lo que ya viene escrito vale como respuesta cuando toca «Siguiente», no antes. */
@@ -144,6 +144,7 @@
     poner(p, Object.keys(v).length || p.puesto ? v : null); // si borró lo que ya venía, no regresa
   }
   let condicionales = [];    // [nodo, si se ve] de la pregunta a la vista
+  let contar = () => {};
   let abrirFila = () => {};  // abre la fecha que tiene una duda
 
   function escrito({ id, etiqueta, oculta, ayuda, tipo, signo, autocompletar, maximo, valor, alCambiar, descrito, libre }) {
@@ -176,7 +177,7 @@
   }
   function campos(p) {
     return (p.campos || []).map((c) => {
-      const comun = { ...c, id: `r-${c.id}`, valor: suya(p)[c.id], alCambiar: (v) => parte(p, c.id, v) };
+      const comun = { ...c, ...(c.sin && { opciones: c.opciones.filter((o) => !c.sin(R, [].concat(o)[0])) }), id: `r-${c.id}`, valor: suya(p)[c.id], alCambiar: (v) => parte(p, c.id, v) };
       const nodo = c.opciones ? toques({ ...comun, varias: c.tipo === "varias" }) : escrito({ ...comun, etiqueta: c.rotulo?.(R, c) || c.etiqueta });
       if (c.si) condicionales.push([nodo, () => camposDe(p, R, suya(p)).includes(c)]);
       return nodo;
@@ -293,6 +294,7 @@
     sigue.textContent = regreso.length ? VOLVER[regreso[regreso.length - 1][0]] : lleva ? "Siguiente" : p.obligatoria ? "Dejar para después" : "Saltar";
     sigue.className = regreso.length || lleva ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
     for (const [nodo, seVe] of condicionales) nodo.hidden = !seVe();
+    contar();
   }
   let listo = false, pintada = 0; // si ya se vio la primera pantalla, y cuándo se pintó la de ahora
   function pantalla({ avance, pie }, ...hijos) {
@@ -309,16 +311,16 @@
 
   function pintar() {
     const todas = lasSuyas(), p = actual();
-    condicionales = []; abrirFila = () => {};
+    condicionales = []; abrirFila = contar = () => {};
     if (paso === "inicio") {
       const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
       return pantalla({}, h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
         h("p", {}, hechas ? `Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.` : "Con esto tu página puede cotizar, apartar fechas y preparar tus contratos sin preguntarte cada vez."),
-        h("p", {}, `${hechas ? "" : "Toma unos 20 minutos y casi todo se contesta con un toque. "}Se guarda solo. Puedes dejarlo a medias y volver con este mismo enlace. Si no quieres escribir, usa el micrófono de tu teclado.`),
+        h("p", {}, `${hechas ? "" : "Toma unos 25 minutos y casi todo se contesta con un toque. Solo te preguntamos por quienes tú marques, sean fiestas, bares, festivales o empresas. "}Se guarda solo. Puedes dejarlo a medias y volver con este mismo enlace. Si no quieres escribir, usa el micrófono de tu teclado.`),
         h("p", {}, "Lo que dice «Privado» no se publica."),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
           hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo")),
-        h("p", { class: "nota" }, "Tus respuestas las recibe Sistemas Digitales, que administra tu página, y se usan para tu página, tus contratos y lo que pida quien te contrata. Para corregirlas o borrarlas, escríbele a Emi."),
+        h("p", { class: "nota" }, "Tus respuestas las reciben Emi y Sistemas Digitales, que lleva tu página. Se usan para tu página, tus contratos y para contestarle a quien te quiera contratar. Para corregirlas o borrarlas, escríbele a Emi."),
         h("p", { class: "nota" }, h("a", { class: "suelto", href: "/legal/privacidad/", target: "_blank", rel: "noopener" }, "Aviso de privacidad"))));
     }
     if (paso === "fin") {
@@ -328,7 +330,7 @@
         faltan > 0 && h("p", {}, faltan === 1 ? "Te faltó una pregunta que sí necesitamos. Con este mismo enlace la contestas cuando quieras." : `Te faltaron ${faltan} preguntas que sí necesitamos. Con este mismo enlace las contestas cuando quieras.`),
         h("p", {}, "Ahora mándale esto a Emi por WhatsApp."),
         h("ul", { class: "conocido" }, pide.map((x) => h("li", {}, x[0]))),
-        h("p", {}, "Si cierras una fecha por tu lado o alguien te cancela, avísale el mismo día."),
+        h("p", {}, "Si alguien te cancela o te cambia un día, avísale a Emi ese mismo día."),
         h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan ? "Contestar lo que falta" : "Ver o cambiar mis respuestas"))));
     }
     if (paso === "revision") {
@@ -343,8 +345,9 @@
           partes.map((parte) => lista(parte, todas.filter((x) => x.parte === parte && (contestada(x) || !x.obligatoria)).map((x) => renglon(x, VD_ENPALABRAS(x, R[x.id], R) || "Sin contestar", contestada(x) ? "Cambiar" : "Contestar"))))));
     }
     if (!p || !aplica(p, R)) return regreso.length ? volver() : ir(siguiente(p) || "revision", [], true); // dejó de aplicar: a la que sigue
-    const i = todas.indexOf(p);
-    $("#donde").textContent = `${p.parte}, ${i + 1} de ${todas.length}`; $("#barra").value = (i + 1) / (todas.length + 1);
+    // Según lo que marca cambia cuántas le tocan, así que se cuenta otra vez con cada respuesta.
+    contar = () => { const l = lasSuyas(), i = l.indexOf(p) + 1; $("#donde").textContent = `${p.parte}, ${i} de ${l.length}`; $("#barra").value = i / (l.length + 1); };
+    contar();
     if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     const ayuda = typeof p.ayuda === "function" ? p.ayuda(R) : p.ayuda, aviso = p.aviso && h("p", { class: "aviso-suave" }, p.aviso.texto);
     if (aviso) condicionales.push([aviso, () => p.aviso.si(R, suya(p))]);

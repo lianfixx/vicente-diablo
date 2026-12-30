@@ -100,22 +100,22 @@ export const AVISO = {
   es: {
     cargo: "Cobra Sistemas Digitales por encargo de Vicente. En tu estado de cuenta aparece como SISDIG VICENTE DIABLO.",
     fuera: "Si tu tarjeta es de un banco mexicano, regresa y elige pesos, porque no se le puede cobrar en otra moneda.",
-    otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos. Reserva de nuevo en pesos o pídelo por WhatsApp.",
+    otra: "Si tu tarjeta es de un banco mexicano, el pago tiene que ser en pesos. Reserva de nuevo en pesos o pídelo en Dudas y aclaraciones.",
   },
   en: {
     cargo: "Sistemas Digitales collects the payment on Vicente’s behalf. Your statement will show SISDIG VICENTE DIABLO.",
     fuera: "If your card was issued by a Mexican bank, go back and choose pesos. It can’t be charged in another currency.",
-    otra: "If your card was issued by a Mexican bank, you have to pay in pesos. Book again in pesos or ask on WhatsApp.",
+    otra: "If your card was issued by a Mexican bank, you have to pay in pesos. Book again in pesos or ask under Questions and help.",
   },
   nl: {
     cargo: "Sistemas Digitales int de betaling namens Vicente. Op je afschrift staat SISDIG VICENTE DIABLO.",
     fuera: "Is je kaart van een Mexicaanse bank? Ga dan terug en kies peso’s, want in een andere valuta afschrijven kan niet.",
-    otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen. Boek opnieuw in peso’s of vraag het via WhatsApp.",
+    otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen. Boek opnieuw in peso’s of vraag het via Vragen en hulp.",
   },
   fr: {
     cargo: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Ton relevé indiquera SISDIG VICENTE DIABLO.",
     fuera: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos. Elle ne peut pas être débitée dans une autre devise.",
-    otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos. Refais ta réservation en pesos ou demande sur WhatsApp.",
+    otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos. Refais ta réservation en pesos ou demande dans Questions et aide.",
   },
 };
 

@@ -900,7 +900,7 @@ await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestio
   es("cada pregunta se reemplaza entera y null la quita", await leer(), { respuestas: { _paso: "nombre", p1: { op: "Sí" }, lista: [{ fecha: FECHA }] }, terminado: true });
   await guardar({ lista: [] }, { terminado: false });
   es("terminado no se quita", await leer(), { respuestas: { _paso: "nombre", p1: { op: "Sí" }, lista: [] }, terminado: true });
-  es("60 KB en total, no por envío", [await guardar({ a: "x".repeat(40000) }), await guardar({ b: "ñ".repeat(15000) }), await guardar({ c: "x".repeat(62000) }), "b" in (await leer()).respuestas], [200, 413, 413, false]);
+  es("80 KB en total, no por envío", [await guardar({ a: "x".repeat(40000) }), await guardar({ b: "ñ".repeat(22000) }), await guardar({ c: "x".repeat(82000) }), "b" in (await leer()).respuestas], [200, 413, 413, false]);
   es("lleno, se puede acortar", [await guardar({ a: "corto" }), (await leer()).respuestas.a], [200, "corto"]);
   es("cambios que no son objeto", [await guardar([1]), await guardar(undefined), await guardar("x")], [422, 422, 422]);
   es("en el panel", Object.keys((await datos()).cuestionario), ["respuestas", "actualizado", "terminado"]);
@@ -1044,7 +1044,7 @@ await grupo("reserva completa: pagar el 50 %, factura y panel", async () => {
     ["sitio", "pendiente", "Ana López", "ana@ejemplo.com", "+52 (954) 123-4567", FECHA, "20:00", "Mazunte, Oaxaca", "mxn", 1800000, 900000, "es", CLAVE, true, true]);
   es("detalle", c.detalle, "Vicente con banda (4 músicos), 3 horas, en la costa de Oaxaca. El sonido lo lleva Vicente.");
   const visto = (await pedir(env, "GET", `/api/cotizacion?c=${r.d.id}`)).d;
-  es("el cliente la ve, sin correo ni teléfono", [visto.total, visto.saldo, visto.abierto, visto.ocupada, /telefono|correo|954|ejemplo|clave/.test(JSON.stringify(visto))], [1800000, 900000, true, false, false]);
+  es("el cliente la ve, sin correo ni teléfono", [visto.total, visto.saldo, visto.abierto, visto.ocupada, /correo|954|ejemplo|clave/.test(JSON.stringify(visto))], [1800000, 900000, true, false, false]);
   const enPanel = (await panel("GET", "datos")).d.cotizaciones[0];
   es("el panel sabe de dónde vino", [enPanel.origen, enPanel.telefono, "clave" in enPanel], ["sitio", "+52 (954) 123-4567", false]);
   // Terminar de pagar desde la dirección de la cotización.
@@ -2438,6 +2438,11 @@ await grupo("domicilio de Vicente: se guarda, se publica y se quita", async () =
   es("se guarda y lo ve quien va a pagar", [(await panel("POST", "ajustes", { domicilio: donde })).estado, await publico(), (await pedir(env, "GET", `/api/cotizacion?c=${id}`)).d.domicilio], [200, donde, donde]);
   es("en el panel sigue escrito: guardar el correo no lo borra", (await pantalla(env, panel, "#ajustes")).$("#domicilio").value, donde);
   es("se quita", [(await panel("POST", "ajustes", { domicilio: "" })).estado, (await publico()) || ""], [200, ""]);
+  const tel = async () => [(await pedir(env, "GET", "/api/estado")).d.telefono, (await pedir(env, "GET", `/api/cotizacion?c=${id}`)).d.telefono];
+  es("sin teléfono de trabajo no se inventa", await tel(), ["", ""]);
+  es("incompleto o con letras: no", [(await panel("POST", "ajustes", { telefono: "4567" })).estado, (await panel("POST", "ajustes", { telefono: "mi número 5512345678" })).estado], [422, 422]);
+  es("se guarda y lo ve quien va a pagar", [(await panel("POST", "ajustes", { telefono: "+52 55 1234 5678" })).estado, await tel()], [200, ["+52 55 1234 5678", "+52 55 1234 5678"]]);
+  es("en el panel sigue escrito, y se quita", [(await pantalla(env, panel, "#ajustes")).$("#telefono").value, (await panel("POST", "ajustes", { telefono: "" })).estado, await tel()], ["+52 55 1234 5678", 200, ["", ""]]);
 });
 
 await grupo("pantalla del panel: los precios sin guardar siguen ahí", async () => {
@@ -3018,6 +3023,36 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   env.DB.falla = null;
 });
 
+await grupo("solicitud: una fiesta, una duda y una propina", async () => {
+  const env = entorno({ STRIPE_SECRET_KEY: "" }), panel = await panelDe(env), t = telefono(`${FCM}solicitudes`);
+  await panel("POST", "avisos", t.registro);
+  const VACIA = { empresa: "", ciudad: "", cuando: "", nombre: "", telefono: "", datos: {} };
+  const falta = async (cambio) => { const x = await proponer(env, { ...VACIA, ...cambio }); return x.estado === 422 ? x.d.campos : x.estado; };
+  es("a una fiesta le hacen falta el lugar y el nombre", await falta({ para: "fiesta" }), ["ciudad", "nombre"]);
+  es("el día es opcional", await falta({ para: "fiesta", ciudad: "Rancho X, Chacahua", nombre: "Ana López" }), 200);
+  es("su aviso no trae el nombre de nadie", t.leer().at(-1), { tipo: "propuesta", titulo: "Piden precio para una fiesta en Rancho X, Chacahua", texto: "Ábrela en el panel.", ruta: "#contratos" });
+  await proponer(env, { ...VACIA, para: "fiesta", ciudad: "Mazunte", cuando: "2027-08-14", nombre: "Leo Ruiz", datos: { formato: "Con banda", zona: "Costa de Oaxaca", hora: "19:30", factura: true } });
+  es("y el día va en palabras", t.leer().at(-1).texto, "14 de agosto de 2027. Ábrela en el panel.");
+  es("se guarda como llegó, con la fecha del calendario", guardadas(env).filter((x) => x.nombre === "Leo Ruiz").map((x) => [x.cuando, JSON.parse(x.datos)]), [["2027-08-14", { formato: "Con banda", zona: "Costa de Oaxaca", hora: "19:30", factura: true }]]);
+  es("una duda necesita nombre y mensaje", [await falta({ para: "duda" }), await falta({ para: "duda", nombre: "Ana López", datos: { motivo: "Una queja", contrato: "abc123", mas: "x".repeat(1600) } })], [["nombre", "mas"], 200]);
+  es("dice de qué es, y cabe un mensaje largo", [t.leer().at(-1).titulo, JSON.parse(guardadas(env).find((x) => x.para === "duda").datos).mas.length], ["Aclaración. Una queja", 1500]);
+  es("una propina pendiente solo pide cuánto y a qué correo", [await falta({ para: "propina" }), await falta({ para: "propina", correo: "" }), await falta({ para: "propina", datos: { presupuesto: "$200 MXN" } })], [["presupuesto"], ["presupuesto", "correo"], 200]);
+  es("su aviso", t.leer().at(-1), { tipo: "propuesta", titulo: "Alguien quiere dejar una propina", texto: "$200 MXN. Ábrela en el panel.", ruta: "#contratos" });
+
+  const { id: contrato } = (await panel("POST", "cotizacion", COTIZACION)).d;
+  await proponer(env, { ...VACIA, para: "duda", nombre: "Eva Sol", correo: "eva@ejemplo.com", datos: { motivo: "Algo de mi contratación", contrato, mas: "¿Puedo cambiar la hora?" } });
+  let p = await pantalla(env, panel, "#contratos");
+  const ficha = (nombre, para = "") => { const { id } = guardadas(env).filter((x) => x.nombre === nombre && (!para || x.para === para))[0]; return p.$(`#c-${id}`); };
+  const eva = ficha("Eva Sol");
+  es("la duda enlaza a su contratación y no ofrece cotizar", [eva.textContent.includes("¿Puedo cambiar la hora?"), eva.querySelectorAll(".ficha a").map((a) => a.atributos.href), eva.querySelectorAll(".acciones a").map((a) => a.textContent)], [true, [`#contratos/${contrato}`], ["Correo"]]);
+  es("una contratación que no existe se dice", ficha("Ana López", "duda").textContent.includes("no está en tus contratos"));
+  const { id: fiesta } = guardadas(env).find((x) => x.nombre === "Leo Ruiz");
+  await p.tocar(`#c-${fiesta} [href=#contratos/nueva]`); await p.ir("#contratos/nueva");
+  es("una fiesta se cotiza con su día y su hora", ["nombre", "fecha", "hora", "lugar"].map((k) => p.$(`#${k}`).value), ["Leo Ruiz", "2027-08-14", "19:30", "Mazunte"]);
+  p = await pantalla(env, panel, "#hoy");
+  es("en Hoy cada una dice qué es", ["Aclaración. Algo de mi contratación.", "Alguien quiere dejar $200 MXN.", "Aclaración. Una queja."].map((x) => p.$("#b-atencion").textContent.includes(x)), [true, true, true]);
+});
+
 await grupo("propuesta: freno, tope y borrado a los 12 meses", async () => {
   const env = entorno(), panel = await panelDe(env);
   const seguidas = [];
@@ -3076,12 +3111,12 @@ await grupo("panel: propuestas atendidas, borradas y olvidadas", async () => {
 await grupo("pantalla del panel: propuestas", async () => {
   const env = entorno(), panel = await panelDe(env);
   let p = await pantalla(env, panel, "#contratos");
-  es("sin ninguna lo dice", p.$("#b-propuestas").textContent.includes("Todavía no hay propuestas."));
+  es("sin ninguna lo dice", p.$("#b-propuestas").textContent.includes("Todavía no hay solicitudes."));
   for (let i = 1; i <= 4; i++) { await proponer(env, { empresa: `Foro ${i}`, correo: `f${i}@ejemplo.com` }); await new Promise((f) => setTimeout(f, 2)); }
   await proponer(env, { para: "marca", telefono: "", idioma: "en", empresa: "Brand & Co", ciudad: "Los Ángeles" });
   p = await pantalla(env, panel, "#hoy");
   const hoy = p.$("#b-atencion");
-  es("en Hoy salen tres y cuántas faltan", [hoy.textContent.includes("Llegó una propuesta de Brand & Co, Los Ángeles.La mandó Ana López hoy."), hoy.querySelectorAll("strong").filter((x) => /Foro|Brand/.test(x.textContent)).length, hoy.textContent.includes("Hay otras 2 propuestas sin atender.")], [true, 3, true]);
+  es("en Hoy salen tres y cuántas faltan", [hoy.textContent.includes("Llegó una propuesta de Brand & Co, Los Ángeles.La mandó Ana López hoy."), hoy.querySelectorAll("strong").filter((x) => /Foro|Brand/.test(x.textContent)).length, hoy.textContent.includes("Hay otras 2 solicitudes sin atender.")], [true, 3, true]);
   const id = guardadas(env).find((x) => x.empresa === "Foro 1").id, marca = guardadas(env).find((x) => x.empresa === "Brand & Co").id;
   p = await pantalla(env, panel, `#contratos/${id}`);
   es("las nuevas van antes que las contrataciones", p.$("#contenido").querySelectorAll("section").map((x) => x.id), ["b-propuestas", "b-lista"]);
@@ -3096,11 +3131,11 @@ await grupo("pantalla del panel: propuestas", async () => {
   es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your proposal from Brand & Co for Vicente Diablo. Thank you for writing. When would be a good time to talk about it?"]);
 
   await p.tocar(`[data-foco=a-${id}]`);
-  es("atendida", [p.texto("#b-propuestas .resultado p"), guardadas(env).find((x) => x.id === id).atendida !== null, p.$("#b-propuestas").textContent.includes("Atendidas (1)")], ["La propuesta de Foro 1 quedó como atendida.", true, true]);
+  es("atendida", [p.texto("#b-propuestas .resultado p"), guardadas(env).find((x) => x.id === id).atendida !== null, p.$("#b-propuestas").textContent.includes("Atendidas (1)")], ["La solicitud de Foro 1 quedó como atendida.", true, true]);
   await p.tocar("#b-propuestas .resultado button");
   es("y se deshace", guardadas(env).find((x) => x.id === id).atendida, null);
-  es("borrar avisa que no hay vuelta", await p.confirmar(`[data-foco=b-${id}]`), "¿Borrar la propuesta de Foro 1? Se borran sus datos y lo que escribió. No se puede deshacer.");
-  es("y la borra", [p.texto("#b-propuestas .resultado"), guardadas(env).some((x) => x.id === id)], ["Borraste la propuesta de Foro 1.", false]);
+  es("borrar avisa que no hay vuelta", await p.confirmar(`[data-foco=b-${id}]`), "¿Borrar la solicitud de Foro 1? Se borran sus datos y lo que escribió. No se puede deshacer.");
+  es("y la borra", [p.texto("#b-propuestas .resultado"), guardadas(env).some((x) => x.id === id)], ["Borraste la solicitud de Foro 1.", false]);
 
   const dos = guardadas(env).find((x) => x.empresa === "Foro 2").id;
   await p.tocar(`#c-${dos} [href=#contratos/nueva]`);
@@ -3111,7 +3146,7 @@ await grupo("pantalla del panel: propuestas", async () => {
   const { id: contrato } = (await panel("POST", "cotizacion", { ...COTIZACION, correo: "f2@ejemplo.com" })).d;
   await panel("POST", "cancelar", { id: contrato });
   p = await pantalla(env, panel, "#contratos");
-  es("al borrar a un cliente avisa que se va su propuesta", (await p.confirmar(`[data-foco=o-${contrato}]`)).includes("También se borra completa la propuesta que mandó."));
+  es("al borrar a un cliente avisa que se va su propuesta", (await p.confirmar(`[data-foco=o-${contrato}]`)).includes("También se borra completa la solicitud que mandó."));
   es("y se va", guardadas(env).some((x) => x.id === dos), false);
 
   // Lo que se copió de una persona no aparece en la cotización nueva de otra.

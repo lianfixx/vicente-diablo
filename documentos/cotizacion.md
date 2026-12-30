@@ -45,13 +45,13 @@ necesita, debe pedirlo antes de pagar.
 **Cambios, cancelación y los cinco días para arrepentirse:** según las
 [condiciones de contratación](https://vicente-diablo.pages.dev/legal/terminos/).
 
-**Contacto:** WhatsApp +52 954 125 7547.
+**Contacto:** por la página, en [Dudas y aclaraciones](https://vicente-diablo.pages.dev/contacto/), o contestando el correo de la cotización.
 
 ## Lo que se llena en el panel
 
 | Campo | De dónde sale |
 |---|---|
-| Nombre, correo, fecha, hora y lugar | De la conversación por WhatsApp. El correo es opcional; el cliente escribe el suyo al pagar. |
+| Nombre, correo, fecha, hora y lugar | De la solicitud que llegó al panel. El correo es opcional; el cliente escribe el suyo al pagar. |
 | Detalle | Lo que incluye, en una o dos frases claras: formato, horas, sonido, traslados. |
 | Moneda y total | El total de la tabla de arriba, con todo incluido. |
 | Porcentaje del anticipo | 50, salvo que se acuerde otro. |

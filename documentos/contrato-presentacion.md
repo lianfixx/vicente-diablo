@@ -67,11 +67,13 @@ autores o las sociedades de gestión colectiva corresponde a quien realiza la co
 evento: el Contratante o el recinto, salvo pacto distinto por escrito. Las obras propias del Artista
 siguen siendo de su exclusiva titularidad.
 
-**Décima. Grabación e imagen.** Los asistentes pueden grabar para uso personal. La grabación profesional
+**Décima. Grabación e imagen.** El Contratante puede anunciar la presentación con el nombre, el logotipo
+y una fotografía que el Artista le entregue. Los asistentes pueden grabar para uso personal. La grabación profesional
 o el uso comercial de la imagen o la música del Artista requieren su autorización por escrito y pueden tener un costo aparte, igual que una transmisión en
 vivo. Nadie puede imitar la voz o la imagen del Artista con inteligencia artificial sin su
 autorización por escrito. El Artista puede grabar fragmentos de su presentación y publicarlos sin mostrar en primer plano a los
-invitados, salvo que lo autoricen.
+invitados, salvo que lo autoricen. Si el Contratante pide por escrito que no se publique nada, el
+Artista no publicará.
 
 **Décima primera. Seguridad.** El Artista puede suspender la presentación si hay riesgo para las
 personas o el equipo: agresiones, lluvia directa sobre equipo eléctrico o fallas eléctricas del lugar.
@@ -106,7 +108,7 @@ terceros. Si ya se tocó más de la mitad del tiempo contratado, el servicio se 
 **Décima quinta. Revocación.** Si este contrato se celebró a distancia o fuera de un establecimiento, el
 Contratante que sea consumidor puede revocarlo sin responsabilidad dentro de los cinco días hábiles
 siguientes al pago del anticipo o a la firma, lo que ocurra después, con aviso por escrito (basta
-WhatsApp), y se le devuelve lo pagado. No aplica si la presentación
+la página o un correo), y se le devuelve lo pagado. No aplica si la presentación
 es dentro de diez días hábiles o menos desde la contratación.
 
 **Décima sexta. Naturaleza de la relación.** Es un contrato de prestación de servicios de carácter civil.
@@ -115,8 +117,8 @@ No hay relación laboral ni subordinación. El Artista responde de los músicos 
 **Décima séptima. Datos personales.** Los datos de las partes se tratan conforme al aviso de privacidad
 publicado en el sitio de Vicente Diablo.
 
-**Décima octava. Avisos.** Los avisos se hacen por escrito a los correos o números de WhatsApp de esta
-hoja y surten efecto el día en que se envían.
+**Décima octava. Avisos.** Los avisos se hacen por escrito a los correos de esta hoja o en «Dudas y
+aclaraciones» de la página, y surten efecto el día en que se envían.
 
 **Décima novena. Ley y jurisdicción.** Se aplican las leyes mexicanas y el Código Civil para el Estado
 de Oaxaca. Para su interpretación y cumplimiento son competentes los tribunales de Puerto Escondido,
@@ -128,7 +130,7 @@ Leído y entendido, se firma por duplicado en [lugar], el [fecha].
 | El Artista | El Contratante |
 |---|---|
 | [nombre completo] | [nombre o razón social] |
-| Correo / WhatsApp: [__________] | Correo / WhatsApp: [__________] |
+| Correo para avisos: [__________] | Correo para avisos: [__________] |
 | Firma: | Firma: |
 
 Anexos: 1. Copia de la cotización en línea. 2. Rider de hospitalidad y técnico.
