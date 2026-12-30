@@ -273,6 +273,16 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     sinRed.noQuita = ["llegaste"]; await sinRed.clic("text=Ver lo que llevo"); await sinRed.clic('[data-ir="llegaste"]'); await s.fill("main textarea, main input", "Algo"); await s.fill("main textarea, main input", "");
     ok(await s.waitForSelector("text=Aquí no se puede borrar", { timeout: 5000 }).then(() => true, () => false) && await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "si no se pudo borrar lo dice");
     await cerrar(s);
+    // Ya enviada, marcar y desmarcar no borra lo que tenía: se conserva y se le pide completarla.
+    const enviada = await cuestionario({}, { _guardadas: ["sientan"], sientan: { ops: ["Que canten conmigo"], suyo: "Que se vayan distintos" }, _paso: "formatos" }), e = enviada.p;
+    await e.route("**/api/cuestionario", async (r) => { if (r.request().method() !== "GET") return r.fallback(); const { sientan, ...resto } = enviada.respuestas; await r.fulfill({ json: { respuestas: resto, terminado: false } }); });
+    await e.reload({ waitUntil: "networkidle" }); await enviada.clic("text=Ver lo que llevo"); await enviada.clic('[data-ir="sientan"]'); await enviada.marca("Que la pasen bien"); await hasta(async () => enviada.respuestas.sientan?.ops?.includes("Que la pasen bien"));
+    await e.uncheck('main .opciones input[value="Que la pasen bien"]'); await e.waitForSelector("text=Aquí no se puede borrar", { timeout: 5000 }); ok(!!enviada.respuestas.sientan && enviada.respuestas._medias?.includes("sientan"), "ya enviada, desmarcar no borra la respuesta y queda por completar");
+    // Con el enlace vencido, lo escrito espera al enlace nuevo.
+    const vencido = await cuestionario({}, { _guardadas: ["llegaste"], _paso: "formatos" }), v = vencido.p; let sirve = false; await v.route("**/api/cuestionario", (r) => (sirve || r.request().method() === "GET" ? r.fallback() : r.fulfill({ status: 401, json: { error: "acceso" } })));
+    await vencido.clic("text=Ver lo que llevo"); await vencido.clic('[data-ir="llegaste"]'); await v.fill("main textarea, main input", "Corregida"); await v.waitForSelector("text=Este enlace ya no sirve"); sirve = true; await v.reload({ waitUntil: "networkidle" });
+    const llego = () => /Corregida/.test(JSON.stringify(vencido.respuestas.llegaste || "")); await hasta(llego); ok(llego(), "con el enlace vencido no se pierde lo escrito");
+    await cerrar(e); await cerrar(v);
     // Lo que se desmarca en una personal se quita también en el servidor, que junta en lugar de reemplazar.
     const casillas = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "sientan" }), k = casillas.p; await casillas.clic("text=Seguir"); await casillas.marca("Que la pasen bien", "Que canten conmigo"); await hasta(async () => casillas.ultimo?.sientan?.ops?.length === 2);
     await k.locator("main [data-campo] textarea, main [data-campo] input:not([type=checkbox])").first().fill("Que vuelvan"); for (const x of ["Que la pasen bien", "Que canten conmigo"]) await k.uncheck(`main .opciones input[value="${x}"]`);

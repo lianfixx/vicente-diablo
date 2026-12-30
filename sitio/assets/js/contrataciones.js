@@ -55,7 +55,7 @@
     if (cambio && !quieto.matches) {
       const vieja = palabra.lastElementChild;
       $$(".sale", palabra).forEach((e) => e.remove());
-      vieja.style.color = getComputedStyle(palabra).color; vieja.className = "sale"; vieja.setAttribute("aria-hidden", "true"); vieja.addEventListener("animationend", () => vieja.remove());
+      vieja.style.color = getComputedStyle(vieja).color; vieja.className = "sale"; vieja.setAttribute("aria-hidden", "true"); vieja.addEventListener("animationend", () => vieja.remove());
       nueva.className = "entra"; palabra.append(nueva);
     } else palabra.replaceChildren(nueva);
     raiz.dataset.nivel = q.cielo; quien.value = p;

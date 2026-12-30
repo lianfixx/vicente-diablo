@@ -78,10 +78,12 @@
     const p = VD_PREGUNTAS.find((x) => x.id === id);
     return !p?.borra || !valor || typeof valor !== "object" || R._guardadas?.includes(id) ? valor : { ...(p.tipo === "varias" && { ops: null }), ...Object.fromEntries((p.campos || []).map((c) => [c.id, null])), ...valor };
   }
+  /* Lo que borró donde no ve lo que ya había no se manda, para no quitar toda su respuesta. */
+  const vacia = (id, p) => p.valor == null && !!R._guardadas?.includes(id);
   function enviar(lista, { fin, ...mas } = {}) {
     const cambios = {};
     for (const [id, p] of Object.entries(lista)) {
-      cambios[id] = completo(id, p.valor);
+      if (!vacia(id, p)) cambios[id] = completo(id, p.valor);
       p.antes = [p.antes[0], ...p.antes.slice(1).slice(-2), p.valor]; // aunque no llegue la respuesta, pudo guardarse
     }
     return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, ...(fin && { terminado: true }) }), ...mas });
@@ -108,14 +110,14 @@
   }
   const fallaron = () => { for (const p of Object.values(pendientes)) p.fallo = true; local.respaldar(); };
   async function mandar(fin) {
-    const noSirvio = () => { local.respaldar(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
+    const noSirvio = () => { fallaron(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
     let lista, r;
     try {
       if (dudoso) { if (!await leerServidor()) return noSirvio(); conciliar(pendientes, paso); }
       lista = { ...pendientes };
       r = await enviar(lista, { fin });
       if (sinAcceso(r)) return noSirvio();
-      if (r.status === 413) { local.respaldar(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
+      if (r.status === 413) { fallaron(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
       if (!r.ok) throw new Error(String(r.status));
     } catch {
       dudoso = true; fallaron();
@@ -124,22 +126,22 @@
       return false;
     }
     dudoso = false;
-    const { no_quitadas } = await r.json().catch(() => ({}));
+    const { no_quitadas = [] } = await r.json().catch(() => ({})), quedan = [...no_quitadas, ...Object.keys(lista).filter((id) => vacia(id, lista[id]))];
     for (const [id, p] of Object.entries(lista)) {
-      servidor[id] = p.valor;
+      if (!vacia(id, p)) servidor[id] = p.valor;
       // Si se siguió escribiendo mientras se guardaba, esa pregunta queda pendiente.
       if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
     }
     local.quitar(Object.keys(lista)); if (hayPendientes()) local.respaldar();
-    if (no_quitadas?.length) estado("Aquí no se puede borrar. Escribe encima.", true); else estado("Guardado");
+    if (quedan.length) estado(quedan.includes(paso) ? "Aquí no se puede borrar. Escribe encima." : "Lo que borraste sigue guardado.", true); else estado("Guardado");
     return true;
   }
   addEventListener("online", () => guardar());
   /* Al esconderse la página puede cerrarse: se manda sin esperar respuesta y se respalda. */
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden || !hayPendientes()) return;
-    if (!dudoso) enviar(pendientes, { keepalive: true }).catch(fallaron);
-    local.respaldar();
+    if (!dudoso) enviar(pendientes, { keepalive: true }).catch(() => {});
+    fallaron();
   });
 
   /* ---------- Controles ---------- */
@@ -150,7 +152,7 @@
   const suya = (p) => R[p.id] ?? p.puesto ?? {};
   function poner(p, valor) {
     if (nada(valor)) delete R[p.id]; else R[p.id] = valor;
-    quedaAMedias(p, !nada(valor)); cambio(p.id); rotular();
+    quedaAMedias(p, !nada(valor) || (!!R._guardadas?.includes(p.id) && servidor[p.id] != null)); cambio(p.id); rotular();
   }
   function parte(p, clave, valor) {
     const v = { ...suya(p) };

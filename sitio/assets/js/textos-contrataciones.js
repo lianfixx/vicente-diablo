@@ -160,7 +160,7 @@ window.VD_TEXTOS_MAS = {
     "frase.boton": "Demander un devis", "frase.boton.disquera": "Envoyer une proposition",
     "frase.nota": "Vous recevez un devis écrit par e-mail.", "frase.nota.disquera": "Nous vous répondons par e-mail.",
     "pua.festival": "Festival\nou salle", "pua.casino": "Casino\nou hôtel", "pua.bar": "Bar\nou club", "pua.marca": "Entreprise\nou marque", "pua.gobierno": "Mairie\nou ONG", "pua.disquera": "Label ou\néditeur",
-    "neg.videos": "Regardez-le jouer", "neg.oir": "Écoutez-le",
+    "neg.videos": "Voir la vidéo", "neg.oir": "Écoutez-le",
     "foto.traje": "Vicente, en costume, rit et joue de la guitare sous les lumières de la scène", "foto.bajo": "Vicente chante et joue d’une basse rouge devant des lumières colorées", "foto.retrato": "Portrait de Vicente en noir et blanc",
     "neg.donde": "Où il a été programmé",
     "neg.musicon": "Musicon, La Haye", "neg.musicon.p": "Latin Night Live, 18 février 2027",

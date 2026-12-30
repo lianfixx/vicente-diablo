@@ -180,7 +180,11 @@ grupo("dudas que se preguntan una vez", () => {
 grupo("tabla de precios", () => {
   const g = (r, ir) => tabla(r).find((x) => (ir ? x.ir === ir : !x.ir))?.filas;
   es("hora extra, a la decena de arriba", [g(R, "hora_extra"), g(con({ hora_extra: { op: "Lo mismo que cada hora normal" } }), "hora_extra")], [["La mitad más", ["Solo", "$4,500"], ["Dúo", "$8,000"]], ["Lo mismo que cada hora normal", ["Solo", "$3,000"], ["Dúo", "$5,340"]]]);
-  es("hora extra con su cantidad", g(con({ hora_extra: { op: "Otra cantidad", solo: "2500", duo: "3,000", banda: "7000" } }), "hora_extra"), [["Solo", "$2,500"], ["Dúo", "$3,000"], ["Banda", "$7,000"]]);
+  es("hora extra con su cantidad", g(con({ hora_extra: { op: "Otra cantidad", solo: "2500", duo: "3,000", banda: "7000" } }), "hora_extra"), [["Solo", "$2,500"], ["Dúo", "$3,000"], ["Banda", "$7,000"], ["En Europa", "Falta contestar"]]);
+  es("dice en qué formatos no lleva su sonido", g(con({ sonido: { op: "Yo, y ya va en mi precio", donde: ["Fiestas en la costa"], con: ["Solo"], personas: "80" } }), "sonido"), ["Ya va en tu precio", ["Dúo", "Lo pone quien te contrata"], ["Banda", "Lo pone quien te contrata"]]);
+  es("un descuento que ya no le toca no cuenta", [falta("rebaja", { quien: { ops: ["Bares y antros"] }, rebaja: { ops: ["Si contratan dos fiestas o eventos"], cuanto: "10 %" } }), dice("rebaja", { quien: { ops: ["Bares y antros"] }, rebaja: { ops: ["Si contratan dos fiestas o eventos"], cuanto: "10 %" } })], ["Sin contestar", ""]);
+  es("los porcentajes del bar, como los escriba", ["10", "10%", "10 por ciento", "la mitad", "del 10 al 15"].map((venta) => /\. (.*?)$/m.exec(dice("noche", con({ noche: { ...R.noche, paga: ["Una parte de lo que venda el bar"], venta } })).replace(/^.*de la venta.*\?/m, "."))?.[1] ?? ""), ["10 %", "10 %", "10 %", "La mitad", "Del 10 al 15"]);
+  es("los precios de grabar solo se explican si se preguntan", [["Firmar con una disquera o distribuidora"], ["Escribir canciones por encargo"]].map((ops) => !!p("musica_desde").ayuda({ intereses: { ops } })), [false, true]);
   es("la costa", g(R, "precio_costa"), [["Solo", "$6,000"], ["Dúo", "$8,000"], ["Banda", "Que te pregunten"]]);
   es("Europa en euros", g(R, "precio_europa")[1], ["Dúo", "€950"]);
   es("Europa con el viaje aparte", g(con({ precio_europa: { op: "Un precio fijo y el viaje aparte", solo: "600", duo: "950", banda: "Que me pregunten" } }), "precio_europa"), [["Solo", "€600"], ["Dúo", "€950"], ["Banda", "Que te pregunten"], "Más el viaje"]);

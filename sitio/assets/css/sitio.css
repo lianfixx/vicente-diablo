@@ -601,10 +601,10 @@ html { scroll-padding-bottom: 6rem; }
 /* La primera pantalla. En el teléfono todo va sobre el mismo eje. */
 .negocios .donar h1 { z-index: 5; font-size: min((100vw - 2 * var(--margen)) / var(--k1, 6.6), 6.4rem); line-height: .92; text-align: center; }
 .negocios .donar h1 > span { display: block; white-space: nowrap; }
-.palabra { position: relative; color: var(--palabra); }
+.palabra { position: relative; color: var(--palabra); transition: color .2s .18s; }
 .palabra > span { display: inline-block; }
 .palabra .sale { position: absolute; inset: 0 0 auto; animation: sale .18s cubic-bezier(.5, 0, .8, .4) both; }
-.palabra .entra { animation: entra .6s .2s var(--rebote) both; }
+.palabra .entra { color: var(--palabra); animation: entra .6s .2s var(--rebote) both; }
 /* Las letras cambian de color cuando el cielo ya cambió: así siempre se leen. */
 .negocios .donar h1 { transition: color .2s .18s; }
 .negocios .menu a { transition: color .2s .18s, background-color .2s; }
