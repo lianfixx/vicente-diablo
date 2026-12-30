@@ -51,12 +51,13 @@ export const onRequestPut = manejar(async ({ request, env }) => {
   if (!esObjeto(cambios)) throw new Falla("datos", 422);
   const { aparato, cookie } = await aparatoDe(request);
   const { de, borrado } = await env.DB.prepare("SELECT json_extract(respuestas, '$._de') AS de, json_extract(respuestas, '$._borrado') AS borrado FROM cuestionario WHERE id = 1").first() || {};
-  const deQuien = JSON.parse(de || "{}");
+  const deQuien = JSON.parse(de || "{}"), noQuitadas = [];
   for (const k of Object.keys(cambios)) {
     if (k.startsWith("_")) { if (!SUYAS.includes(k)) delete cambios[k]; }
     // Lo personal ya borrado no vuelve a entrar, aunque lo mande una pestaña que se quedó abierta o el respaldo de un teléfono. Desde otro aparato no se quita lo que ahí no se ve.
-    else if (esPersonal(k) && (borrado || (cambios[k] === null && deQuien[k] && deQuien[k] !== aparato))) delete cambios[k];
-    else if (esPersonal(k)) deQuien[k] = cambios[k] === null ? null : deQuien[k] || aparato;
+    else if (esPersonal(k) && (borrado || (cambios[k] === null && deQuien[k] && deQuien[k] !== aparato))) { if (!borrado) noQuitadas.push(k); delete cambios[k]; }
+    // Lo que se escribió desde dos aparatos no se abre en ninguno.
+    else if (esPersonal(k)) deQuien[k] = cambios[k] === null ? null : [undefined, aparato].includes(deQuien[k]) ? aparato : "varios";
   }
   const ahora = ahoraISO();
   // Pasar de una pregunta a otra guarda solo dónde va (`_paso`): eso no es cambiar una respuesta.
@@ -68,5 +69,5 @@ export const onRequestPut = manejar(async ({ request, env }) => {
      WHERE length(CAST(${MEZCLA} AS BLOB)) <= ?4 RETURNING id`,
   ).bind(JSON.stringify({ ...cambios, ...(Object.keys(deQuien).length && { _de: deQuien }) }), ahora, terminado === true ? ahora : null, MAXIMO, contesto ? 1 : 0, JSON.stringify(SE_QUEDAN)).first();
   if (!guardado) throw new Falla("grande", 413);
-  return json({ ok: true }, 200, cookie);
+  return json({ ok: true, ...(noQuitadas.length && { no_quitadas: noQuitadas }) }, 200, cookie);
 });

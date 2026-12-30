@@ -163,11 +163,11 @@ Un hotel busca algo tranquilo y un antro quiere que la gente baile.
 
 ### 12. ¿A qué horas tocas y cuánto aguantas?
 
-- Lo más temprano que tocas ☐ 8 de la mañana   ☐ 10 de la mañana   ☐ Mediodía   ☐ En la tarde   ☐ A cualquier hora
+- Lo más temprano que tocas ☐ 8 de la mañana   ☐ 10 de la mañana   ☐ Mediodía   ☐ En la tarde   ☐ En la noche   ☐ A cualquier hora
 - Lo más tarde que terminas ☐ 11 de la noche o antes   ☐ 12 de la noche   ☐ 1 de la mañana   ☐ 2 de la mañana   ☐ 3 de la mañana   ☐ Sin límite
 - ¿Cuánto tocas sin parar? ☐ 45 minutos   ☐ 1 hora   ☐ 1 hora y media   ☐ Todo de corrido
 - Entre una tanda y otra descansas ☐ 10 minutos   ☐ 15 minutos   ☐ 20 minutos   ☐ 30 minutos
-- Lo más que tocas en un día ☐ 3 horas   ☐ 4 horas   ☐ 5 horas   ☐ Más de 5 horas
+- Lo más que tocas en un día ☐ 2 horas   ☐ 3 horas   ☐ 4 horas   ☐ 5 horas   ☐ Más de 5 horas
 - ¿Tocas en dos lugares el mismo día? ☐ Sí, si quedan cerca   ☐ No
 - ¿Cuántos días seguidos tocas, como máximo? ☐ 2   ☐ 3   ☐ 4   ☐ Más de 4
 - Llegas antes para montar y probar ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas
@@ -400,6 +400,7 @@ Queda escrito desde antes para que nadie lo discuta esa noche.
 - Dúo $ ____________
 - Trío $ ____________
 - Banda $ ____________
+- En Europa, cada hora extra ☐ Lo mismo que cada hora normal   ☐ La mitad más   ☐ El doble   ☐ Que me pregunten
 - ¿Cuándo te la pagan? ☐ Antes de seguir tocando   ☐ Al día siguiente
 - Si al contratarte piden más horas ☐ Se cobran como hora extra   ☐ Se cobran como hora normal   ☐ Que me pregunten
 - Si al contratarte piden menos horas ☐ Cuesta lo mismo   ☐ Cada una se descuenta como una hora normal   ☐ Que me pregunten
@@ -473,8 +474,9 @@ Contesta por lo que haces más a menudo.
 - ¿Cuántas horas tocas? ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas   ☐ 4 horas
 - ¿Cuánto cuesta cada hora de más? ☐ Lo mismo que cada hora normal   ☐ La mitad más   ☐ El doble   ☐ Que me pregunten
 - Además del pago pides ☐ Cena   ☐ Bebidas   ☐ Entradas para invitados   ☐ Hospedaje, si es lejos   ☐ Nada más
-- ¿Cómo aceptas que te pague un bar? (marca todas las que te sirvan) ☐ Una cantidad fija   ☐ Una parte fija y otra de las entradas   ☐ Solo una parte de las entradas
-- ¿Qué parte de las entradas pides? ☐ 50 %   ☐ 60 %   ☐ 70 %   ☐ 80 %
+- ¿Cómo aceptas que te pague un bar? (marca todas las que te sirvan) ☐ Una cantidad fija   ☐ Una parte fija y otra de las entradas   ☐ Solo una parte de las entradas   ☐ Una parte de lo que venda el bar
+- ¿Qué parte de las entradas pides? ☐ 50 %   ☐ 60 %   ☐ 70 %   ☐ 80 %   ☐ Otro ______
+- ¿Qué porcentaje de la venta pides? ____________
 - ¿Y cuánto es lo menos que te llevas? ☐ Mi precio de una noche   ☐ La mitad de mi precio   ☐ Sin mínimo
 
 <sub>Se usa en: Cotización a bares, hoteles y casinos, contrato.</sub>
@@ -518,7 +520,7 @@ Por ejemplo, todos los viernes o una temporada completa.
 
 ## Parte 7. Festivales, empresas y gobierno
 
-### 33. ¿Cómo te arreglas con un festival?
+### 33. ¿Cómo trabajas con un festival?
 
 *Solo si marcaste festivales y foros*
 
@@ -577,7 +579,7 @@ Vale igual para todos los que cumplan. Los descuentos no se suman, cuenta el may
 
 - ☐ Ninguno
 - ☐ De lunes a jueves
-- ☐ Si contratan dos fechas o más
+- ☐ Si contratan dos fiestas o eventos
 - ☐ A quien ya me contrató antes
 
 - ¿Cuánto? ☐ 5 %   ☐ 10 %   ☐ 15 %   ☐ 20 %
@@ -673,6 +675,7 @@ Así te buscamos fechas donde ya vas a estar. Si no marcas un mes, contamos con 
 - Si ya vas de viaje, ¿te buscamos tocadas en el camino? ☐ Sí, las que se puedan   ☐ Solo cerca de donde voy a estar   ☐ No, prefiero descansar
 - ¿Tocas en otros países si te pagan el viaje? ☐ Sí   ☐ Solo en algunos   ☐ Por ahora no
 - ¿En cuáles? ______________________________
+- ¿Cuánto cobras allá, sin contar el viaje? ☐ Lo mismo que en Europa   ☐ Lo mismo que en la costa   ☐ Que me pregunten
 
 <sub>Se usa en: Dónde y cuándo buscarle fechas.</sub>
 
@@ -795,7 +798,7 @@ Aquí tú decides.
 
 ### 51. Esto pasa si cancelas tú. ¿Estás de acuerdo?
 
-Es parejo. Quien te contrata también paga si cancela, según cuánto falte.
+Quien te contrata también paga si cancela, según cuánto falte. La diferencia es con más de 30 días. A esa persona se le devuelve su dinero y a ti te cuesta el 20 %.
 
 - Si te enfermas o tienes un accidente y lo puedes comprobar, no pagas nada de más. Se busca otra fecha o se le devuelve su dinero.
 - Si cancelas por otra causa tuya, se le devuelve todo lo que pagó y además le pagas una parte del precio, según cuánto falte.
@@ -952,7 +955,7 @@ Es lo primero que pregunta una disquera o quien quiere usar una.
 
 <sub>Se usa en: Respuesta a disqueras, cine y marcas, contrato.</sub>
 
-### 61. Fuera del escenario, ¿cómo te arreglas?
+### 61. ¿Cómo trabajas cuando no es tocar en vivo?
 
 *Solo si te interesa grabar, escribir, cine o disquera*
 

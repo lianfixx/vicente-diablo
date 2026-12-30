@@ -58,10 +58,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     q.conectar = (pag) => pag.route("**/api/cuestionario", async (r) => {
       if (q.caido) return r.abort();
       if (r.request().method() === "GET") return r.fulfill({ json: { respuestas: q.respuestas, terminado: q.terminado } });
-      const { cambios, terminado } = r.request().postDataJSON();
+      const { cambios, terminado } = r.request().postDataJSON(); q.ultimo = { ...q.ultimo, ...cambios };
       for (const [k, v] of Object.entries(cambios)) if (v === null) delete q.respuestas[k]; else q.respuestas[k] = v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null)) : v; // como el servidor, un campo en null no se guarda
       q.terminado ||= !!terminado;
-      await r.fulfill({ json: { ok: true } });
+      await r.fulfill({ json: { ok: true, ...(q.noQuita && { no_quitadas: q.noQuita }) } });
     });
     await q.conectar(p);
     await p.ir("/cuestionario/#prueba");
@@ -108,7 +108,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     formatos: { ops: ["Solo", "Dúo", "Banda"], solo_lleva: "voz y guitarra", duo_lleva: "voz, guitarra y cajón", banda_lleva: "voz, guitarra, bajo y batería", cuantos: "5" }, tecnica: { ops: ["Micrófono para cantar", "Ya tengo mi lista técnica y se la mando a Emi"] },
     quien: { ops: ["Personas para su fiesta", "Bares y antros", "Hoteles y restaurantes", "Festivales y foros", "Empresas y marcas"] }, zona_costa: { ops: ["Huatulco"] }, sonido: { op: "Yo, y ya va en mi precio", personas: "80" }, factura: { op: "Sí" },
     horas: { solo: "2 horas", duo: "2 horas", banda: "Otra", banda_otra: "2.5" }, precio_costa: { banda: "Que me pregunten" }, hora_extra: { op: "La mitad más" }, cortas: { ops: ["Serenata"], solo: "1500", duo: "2200" }, precio_mexico: { op: "Un precio fijo, ya con el viaje", solo: "9000", duo: "14000", banda: "Que me pregunten" },
-    precio_europa: { op: "Un precio fijo y el viaje aparte" }, noche: { horas: "3 horas", paga: ["Una cantidad fija", "Una parte fija y otra de las entradas"] }, precio_noche: { solo: "3000", duo: "4500", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa"], cuanto: "50 %", donde: ["Fiestas y eventos"], distinta: "" },
+    precio_europa: { op: "Un precio fijo y el viaje aparte" }, noche: { horas: "3 horas", paga: ["Una cantidad fija", "Una parte fija y otra de las entradas", "Una parte de lo que venda el bar"], parte: "Otro", parte_otro: "65", venta: "10" }, precio_noche: { solo: "3000", duo: "4500", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa"], cuanto: "50 %", donde: ["Fiestas y eventos"], distinta: "" },
     regateo: { ops: ["Que puedo tocar menos tiempo", "Que sí se puede bajar un poco"] }, espera: { ops: ["Todo antes de tocar", "La mitad antes y la mitad después"] }, no_hago: { ops: ["Fingir que canto con una pista"] }, sin_preguntar: { op: "Sí, confírmenla" }, intereses: { ops: ["Poner mis canciones en cine, series o anuncios"] },
   };
   grupo("Cuestionario completo", async (ok) => {
@@ -263,6 +263,22 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(!q.respuestas.apodo && !/Versión vieja/.test(await p.textContent("main")) && q.respuestas.contacto?.correo === "vicente@ejemplo.mx", "un respaldo viejo no abre lo personal ya guardado, y lo demás sí se recupera");
     ok(await p.locator('.con-quitar:has([data-ir="apodo"])').innerText().then((t) => /Ya está guardada y no se vuelve a enseñar\./.test(t)), "en la revisión dice que ya está guardada");
     await cerrar(p);
+    // Lo que se cambia sin conexión en una que ya no se enseña no se pierde, ni al seguir ni al cerrar la página.
+    const sinRed = await cuestionario({}, { _guardadas: ["apodo", "llegaste"], _paso: "formatos" }), s = sinRed.p; await sinRed.clic("text=Ver lo que llevo");
+    await sinRed.clic('[data-ir="apodo"]'); sinRed.caido = true; await s.fill("#r-cuento", "Versión dos"); await s.waitForSelector("text=Sin conexión, falta guardar"); await sinRed.clic("#sigue"); sinRed.caido = false;
+    await s.evaluate(() => dispatchEvent(new Event("online"))); await hasta(async () => sinRed.respuestas.apodo); ok(sinRed.respuestas.apodo?.cuento === "Versión dos", "al volver la conexión se guarda aunque ya esté en otra pregunta");
+    sinRed.respuestas = { _guardadas: ["apodo", "llegaste"], _paso: "formatos" }; await s.reload({ waitUntil: "networkidle" }); await sinRed.clic("text=Ver lo que llevo"); await sinRed.clic('[data-ir="apodo"]');
+    sinRed.caido = true; await s.fill("#r-cuento", "Versión tres"); await s.waitForSelector("text=Sin conexión, falta guardar"); sinRed.caido = false; await s.reload({ waitUntil: "networkidle" }); await hasta(async () => sinRed.respuestas.apodo);
+    ok(sinRed.respuestas.apodo?.cuento === "Versión tres", "y si cierra y vuelve a abrir, también");
+    // Si el servidor no pudo quitar algo, no dice «Guardado».
+    sinRed.noQuita = ["llegaste"]; await sinRed.clic("text=Ver lo que llevo"); await sinRed.clic('[data-ir="llegaste"]'); await s.fill("main textarea, main input", "Algo"); await s.fill("main textarea, main input", "");
+    ok(await s.waitForSelector("text=Aquí no se puede borrar", { timeout: 5000 }).then(() => true, () => false) && await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "si no se pudo borrar lo dice");
+    await cerrar(s);
+    // Lo que se desmarca en una personal se quita también en el servidor, que junta en lugar de reemplazar.
+    const casillas = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "sientan" }), k = casillas.p; await casillas.clic("text=Seguir"); await casillas.marca("Que la pasen bien", "Que canten conmigo"); await hasta(async () => casillas.ultimo?.sientan?.ops?.length === 2);
+    await k.locator("main [data-campo] textarea, main [data-campo] input:not([type=checkbox])").first().fill("Que vuelvan"); for (const x of ["Que la pasen bien", "Que canten conmigo"]) await k.uncheck(`main .opciones input[value="${x}"]`);
+    await hasta(async () => casillas.ultimo.sientan?.ops === null || !casillas.ultimo.sientan?.ops?.length); ok([null, 0].includes(casillas.ultimo.sientan.ops?.length ?? casillas.ultimo.sientan.ops), "lo que desmarca en una personal también se quita");
+    await cerrar(k);
     // La misma pregunta en dos ventanas: vale la última, y la otra se entera al volver a abrir.
     const dos = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "formatos" }), otra = await dos.p.context().newPage(); await dos.conectar(otra); await otra.goto(dos.p.url(), { waitUntil: "networkidle" });
     for (const [pag, valor] of [[dos.p, "Dúo"], [otra, "Banda"]]) { await pag.waitForTimeout(420); await pag.click("text=Seguir"); await pag.waitForTimeout(420); await pag.check(`main .opciones input[value="${valor}"]`); await hasta(async () => dos.respuestas.formatos.ops.includes(valor)); }

@@ -93,7 +93,7 @@
   function ponerIdioma(nuevo) {
     if (nuevo === idioma || !LOCAL[nuevo]) return;
     if (esPortada) { ruta = `/${nuevo}/`; limpiarDireccion(); } // lo que se copie o se comparta abre en ese idioma
-    const cambiar = () => { idioma = nuevo; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
+    const cambiar = () => { idioma = nuevo; raiz.lang = LOCAL[nuevo]; guardar("vd-idioma", nuevo); guardar("vd-moneda", ""); ponerMoneda(MONEDA[nuevo]); traducir(); };
     if (document.startViewTransition && !quieto.matches) document.startViewTransition(cambiar); else cambiar();
   }
   $$(".menu a").forEach((a) => { if (a.pathname === location.pathname && !a.hash) a.setAttribute("aria-current", "page"); });

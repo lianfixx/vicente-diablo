@@ -1718,6 +1718,8 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
   es("con otro enlace, su teléfono sí abre lo suyo y otro no", [Object.keys(await abre(segundo)).length, (await deEmi("GET", undefined, segundo)).d.respuestas._guardadas.length], [7, 3]);
   await deEmi("PUT", { cambios: { apodo: null, cuentas: { fijas: ["La temporada"] } } }, segundo);
   es("desde otro teléfono no se quita lo que ahí no se ve, y lo que se escribe se junta", [guardado().apodo, guardado().cuentas], [{ apodo: "Chente" }, { musico: "30000", fijas: ["La temporada"] }]);
+  es("si se quiso quitar algo que ahí no se ve, lo dice", [(await deEmi("PUT", { cambios: { apodo: null } }, segundo)).d, (await c.suyo("PUT", { cambios: { recuerdo: null } }, segundo)).d], [{ ok: true, no_quitadas: ["apodo"] }, { ok: true }]);
+  es("lo que se escribió desde dos teléfonos no se abre en ninguno", [(await abre(segundo))._guardadas, "apodo" in (await abre(segundo)), (await deEmi("GET", undefined, segundo)).d.respuestas._guardadas.sort()], [["cuentas"], true, ["apodo", "cuentas", "llegaste"]]);
   es("y sigue sin abrirse ahí", "cuentas" in (await deEmi("GET", undefined, segundo)).d.respuestas, false);
   await c.suyo("PUT", { cambios: { cuentas: { musico: null, fijas: ["La temporada"] }, llegaste: null } }, segundo);
   es("en el suyo sí puede borrar un renglón o la respuesta", [guardado().cuentas, "llegaste" in guardado(), "llegaste" in guardado()._de], [{ fijas: ["La temporada"] }, false, false]);
@@ -2045,7 +2047,7 @@ await grupo("pantalla del panel: contratos pagados, vencidos y datos borrados", 
   es("advierte antes de cambiar", /^¿Cambiar la contratación de Ana López\? Queda para el .*, a las 19:00, en Zipolite\. Lo que ya pagó se conserva\. La factura del saldo se anula y le llega otra por correo\. El .* vuelve a estar libre en el sitio\. No se le avisa del cambio; escríbele tú\.$/.test(await p.confirmar(forma, "submit", false)));
   es("si se arrepiente, no cambia", estadoDe(env, id).fecha, FECHA);
   await p.confirmar(forma, "submit");
-  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por WhatsApp$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
+  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por WhatsAppAvisarle por correo$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
   S.falla = (l) => l.ruta.startsWith("/v1/invoices");
   p.escribir({ [`m-fecha-${id}`]: dia(3) });
   await p.confirmar(forma, "submit");
@@ -3229,10 +3231,10 @@ await grupo("pantalla del panel: propuestas", async () => {
   es("dice en palabras lo que mandaron, una vez cada cosa", ["Bar o antro", "FormatoDúo", "TiempoDos sets", "CupoHasta 100", "TratoCantidad fija", "Ofrece8,000 pesos", "FacturaLa necesita", "Hay terraza.\nCierra a las 12.", "Mazunte", "Los jueves de 9", "f1@ejemplo.com", "954 000 0001"].map((x) => ficha.textContent.split(x).length - 1), Array(12).fill(1));
   es("botones", botones(), ["WhatsApp", "Correo", "Hacer cotización", "Atendida", "Borrar"]);
   const [wa, correo] = ficha.querySelectorAll(".acciones a").map((x) => new URL(x.atributos.href, ORIGEN));
-  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu propuesta de Foro 1 para Vicente Diablo. Gracias por escribir. ¿Cuándo te queda bien platicarla?"]);
-  es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu propuesta para Vicente Diablo"]);
+  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu solicitud de cotización para Foro 1. Gracias por escribir. ¿Cuándo te queda bien platicarla?"]);
+  es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu solicitud de cotización de Vicente Diablo"]);
   const [aMarca] = p.$(`#c-${marca}`).querySelectorAll(".acciones a");
-  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your proposal from Brand & Co for Vicente Diablo. Thank you for writing. When would be a good time to talk about it?"]);
+  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your request for a quote for Brand & Co. Thank you for writing. When would be a good time to talk about it?"]);
 
   await p.tocar(`[data-foco=a-${id}]`);
   es("atendida", [p.texto("#b-propuestas .resultado p"), guardadas(env).find((x) => x.id === id).atendida !== null, p.$("#b-propuestas").textContent.includes("Atendidas (1)")], ["La solicitud de Foro 1 quedó como atendida.", true, true]);

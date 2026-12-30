@@ -12,8 +12,8 @@
 # La página de prensa se unió a la de contrataciones
 /prensa  /contrataciones/  301
 /prensa/  /contrataciones/  301
-/epk  /contrataciones/#material  302
-/epk/  /contrataciones/#material  302
+/epk  /contrataciones/  302
+/epk/  /contrataciones/  302
 /legal  /legal/terminos/  302
 /legal/  /legal/terminos/  302
 /pago  /  301

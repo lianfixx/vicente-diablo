@@ -55,7 +55,7 @@
     if (cambio && !quieto.matches) {
       const vieja = palabra.lastElementChild;
       $$(".sale", palabra).forEach((e) => e.remove());
-      vieja.className = "sale"; vieja.setAttribute("aria-hidden", "true"); vieja.addEventListener("animationend", () => vieja.remove());
+      vieja.style.color = getComputedStyle(palabra).color; vieja.className = "sale"; vieja.setAttribute("aria-hidden", "true"); vieja.addEventListener("animationend", () => vieja.remove());
       nueva.className = "entra"; palabra.append(nueva);
     } else palabra.replaceChildren(nueva);
     raiz.dataset.nivel = q.cielo; quien.value = p;
@@ -119,7 +119,9 @@
   forma.addEventListener("change", sinElegir);
 
   /* ---------- Elegir ---------- */
-  const cambiar = () => { if (!listo.hidden) otra(); Object.keys(mal).forEach((n) => marcar(n, false)); decir(""); pintarPortada(); pintarCarta(); };
+  // Lo que se elige queda en la dirección: al recargar, al volver o al copiarla abre igual, y no como venía en el enlace.
+  const direccion = () => history.replaceState(history.state, "", `${location.pathname}?para=${para()}${location.hash}`);
+  const cambiar = () => { direccion(); if (!listo.hidden) otra(); Object.keys(mal).forEach((n) => marcar(n, false)); decir(""); pintarPortada(); pintarCarta(); };
   elecciones.forEach((r) => {
     r.addEventListener("change", cambiar);
     // Enter sobre una púa lleva a la carta; sin esto, el navegador intentaría mandarla vacía.
@@ -188,6 +190,7 @@
   }
 
   elegir(VD.consulta.get("para"));
+  if (location.search) direccion();
   document.fonts?.ready.then(medir);
   pintores.push(() => {
     pintarPortada(); pintarCarta(); pintarFechas();

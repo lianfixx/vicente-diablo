@@ -601,10 +601,15 @@ html { scroll-padding-bottom: 6rem; }
 /* La primera pantalla. En el teléfono todo va sobre el mismo eje. */
 .negocios .donar h1 { z-index: 5; font-size: min((100vw - 2 * var(--margen)) / var(--k1, 6.6), 6.4rem); line-height: .92; text-align: center; }
 .negocios .donar h1 > span { display: block; white-space: nowrap; }
-.palabra { position: relative; color: var(--palabra); transition: color .8s; }
+.palabra { position: relative; color: var(--palabra); }
 .palabra > span { display: inline-block; }
-.palabra .sale { position: absolute; inset: 0 0 auto; animation: sale .32s cubic-bezier(.5, 0, .8, .4) both; }
-.palabra .entra { animation: entra .6s .16s var(--rebote) both; }
+.palabra .sale { position: absolute; inset: 0 0 auto; animation: sale .18s cubic-bezier(.5, 0, .8, .4) both; }
+.palabra .entra { animation: entra .6s .2s var(--rebote) both; }
+/* Las letras cambian de color cuando el cielo ya cambió: así siempre se leen. */
+.negocios .donar h1 { transition: color .2s .18s; }
+.negocios .menu a { transition: color .2s .18s, background-color .2s; }
+.negocios .menu a[aria-current="page"] { transition: color .2s .18s, background-color .2s .18s; }
+.negocios:not(.abajo) .logo { transition: color .2s .18s, transform .4s var(--curva), opacity .3s; }
 @keyframes sale { to { transform: translateY(-.35em) rotate(-2deg); opacity: 0; } }
 @keyframes entra { from { transform: translateY(.45em) rotate(2deg); opacity: 0; } }
 
@@ -615,7 +620,6 @@ html { scroll-padding-bottom: 6rem; }
 .marco:not([data-foto="festival"], [data-foto="marca"]) { --r: 1; }
 .marco img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s, scale 1.3s var(--curva); }
 .marco img.se-ve, .marco img:only-of-type { opacity: 1; }
-.marco img[data-de="marca"] { transform: scale(1.035); transform-origin: 100% 0; } /* a la izquierda asoma el brazo de otra persona */
 .ver { position: absolute; z-index: 1; left: .7rem; top: .7rem; display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .35rem 1rem .35rem .75rem; border-radius: 99px; background: #fff; color: var(--tinta); font-weight: 650; line-height: 1.2; text-decoration: none; }
 .ver::after { content: ""; position: fixed; inset: 0; } /* tocar la foto también abre el video */
 .marco { transform: translateZ(0); } /* encierra el ::after de arriba dentro de la foto */
@@ -632,11 +636,12 @@ html { scroll-padding-bottom: 6rem; }
 .eleccion .puas { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: .7rem; margin-top: 1rem; }
 .eleccion label { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .eleccion input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.eleccion .pua { display: grid; place-content: center; aspect-ratio: 10 / 6.8; padding: 0 .2rem .8rem; font-size: 1.12rem; line-height: 1.02; text-align: center; white-space: pre-line; }
+.eleccion .pua { display: grid; place-content: center; aspect-ratio: 10 / 6.8; padding: 0 .2rem .8rem; font-size: 1.12rem; line-height: 1.16; text-align: center; white-space: pre-line; transition: translate .5s var(--rebote), color .2s; }
 .eleccion label:hover .pua { translate: 0 -3px; }
 /* A la púa elegida le salen los cuernos de su logotipo. */
 .pua::after { content: ""; position: absolute; z-index: -1; left: 10%; right: 10%; bottom: calc(100% - .8rem); aspect-ratio: 107 / 26; background: var(--rojo); -webkit-mask: var(--cuernos) center / 100% 100% no-repeat; mask: var(--cuernos) center / 100% 100% no-repeat; scale: 1 0; transform-origin: 50% 100%; transition: scale .5s var(--rebote); }
 :root { --cuernos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 107 26' preserveAspectRatio='none'%3E%3Cpath d='M3 26C1 22 .3 17 1 11.4 1.3 8.7 3.1 1.8 3.7.8 4.2 0 4.4.1 6.6 2.1c4.9 4.6 12.6 8.5 19 9.6 3.2.6 5 .4 10.4-1.3 11.9-3.6 22.7-3.6 35.5.2 7.3 2.2 11.3 1.8 19.5-2C95.4 6.6 98 4.9 101.7 1.4c.8-.8 1.7-1.4 1.8-1.4.8 0 2.8 7.9 3.3 12.6.5 5.300-.1 9.700-2 13.400z'/%3E%3C/svg%3E"); }
+.eleccion input:not(:checked) + .pua::after { transition: scale .12s ease-out; } /* se guardan sin rebote */
 .eleccion input:checked + .pua { color: #fff; }
 .eleccion input:checked + .pua::before { background: var(--rojo); }
 .eleccion input:checked + .pua::after { scale: 1; }
@@ -703,7 +708,8 @@ html { scroll-padding-bottom: 6rem; }
 }
 @media (min-width: 40rem) and (max-width: 59.99rem) and (min-height: 48.01rem) {
   .eleccion fieldset, .eleccion .puas, .eleccion .cola, #proponer { max-width: 30rem; }
-  .eleccion .pua { font-size: 1.35rem; }
+  .eleccion .pua { font-size: 1.35rem; aspect-ratio: 10 / 5.6; padding-bottom: .6rem; }
+  .negocios .donar h1 { font-size: min((100vw - 2 * var(--margen)) / var(--k1, 6.6), 5rem); } /* que mande la foto */
 }
 /* En la foto chica, del botón de video queda el triángulo en la esquina, para no tapar a nadie. Toda la foto lo abre. */
 @media (max-width: 39.99rem), (max-width: 59.99rem) and (max-height: 48rem), (min-width: 60rem) and (max-width: 74.99rem) {
@@ -714,8 +720,10 @@ html { scroll-padding-bottom: 6rem; }
 }
 @media (min-width: 40rem) and (max-width: 59.99rem) and (min-height: 48.01rem) {
   @container (max-height: 24rem) {
-    .marco:not([data-foto="festival"], [data-foto="marca"]) .ver { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; }
-    .marco:not([data-foto="festival"], [data-foto="marca"]) .ver span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .marco .ver { width: 2.1rem; height: 2.1rem; min-height: 0; padding: 0; justify-content: center; left: .4rem; top: .4rem; }
+    .marco[data-foto="gobierno"] .ver { left: auto; right: .4rem; }
+    .marco .ver span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .marco .ver svg { width: 1rem; height: 1rem; }
   }
 }
 @media (max-width: 24rem) { .eleccion .nota { min-height: 2.8em; } } /* aquí una nota ocupa dos renglones y otra uno; así nada se mueve al elegir */

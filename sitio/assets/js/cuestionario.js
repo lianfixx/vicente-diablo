@@ -67,15 +67,16 @@
     R = { ...servidor }; pendientes = {};
     for (const [id, p] of Object.entries(lista)) {
       const cambiada = !p.antes?.some((v) => igual(servidor[id], v));
-      if (igual(servidor[id], p.valor) || (cambiada && id !== aLaVista)) { local.quitar([id]); continue; }
+      const sinVer = p.fallo && servidor._guardadas?.includes(id); // se escribió aquí, no se pudo guardar y el servidor no enseña lo suyo
+      if (igual(servidor[id], p.valor) || (cambiada && id !== aLaVista && !sinVer)) { local.quitar([id]); continue; }
       pendientes[id] = p;
       if (p.valor == null) delete R[id]; else R[id] = p.valor;
     }
   }
-  /* Lo personal se junta con lo que ya haya: un campo que borró se manda en null, salvo donde no está viendo lo que tenía. */
+  /* Lo personal se junta con lo que ya haya: lo que borró o desmarcó se manda en null, salvo donde no está viendo lo que tenía. */
   function completo(id, valor) {
     const p = VD_PREGUNTAS.find((x) => x.id === id);
-    return !p?.borra || !valor || typeof valor !== "object" || R._guardadas?.includes(id) ? valor : { ...Object.fromEntries((p.campos || []).map((c) => [c.id, null])), ...valor };
+    return !p?.borra || !valor || typeof valor !== "object" || R._guardadas?.includes(id) ? valor : { ...(p.tipo === "varias" && { ops: null }), ...Object.fromEntries((p.campos || []).map((c) => [c.id, null])), ...valor };
   }
   function enviar(lista, { fin, ...mas } = {}) {
     const cambios = {};
@@ -87,7 +88,7 @@
   }
   function cambio(id) {
     if (!pendientes[id] && igual(R[id] ?? null, servidor[id] ?? null)) return; // eligió otra vez lo mismo
-    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null] };
+    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null], ...(pendientes[id]?.fallo && { fallo: true }) };
     clearTimeout(espera); espera = setTimeout(guardar, 900);
   }
   /* Lo personal que no ha terminado se sigue abriendo en este teléfono aunque ya lo haya enviado. */
@@ -105,37 +106,39 @@
     enCurso = null;
     return bien && hayPendientes() ? guardar() : bien;
   }
+  const fallaron = () => { for (const p of Object.values(pendientes)) p.fallo = true; local.respaldar(); };
   async function mandar(fin) {
     const noSirvio = () => { local.respaldar(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
-    let lista;
+    let lista, r;
     try {
       if (dudoso) { if (!await leerServidor()) return noSirvio(); conciliar(pendientes, paso); }
       lista = { ...pendientes };
-      const r = await enviar(lista, { fin });
+      r = await enviar(lista, { fin });
       if (sinAcceso(r)) return noSirvio();
       if (r.status === 413) { local.respaldar(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
       if (!r.ok) throw new Error(String(r.status));
     } catch {
-      dudoso = true; local.respaldar();
+      dudoso = true; fallaron();
       estado("Sin conexión, falta guardar", true);
       reintento = setTimeout(guardar, 8000);
       return false;
     }
     dudoso = false;
+    const { no_quitadas } = await r.json().catch(() => ({}));
     for (const [id, p] of Object.entries(lista)) {
       servidor[id] = p.valor;
       // Si se siguió escribiendo mientras se guardaba, esa pregunta queda pendiente.
       if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
     }
     local.quitar(Object.keys(lista)); if (hayPendientes()) local.respaldar();
-    estado("Guardado");
+    if (no_quitadas?.length) estado("Aquí no se puede borrar. Escribe encima.", true); else estado("Guardado");
     return true;
   }
   addEventListener("online", () => guardar());
   /* Al esconderse la página puede cerrarse: se manda sin esperar respuesta y se respalda. */
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden || !hayPendientes()) return;
-    if (!dudoso) enviar(pendientes, { keepalive: true }).catch(() => {});
+    if (!dudoso) enviar(pendientes, { keepalive: true }).catch(fallaron);
     local.respaldar();
   });
 
@@ -232,7 +235,7 @@
     una: (p) => h("div", { class: "opciones", role: "radiogroup", "aria-labelledby": "titulo" }, p.opciones.map((o) => { const mas = p.detalle?.(R, o); return h("label", {}, h("input", { type: "radio", name: "r", value: o, checked: R[p.id]?.op === o, onchange: () => parte(p, "op", o) }), h("span", {}, o, mas && h("small", {}, mas))); })),
     varias: (p) => {
       const caja = h("div", { class: "opciones", role: "group", "aria-labelledby": "titulo" });
-      caja.append(...p.opciones.map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => parte(p, "ops", marcadas(caja, e.currentTarget, p.sola)) }), o)));
+      caja.append(...p.opciones.filter((o) => !p.sin?.(R, o)).map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => parte(p, "ops", marcadas(caja, e.currentTarget, p.sola)) }), o)));
       return caja;
     },
     grupo: () => null,
@@ -366,7 +369,7 @@
     if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     const ayuda = typeof p.ayuda === "function" ? p.ayuda(R) : p.ayuda, aviso = p.aviso && h("p", { class: "aviso-suave" }, p.aviso.texto);
     if (aviso) condicionales.push([aviso, () => p.aviso.si(R, suya(p))]);
-    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), marcaDe(p, R) && h("p", { class: "marca" }, marcaDe(p, R)), guardada(p, R) && h("p", { class: "aviso-suave" }, aMedias(p, R) ? "Esta la empezaste y lo que llevabas está guardado. Escribe lo que le faltaba." : "Esta ya la contestaste y está guardada, por eso sale vacía. Contéstala otra vez solo si quieres cambiar algo."), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
+    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), marcaDe(p, R) && h("p", { class: "marca" }, marcaDe(p, R)), guardada(p, R) && h("p", { class: "aviso-suave" }, aMedias(p, R) ? "Esta la empezaste, pero aquí ya no se ve lo que llevabas. Contéstala completa, porque lo que pongas ahora toma el lugar de lo anterior." : "Esta ya la contestaste y está guardada, por eso sale vacía. Contéstala otra vez solo si quieres cambiar algo."), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
       h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit(e) {
         e.preventDefault();
         if (R[p.id] == null && p.puesto) poner(p, p.puesto);
@@ -424,8 +427,9 @@
     } catch {
       return pantalla({}, h("h1", {}, "No se pudieron abrir las preguntas"), h("div", { class: "pregunta" }, h("p", {}, "Revisa tu conexión. Lo que ya contestaste está guardado."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: abrir }, "Intentar de nuevo"))));
     }
-    // De lo personal que el servidor ya no enseña no se puede saber cuál es más nueva: vale la que está allá.
-    local.quitar(servidor._guardadas || []);
+    // De lo personal que el servidor ya no enseña no se puede saber cuál es más nueva: vale la que está allá, salvo lo que aquí no se alcanzó a guardar.
+    const respaldo = local.leer();
+    local.quitar((servidor._guardadas || []).filter((id) => !respaldo[id]?.fallo));
     conciliar(local.leer());
     guardar();
     paso = terminado ? "fin" : "inicio";
