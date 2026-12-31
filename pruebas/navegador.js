@@ -617,24 +617,37 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.focus("[name=para][value=festival]"); await p.keyboard.press("Enter"); ok(await enFoco() === "p-empresa" && await mal() === 0, "con Enter sobre una púa pasa a la carta, sin marcar errores");
     await p.evaluate(() => scrollTo(0, 0)); await p.click("#proponer"); ok(await enFoco() === "p-empresa", "el botón de arriba lleva al primer renglón");
     await mandar(); ok(await mal() === 5 && !enviadas.length && await enFoco() === "p-empresa", "vacía, pide los cinco datos que faltan y lleva al primero");
-    await p.click(".mas summary");
-    const seVen = async (quien) => { await opcion(p, "para", quien); return p.evaluate(() => [...document.querySelectorAll("#propuesta-forma :is(input, select, textarea)[name]")].filter((e) => e.offsetParent && !e.closest(".trampa")).map((e) => e.name).sort().join()); };
-    const comunes = ["correo", "cuando", "empresa", "mas", "nombre", "presupuesto", "telefono"], tocar = ["ciudad", "duracion", "factura", "formato", "sonido"];
-    for (const [quien, suyos] of Object.entries({ festival: [...tocar, "aforo", "hospedaje"], casino: [...tocar, "aforo", "espacio", "hospedaje"], bar: [...tocar, "trato"], marca: [...tocar, "uso"], gobierno: [...tocar, "aforo", "hospedaje"], disquera: ["cancion", "interes", "uso"] })) {
-      ok(await seVen(quien) === [...comunes, ...suyos].sort().join(), `${quien}: pregunta solo lo suyo`);
+    const seVen = async (quien) => { await opcion(p, "para", quien); return p.evaluate(() => [...new Set([...document.querySelectorAll("#propuesta-forma :is(input, select, textarea)[name]")].filter((e) => e.checkVisibility() && !e.closest(".trampa")).map((e) => e.name))].sort().join()); };
+    const comunes = ["correo", "empresa", "factura", "mas", "nombre", "presupuesto", "puesto", "telefono"], tocar = ["aforo", "ciudad", "desde", "duracion", "espacio", "formato", "hora", "hospedaje", "modo", "sonido"];
+    for (const [quien, suyos] of Object.entries({ festival: [...tocar, "entrada", "trato"], casino: tocar, bar: [...tocar, "entrada", "trato"], marca: [...tocar, "entrada", "imagen"], gobierno: [...tocar, "entrada"], disquera: ["cancion", "cuando", "interes", "uso"] })) {
+      const ve = await seVen(quien); ok(ve === [...comunes, ...suyos].sort().join(), `${quien}: pregunta solo lo suyo ${ve}`);
     }
     ok(await p.isVisible("#discos-lista") && !await p.isVisible("#donde-lista") && await p.locator("#discos-lista img").count() === 4, "una disquera ve sus discos y no la lista de lugares");
-    await mandar(); ok(await mal() === 4 && !await p.isVisible("#p-cuando-f") && await enFoco() === "p-interes", "a una disquera no le pide ciudad ni fecha");
+    await mandar(); ok(await mal() === 4 && !await p.isVisible("#p-cuando-f") && await p.isVisible("#p-interes-f"), "a una disquera no le pide ciudad ni fecha");
     await opcion(p, "para", "bar"); ok(await mal() === 0 && await p.isVisible("#donde-lista"), "al cambiar de púa se quitan los avisos");
-    await p.fill("#p-empresa", "Bar Uno"); await p.fill("#p-ciudad", "Mérida, México"); await p.fill("#p-cuando", "Viernes de marzo"); await p.fill("#p-nombre", "Ana Ruiz, programación"); await p.fill("#p-correo", "ana@example.com");
-    await p.selectOption("#p-formato", { index: 2 }); await p.selectOption("#p-sonido", { index: 1 }); await p.check("#p-factura");
+    // Cuándo: un día, varios, cada semana o por definir.
+    const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    await p.fill("#p-empresa", "Bar Uno"); await p.fill("#p-ciudad", "Mérida, México"); await p.fill("#p-nombre", "Ana Ruiz"); await p.fill("#p-correo", "ana@example.com");
+    await p.fill("#p-desde", dia(-3)); await mandar(); ok(await mal() === 1 && await p.isVisible("#p-desde-f") && !enviadas.length, "un día que ya pasó no se acepta");
+    await opcion(p, "modo", "varios"); await p.fill("#p-desde", dia(40)); await p.fill("#p-hasta", dia(39)); await mandar(); ok(await p.isVisible("#p-hasta-f"), "la última fecha no va antes que la primera");
+    await p.fill("#p-hasta", dia(42)); ok(await mal() === 0, "al corregirla se quita el aviso");
+    await opcion(p, "modo", "semana"); await mandar(); ok(await mal() >= 1 && await p.isVisible("#p-dias-f") && !enviadas.length, "cada semana pide qué días");
+    await p.check('#p-dias [value="jueves"]', { force: true }); await p.check('#p-dias [value="viernes"]', { force: true }); ok(/jueves y viernes/i.test(await p.textContent("#p-resumen")), "el resumen dice los días en palabras");
+    // El pago y la factura abren solo lo que hace falta.
+    await p.selectOption("#p-trato", "Porcentaje de la entrada"); ok(await p.isVisible("#p-porciento"), "con porcentaje pregunta cuánto"); await p.fill("#p-porciento", "140"); await mandar(); ok(await p.isVisible("#p-porciento-f") && !enviadas.length, "y no acepta más de 100"); await p.fill("#p-porciento", "30");
+    ok(!await p.isVisible("#p-rfc"), "los datos de factura no estorban"); await p.check("#p-factura"); ok(await p.isVisible("#p-rfc") && await p.isVisible("#p-razon") && await p.isVisible("#p-regimen") && await p.isVisible("#p-cp"), "y salen al pedir factura"); await p.fill("#p-rfc", "BUN010101AA1");
+    await p.fill("#p-presupuesto", "12,500"); await p.selectOption("#p-moneda", "MXN"); await p.fill("#p-hora", "21:30"); await opcion(p, "formato", "Dúo"); await p.selectOption("#p-sonido", { index: 1 });
+    // Si se sale o recarga, sigue como iba.
+    await p.reload({ waitUntil: "networkidle" }); ok(await p.inputValue("#p-empresa") === "Bar Uno" && await p.inputValue("#p-rfc") === "BUN010101AA1" && await p.isChecked('#p-dias [value="jueves"]') && await p.isChecked('#p-modo [value="semana"]'), "al recargar, lo escrito sigue ahí");
     await mandar(); await p.waitForSelector("#p-correo-f:not([hidden])"); ok(await mal() === 1, "si el servidor no acepta un dato, lo señala en su lugar");
     respuesta = null; await p.fill("#p-correo", "ana@ejemplo.com"); await mandar(); await p.waitForSelector("#p-falla:not([hidden])");
     ok(await p.inputValue("#p-empresa") === "Bar Uno", "sin conexión lo dice y no borra nada");
-    respuesta = { status: 200, json: { ok: true } }; await mandar(); await p.waitForSelector("#p-listo:not([hidden])");
-    const e = enviadas.at(-1);
-    ok(e.para === "bar" && e.empresa === "Bar Uno" && e.datos.sonido === "Lo ponen ellos" && e.datos.factura === true && e.sitio === "" && /^[0-9a-f]{32}$/.test(e.clave) && enviadas.every((x) => x.clave === e.clave), "manda lo escrito, y reintentar no la duplica");
-    ok(await p.evaluate(() => document.activeElement.tagName) === "H2", "confirma que llegó");
+    respuesta = { status: 200, contentType: "text/html", body: "<h1>Bienvenido al wifi</h1>" }; await p.waitForTimeout(100); await mandar(); await p.waitForTimeout(400); ok(!await p.isVisible("#p-listo") && await p.isVisible("#p-falla"), "un wifi que contesta por el sitio no cuenta como enviado");
+    respuesta = { status: 200, json: { ok: true } }; await p.dblclick("#p-enviar"); await p.waitForSelector("#p-listo:not([hidden])");
+    const e = enviadas.at(-1), mandadas = enviadas.length;
+    ok(e.para === "bar" && e.empresa === "Bar Uno" && e.datos.sonido === "Los ponen ellos" && e.datos.factura === true && e.sitio === "" && /^[0-9a-f]{32}$/.test(e.clave) && enviadas.every((x) => x.clave === e.clave), `manda lo escrito, y reintentar no la duplica (${mandadas})`);
+    ok(/^Jueves y viernes, del /.test(e.cuando) && e.datos.desde === dia(40) && e.datos.hasta === dia(42) && e.datos.hora === "21:30" && e.datos.formato === "Dúo" && e.datos.porciento === "30 %" && e.datos.presupuesto === "12,500 MXN" && e.datos.rfc === "BUN010101AA1", `las fechas, el pago y la factura llegan completos (${e.cuando})`);
+    ok(await p.evaluate(() => document.activeElement.tagName) === "H2" && /ana@ejemplo\.com/.test(await p.textContent("#p-listo")) && /Bar Uno, Mérida/.test(await p.textContent("#p-listo")), "confirma que llegó, a qué correo se contesta y qué pidió");
     await p.click("#p-otra"); ok(await p.isVisible("#propuesta-forma") && await p.inputValue("#p-empresa") === "" && await p.inputValue("#p-correo") === "ana@ejemplo.com", "se puede mandar otra sin volver a escribir los datos de contacto");
     ok(!p.errores.filter((x) => !/422|ERR_FAILED/.test(x)).length, `sin errores ${p.errores.join(" | ")}`); await cerrar(p);
     const k = await nueva();
