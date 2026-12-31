@@ -72,8 +72,10 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     const calma = () => p.waitForTimeout(420);
     q.clic = async (s) => { await calma(); await p.click(s); };
     q.marca = async (...lista) => { await calma(); for (const t of lista) await p.check(`main .opciones input[value="${t}"]`); };
-    /* Una opción corta; sin valor, «Que me pregunten». */
-    q.toca = (campo, valor) => q.clic(`[data-campo="r-${campo}"] ${valor ? `.toque:has(input[value="${valor}"])` : ".precio .toque"}`);
+    /* Una opción corta. */
+    q.toca = (campo, valor) => q.clic(`[data-campo="r-${campo}"] .toque:has(input[value="${valor}"])`);
+    q.dice = (campo) => p.textContent(`#r-${campo}-cuenta`);
+    q.abre = async (parte, id) => { if (!await p.isVisible(`[data-ir="${id}"]`)) await q.clic(`summary:has(h2:text-is("${parte}"))`); await q.clic(`[data-ir="${id}"]`); };
     q.llena = async (campos) => { for (const [id, v] of Object.entries(campos)) await p.fill(`#r-${id}`, v); };
     return q;
   };
@@ -93,7 +95,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
         const id = caja.dataset.campo.slice(2), pide = dice[id];
         if (caja.matches("fieldset")) { if (caja.dataset.puesto) continue; if (pide) marca(caja, pide); else if (!caja.querySelector(":checked")) caja.querySelector("input").click(); caja.dataset.puesto = falta = true; continue; }
         const c = caja.querySelector("input:not([type=checkbox]), textarea");
-        if (pide === "Que me pregunten") { const x = caja.querySelector("[type=checkbox]"); if (!x.checked) { x.click(); falta = true; } continue; }
+        if (id === "comentario" && pide == null) continue;
         if (pide != null ? c.value.replace(/,/g, "") !== pide.replace(/,/g, "") : !c.value) {
           const euros = caja.textContent.includes("€"), cifra = c.inputMode === "decimal";
           escribe(c, pide ?? (PONE[id]?.[+euros] || (c.type === "email" ? "vicente@ejemplo.mx" : c.type === "tel" ? "+52 954 000 0000" : cifra ? (caja.querySelector(".con-signo") ? "2000" : "5") : "Lo que contestó"))); falta = true;
@@ -102,100 +104,108 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     }
   }, dice);
   const cual = (p) => p.evaluate(() => history.state.paso);
-  /* Lo que contesta en el recorrido completo. Hace de todo menos trío. */
+  /* Lo que contesta en el recorrido completo. Hace de todo menos trío, casinos, gobiernos y causas. */
   const DICE = {
-    apodo: { cuento: "Una noche en Zicatela" }, donde_tocas: { ops: ["En otras partes de México", "En Europa"] },
-    formatos: { ops: ["Solo", "Dúo", "Banda"], solo_lleva: "voz y guitarra", duo_lleva: "voz, guitarra y cajón", banda_lleva: "voz, guitarra, bajo y batería", cuantos: "5" }, tecnica: { ops: ["Micrófono para cantar", "Ya tengo mi lista técnica y se la mando a Emi"] },
-    quien: { ops: ["Personas para su fiesta", "Bares y antros", "Hoteles y restaurantes", "Festivales y foros", "Empresas y marcas"] }, zona_costa: { ops: ["Huatulco"] }, sonido: { op: "Yo, y ya va en mi precio", personas: "80" }, factura: { op: "Sí" },
-    horas: { solo: "2 horas", duo: "2 horas", banda: "Otra", banda_otra: "2.5" }, precio_costa: { banda: "Que me pregunten" }, hora_extra: { op: "La mitad más" }, cortas: { ops: ["Serenata"], solo: "1500", duo: "2200" }, precio_mexico: { op: "Un precio fijo, ya con el viaje", solo: "9000", duo: "14000", banda: "Que me pregunten" },
-    precio_europa: { op: "Un precio fijo y el viaje aparte" }, noche: { horas: "3 horas", paga: ["Una cantidad fija", "Una parte fija y otra de las entradas", "Una parte de lo que venda el bar"], parte: "Otro", parte_otro: "65", venta: "10" }, precio_noche: { solo: "3000", duo: "4500", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa"], cuanto: "50 %", donde: ["Fiestas y eventos"], distinta: "" },
-    regateo: { ops: ["Que puedo tocar menos tiempo", "Que sí se puede bajar un poco"] }, espera: { ops: ["Todo antes de tocar", "La mitad antes y la mitad después"] }, no_hago: { ops: ["Fingir que canto con una pista"] }, sin_preguntar: { op: "Sí, confírmenla" }, intereses: { ops: ["Poner mis canciones en cine, series o anuncios"] },
+    apodo: { cuento: "Una noche en Zicatela" }, formatos: { ops: ["Solo", "Dúo", "Banda"], solo_lleva: ["Voz", "Guitarra"], cuantos: "5" }, donde_tocas: { ops: ["En otras partes de México", "En Europa"] },
+    quien: { ops: ["Personas para su fiesta", "Bares y antros", "Hoteles y restaurantes", "Festivales y foros", "Empresas y marcas"] }, zona_costa: { ops: ["Huatulco"] }, sonido: { op: "Yo, y ya va en mi precio", personas: "100" },
+    reparto: { maximo: "3 horas" }, tecnica: { ops: ["Micrófono para cantar", "Ya tengo mi lista técnica y se la mando a Emi"] }, factura: { op: "Sí" }, cuentas: { pagas: ["A los músicos"], musico: "1500", musico_euros: "60" },
+    horas: { solo: "2 horas", duo: "2 horas", banda: "Otra", banda_otra: "2.5" }, precio_costa: { banda: "18000", musico_mas: "600" }, hora_extra: { op: "La mitad más" }, cortas: { ops: ["Serenata"], solo: "1500", duo: "2200" }, precio_mexico: { op: "Mi precio de la costa más el viaje" }, precio_europa: { op: "Un precio fijo más el viaje" },
+    noche: { horas: "3 horas" }, pago_bar: { paga: ["Una cantidad fija", "Solo una parte de las entradas", "Una parte de lo que venda el bar"], parte: "Otro", parte_otro: "65", venta: "10 %" }, precio_noche: { solo: "3000", duo: "4500", banda: "9000", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" },
+    festival: { con: "Banda", minutos: "60 minutos", pesos: "20000", euros: "2000" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa, de Ramos a Pascua"], cuanto: "50 %", donde: ["Fiestas y eventos"], junta: "Se suman los dos" },
+    regateo: { ops: ["Que puedo tocar menos tiempo", "Que sí se puede bajar un poco"] }, espera: { ops: ["Todo antes de tocar", "La mitad antes y la mitad después"] }, no_hago: { ops: ["Fingir que canto con una pista"] }, cuanto_viaje: { cerca: "500", medio: "1500", lejos: "4000", europa: "150" }, europa: { cruzar: "2000", cruzar_mas: "1500", regreso_total: "40000" }, ritmo: { fijas: ["Ninguno"], semana: ["Lunes"] }, intereses: { ops: ["Poner mis canciones en cine, series o anuncios"] },
   };
   grupo("Cuestionario completo", async (ok) => {
-    const q = await cuestionario(), { p } = q, capturas = process.env.VD_CAPTURAS, vistas = [], anchas = [], chicos = [], marcas = {};
+    const q = await cuestionario(), { p } = q, capturas = process.env.VD_CAPTURAS, vistas = [], anchas = [], chicos = [], marcas = {}, sinComentario = [];
     const ver = async () => {
       const t = await q.titulo(); vistas.push(t);
       for (const [width, height] of [[1280, 800], [320, 568], [390, 844]]) {
         await p.setViewportSize({ width, height });
         if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) anchas.push(`${t} (${width})`);
-        if (width === 320) chicos.push(...await p.evaluate(() => [...document.querySelectorAll("main :is(button, a, .toque, .opciones label, input:not(.oculto, [type=radio], [type=checkbox])), .pasos button")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim() || e.id)));
+        if (width === 320) chicos.push(...await p.evaluate(() => [...document.querySelectorAll(":is(main, #avance) :is(button, a, summary, .toque, .opciones label, input:not(.oculto, [type=radio], [type=checkbox])), .pasos button")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim() || e.id)));
         if (capturas) await p.screenshot({ path: `${capturas}/c-${width}-${String(vistas.length).padStart(2, "0")}.png`, fullPage: true });
       }
     };
     const sigue = async () => { await ver(); await q.clic("#sigue"); };
     const acepta = async (t) => { await ver(); await q.clic(`main button:text-is("${t}")`); };
+    const mira = async (id) => { marcas[id] = await p.evaluate(() => (document.querySelector(".cejilla button") ? "Personal" : document.querySelector(".cejilla .publica")?.textContent || "")); if (!await p.locator("text=Agregar un comentario").count()) sinComentario.push(id); };
     /* Contesta y avanza hasta llegar a esa pregunta. */
     const hastaLa = async (id) => {
       for (let n = 0, aqui; (aqui = await cual(p)) !== id; n += 1) {
         if (n > 70) throw new Error(`no llegó a ${id}, se quedó en ${aqui}`);
-        marcas[aqui] = await p.locator(".marca").allTextContents();
+        await mira(aqui);
         const botones = await p.locator(".par-botones .boton").allTextContents();
         if (botones.length) { await acepta(botones[0]); continue; }
         await contestar(p, DICE[aqui]); await sigue();
         if (await cual(p) === aqui) throw new Error(`no pasa de «${await q.titulo()}»: ${(await p.locator("main .falla:visible").allTextContents()).join(" ")}`);
       }
-      marcas[id] = await p.locator(".marca").allTextContents();
+      if (id !== "revision") await mira(id);
     };
     const portada = await p.textContent("main");
-    ok(/Lo personal solo lo lee Claude/.test(portada) && /se borra en cuanto se usa, a más tardar 60 días/.test(portada) && /Emi ve nada más lo que hace falta/.test(portada), "antes de empezar dice quién lee qué y cuándo se borra");
-    ok(!/[Pp]rivacidad|Sistemas Digitales/.test(portada) && !await p.locator("main a").count(), "sin aviso legal ni enlaces en la portada");
+    ok(/solo lo lee Claude|solo las lee Claude/.test(portada) && /se guarda solo/.test(portada) && portada.length < 420, `la entrada dice lo necesario y nada más (${portada.length} letras)`);
+    ok(!/[Pp]rivacidad|Sistemas Digitales/.test(portada) && !await p.locator("main a").count(), "sin aviso legal ni enlaces en la entrada");
     await acepta("Empezar");
-    ok(await q.donde() === "Para conocerte, 1 de 6", "dice la parte y cuántas son en ella");
+    ok(await p.textContent("#donde") === "Para conocerte" && await p.textContent("#cuenta") === "1 de 5" && await p.textContent("#ciento") === "0 %", "dice la parte, el número y cuánto lleva");
     ok(await q.boton() === "Dejar para después", "lo obligatorio se puede dejar para después");
-    await hastaLa("historia"); ok(marcas.apodo[0] === "Solo la lee Claude y se borra" && marcas.historia[0] === "Sale en tu página", "cada pregunta dice si se borra o si sale en su página");
-    await hastaLa("formatos"); await q.marca("Solo", "Dúo"); ok(!await p.isVisible("#r-cuantos") && await p.isVisible("#r-duo_lleva"), "pregunta qué tocan en cada formato y, sin banda, no pregunta cuántos son");
-    await hastaLa("al_llegar"); ok(/Agua, sombra, baño/.test(await p.textContent("main .conocido")), "lo que ya se le pide a quien contrata va primero");
-    await hastaLa("quien"); const barra = () => p.evaluate(() => document.querySelector("#barra").value), larga = await barra();
-    await q.marca("Personas para su fiesta"); ok(await barra() > larga, "si solo hace fiestas, contesta menos");
+    ok(!/Claude/.test(await p.locator("main > :not([hidden])").allTextContents().then((x) => x.join(" "))) && await p.isVisible(".cejilla button"), "lo personal lleva solo un candado"); await q.clic(".cejilla button"); ok(await p.isVisible("#explica") && /Claude/.test(await p.textContent("#explica")), "y al tocarlo explica quién lo lee");
+    // Un comentario acompaña, no sustituye a la respuesta.
+    await q.clic("text=Agregar un comentario"); await p.fill("#r-comentario", "En las bodas lloran"); ok(await q.boton() === "Dejar para después", "un comentario solo no cuenta como respuesta"); await q.marca("Que canten conmigo"); await hasta(async () => q.respuestas.sientan?.ops);
+    ok(q.respuestas.sientan.comentario === "En las bodas lloran" && q.respuestas.sientan.ops.join() === "Que canten conmigo" && await q.boton() === "Siguiente", "el comentario se guarda junto a la respuesta");
+    await hastaLa("formatos"); await q.marca("Solo", "Dúo"); ok(!await p.isVisible('[data-campo="r-cuantos"]') && await p.isVisible('[data-campo="r-duo_lleva"]'), "pregunta qué tocan en cada formato y, sin banda, no pregunta cuántos son");
+    await hastaLa("quien"); const cuantas = () => p.getAttribute("#barra", "aria-valuetext").then((t) => Number(t.match(/de (\d+)/)[1])), todas = await cuantas();
+    await q.marca("Personas para su fiesta"); ok(await cuantas() < todas, "si solo hace fiestas, contesta menos");
     await hastaLa("zona_costa"); await q.marca("Huatulco", "Solo Puerto Escondido"); ok(!await p.isChecked('[value="Huatulco"]'), "«Solo Puerto Escondido» quita los demás lugares");
     await q.marca("Huatulco"); ok(!await p.isChecked('[value="Solo Puerto Escondido"]'), "y al revés");
     await hastaLa("sonido"); await q.marca("Quien me contrata"); ok(!await p.isVisible("#r-costo") && !await p.isVisible('[data-campo="r-donde"]'), "sin sonido propio no pregunta cuánto cuesta ni a dónde lo lleva");
-    await hastaLa("factura"); await q.marca("Sí"); ok(await p.isVisible("text=Aquí solo dinos cuáles tienes, no los mandes."), "de sus papeles solo pregunta cuáles tiene");
-    await hastaLa("horas"); ok(await p.locator("fieldset:visible").count() === 3, "pregunta las horas de los formatos que marcó");
-    await hastaLa("precio_costa"); await q.llena({ solo: "600", duo: "8000" }); await q.toca("banda"); ok(await p.isDisabled("#r-banda"), "«Que me pregunten» cierra el precio");
+    await hastaLa("factura"); await q.marca("Sí"); ok(await p.isVisible("text=Solo dinos cuáles, no los mandes."), "de sus papeles solo pregunta cuáles tiene");
+    await hastaLa("horas"); ok(await p.locator("main fieldset:visible").count() === 3, "pregunta las horas de los formatos que marcó");
+    await hastaLa("precio_costa"); await q.llena({ solo: "600", duo: "8000" }); ok(/\$4,000 por hora/.test(await q.dice("duo")) && /\$6,500 para ti/.test(await q.dice("duo")), "mientras escribe ve cuánto es por hora y cuánto le queda");
     await q.clic("#sigue"); ok(await p.isVisible("text=¿Son $600? Revisa que no falte un cero."), "pregunta una vez por un precio raro"); await q.llena({ solo: "6000" });
-    await hastaLa("hora_extra"); await q.marca("La mitad más"); ok(/Solo \$4,500 y dúo \$6,000/.test(await p.textContent("main")), "calcula la hora extra");
-    await hastaLa("noche"); ok(await q.donde() === "Bares, hoteles y casinos, 1 de 3", "cada parte lleva su cuenta"); ok(!await p.isVisible('[data-campo="r-parte"]'), "la parte de las entradas, solo si la acepta");
+    ok(!await p.locator("main :text-matches('[Qq]ue me pregunten')").count(), "ninguna respuesta lo deja en que le pregunten");
+    await hastaLa("hora_extra"); await q.marca("La mitad más"); ok(/Solo \$4,500, dúo \$6,000 y banda/.test(await p.textContent("main")), "calcula la hora extra");
+    await hastaLa("noche"); ok(await p.textContent("#donde") === "Bares, hoteles y casinos" && await p.textContent("#cuenta") === "1 de 5", "cada parte lleva su cuenta");
+    await hastaLa("pago_bar"); ok(!await p.isVisible('[data-campo="r-parte"]'), "la parte de las entradas, solo si la acepta");
     await hastaLa("precio_noche"); ok(await p.isVisible('[data-campo="r-hotel"]') && !await p.isVisible('[data-campo="r-casino"]'), "compara el hotel con el bar y no menciona el casino que no marcó");
-    await hastaLa("festival"); ok(!await p.isVisible('[data-campo="r-con"] input[value="Trío"]'), "a un festival solo va como ya dijo que toca");
-    await hastaLa("clientes"); ok(!await p.isVisible('[data-campo="r-gobierno"]') && !await p.isVisible('[data-campo="r-causa"]'), "solo pregunta de quienes marcó");
-    await hastaLa("fechas_altas"); await q.marca("Semana Santa"); ok(await p.locator('[data-campo="r-donde"] input').count() === 4, "pregunta en qué cobra más esas fechas");
+    await hastaLa("festival"); ok(!await p.locator('[data-campo="r-con"] input[value="Trío"]').count(), "a un festival solo va como ya dijo que toca");
+    await hastaLa("clientes"); ok(!await p.isVisible('[data-campo="r-gobierno"]') && !await p.isVisible('[data-campo="r-causa"]'), "solo pregunta de quienes marcó"); await q.toca("empresa", "Más"); await q.toca("empresa_mas", "25 %"); ok(/A dúo, \$10,000 en vez de \$8,000/.test(await p.textContent("main")), "el porcentaje sale convertido en pesos");
+    await hastaLa("fechas_altas"); await q.marca("Semana Santa, de Ramos a Pascua"); ok(await p.locator('[data-campo="r-donde"] input').count() === 5, "pregunta en qué cobra más esas fechas");
     await hastaLa("rebaja"); await q.marca("Ninguno"); ok(!await p.isVisible('[data-campo="r-cuanto"]'), "sin descuento no pregunta cuánto");
     await hastaLa("tabla");
     const precios = await p.textContent("main");
-    ok(/Empresa o marca25 % más/.test(precios) && /Hotel o restaurante25 % más/.test(precios) && /Más el viaje/.test(precios) && /Empresa o marca, dúo, semana Santa/i.test(precios) && /\$15,000/.test(precios), "la tabla junta fiestas, noches, festival y empresas, y pone un ejemplo");
+    ok(/25 % más/.test(precios) && /Semana Santa/.test(precios) && /a dúo, Semana Santa\$14,000/.test(precios) && !/Falta contestar/.test(precios), "la tabla junta fiestas, noches, festival y empresas, y pone un ejemplo");
     await ver(); await q.clic('main [data-ir="precio_costa"]'); await q.llena({ solo: "7000" }); ok(await q.boton() === "Volver a tus precios", "corregir lleva a la pregunta");
     await q.clic("#sigue"); ok(/Solo\$7,000/.test(await p.textContent("main")) && await p.evaluate(() => document.activeElement.dataset.ir) === "precio_costa", "y regresa a la tabla, en el mismo renglón");
     await q.clic('main button:text-is("Sí, están bien")');
-    ok(await cual(p) === "agenda" && await p.isVisible("text=Ya pasó lo más largo."), "a la mitad le dice cuánto falta y que puede seguir otro día");
-    await hastaLa("ocupado"); await ver(); ok(await p.inputValue("#r-ciudad-0") === "Den Haag" && await p.isVisible("#r-hora-0"), "la fecha que ya se sabe viene abierta para completarla");
+    ok(await cual(p) === "ocupado" && await p.isVisible("text=Ya pasó lo más largo."), "pasada la mitad le dice que lo más largo ya quedó");
+    await ver(); ok(await p.inputValue("#r-ciudad-0") === "Den Haag" && await p.isVisible("#r-hora-0"), "la fecha que ya se sabe viene abierta para completarla");
     await p.fill("#r-hora-0", "20:30"); await q.toca("antes-0", "2"); await q.toca("despues-0", "1"); await ver(); await q.clic('main button:text-is("Listo")');
     await q.clic("#agrega"); await q.toca("que-1", "Temporada en Europa"); await q.llena({ "desde-1": "2027-07-20", "hasta-1": "2027-05-03", "ciudad-1": "Pollença" });
     await q.clic('main button:text-is("Listo")'); ok(await p.isVisible("text=Termina antes de empezar."), "avisa si las fechas van al revés");
     await q.llena({ "desde-1": "2027-05-03", "hasta-1": "2027-07-20" }); await ver(); await q.clic('main button:text-is("Listo")');
     ok(!await p.isVisible('[data-campo="r-hora-1"]') && /2 días para llegar/.test(await p.textContent("main .filas")), "cada fecha guarda sus días de viaje"); await sigue();
-    await hastaLa("sin_preguntar"); await q.marca("No, esperen siempre mi respuesta"); ok(await p.isVisible("text=Así nadie puede apartar en línea."), "si hay que preguntarle siempre, dice qué cambia");
     await hastaLa("trato"); ok(await p.getAttribute("main a", "href") === "/legal/terminos/", "el trato enlaza las condiciones completas");
     await hastaLa("trato_cancelas"); await q.clic('main button:text-is("Cambiaría algo")'); await p.fill("#r", "La mitad me parece mucho"); await sigue();
     await hastaLa("contacto"); await q.llena({ correo: "vicente@" }); await q.clic("#sigue"); ok(await p.isVisible("text=Ese correo no está completo."), "avisa si el correo está incompleto"); await q.llena({ correo: "vicente@ejemplo.mx" });
     await hastaLa("domicilio"); await sigue();
-    await hastaLa("fotos"); ok(await p.waitForFunction(() => document.images.length === 12 && [...document.images].every((i) => i.naturalWidth), null, { timeout: 8000 }).then(() => true, () => false), "las fotos cargan");
+    await hastaLa("fotos"); ok(await p.waitForFunction(() => document.querySelectorAll(".fotos img").length === 12 && [...document.querySelectorAll(".fotos img")].every((i) => i.naturalWidth), null, { timeout: 8000 }).then(() => true, () => false), "las fotos cargan");
     await hastaLa("revision"); await ver();
-    const revision = await p.textContent("main"), falta = await p.locator("main section").first().innerText();
-    ok(/Cuando lo envíes, lo personal ya no se vuelve a enseñar/.test(revision) && /Una noche en Zicatela/.test(revision), "antes de enviar todavía ve lo personal, y avisa que se cierra");
-    ok(/^Esto sí nos falta/.test(falta) && /dirección ponemos/.test(falta) && !/sienta la gente/.test(falta), "la revisión junta lo que sí hace falta");
-    ok(/Solo, \$7,000/.test(revision) && /Del 3 de mayo al 20 de julio de 2027, temporada en Europa, Pollença/.test(revision), "y muestra lo que contestó");
-    await q.clic("#sigue"); await p.waitForSelector("text=Gracias, Vicente. Ya casi queda"); await ver();
+    ok(marcas.apodo === "Personal" && marcas.historia === "Sale en tu página" && marcas.pedidos === "", "cada pregunta dice si es personal o si sale en su página");
+    ok(sinComentario.join() === "llegaste,recuerdo,algo_mas", `en todas se puede agregar un comentario, menos donde ya se escribe libre (${sinComentario.join()})`);
+    const revision = await p.textContent("main"), dice = (id) => p.locator(`[data-ir="${id}"]`).textContent();
+    ok(/Lo personal ya no se abre después de enviarlo/.test(revision) && /Una noche en Zicatela/.test(revision) && /En las bodas lloran/.test(revision), "antes de enviar todavía ve lo personal y sus comentarios, y avisa que se cierra");
+    ok(await p.locator("main summary").count() === 12 && await p.locator("main details[open]").count() === 1 && await p.locator('main details[open] [data-ir="domicilio"]').count() === 1 && /Sin contestar|Falta/.test(await dice("domicilio")), "la revisión va por partes y abre la primera donde falta algo");
+    ok(/Solo, \$7,000/.test(await dice("precio_costa")) && /Del 3 de mayo al 20 de julio de 2027/.test(await dice("ocupado")), "y muestra lo que contestó");
+    ok(await q.boton() === "Contestar lo que falta", "el botón lleva a lo que falta"); await q.clic("#sigue"); const pendiente = await cual(p); await q.clic("#atras"); ok(pendiente === "domicilio" && await cual(p) === "revision", "va directo a la que falta y regresa");
+    await q.clic("text=Enviar así y terminar después"); await p.waitForSelector("text=Ya casi, Vicente"); await ver();
     const cierre = await p.textContent("main"), wa = new URL(await p.getAttribute("main a.boton", "href"));
-    ok(/Lo personal ya no se abre con este enlace y se borra a más tardar el \d+ de \S+ de \d{4}\./.test(cierre) && /mándale el enlace de tu página/.test(cierre), "al terminar repite cuándo se borra y qué hacer si lo buscan por fuera");
-    ok(wa.host === "wa.me" && wa.pathname === "/" && /mi Constancia de Situación Fiscal en PDF, mi lista técnica/.test(wa.searchParams.get("text")), "el mensaje para Emi sale con lo que tiene que mandar y él elige a quién");
-    await q.clic("text=Contestar lo que falta"); const enviada = await p.textContent("main"); ok(!/Una noche en Zicatela/.test(enviada) && /Ya está guardada y no se vuelve a enseñar\./.test(enviada) && /Solo, \$7,000/.test(enviada), "ya enviado, el enlace no vuelve a enseñar lo personal");
-    await q.clic('[data-ir="apodo"]'); ok(await p.isVisible("text=Esta ya la contestaste y está guardada") && await p.inputValue("#r-cuento") === "", "si vuelve a una de esas, sale vacía y dice por qué");
+    ok(/Lo personal ya no se abre y se borra a más tardar el \d+ de \S+ de \d{4}\./.test(cierre) && /mándale tu página/.test(cierre), "al terminar repite cuándo se borra y qué hacer si lo buscan por fuera");
+    ok(wa.host === "wa.me" && wa.pathname === "/" && /Constancia de Situación Fiscal/.test(wa.searchParams.get("text")) && /lista técnica/.test(wa.searchParams.get("text")), "el mensaje para Emi sale con lo que tiene que mandar y él elige a quién");
+    await q.clic("text=Contestar la que falta"); const enviada = await p.textContent("main"); ok(!/Una noche en Zicatela|En las bodas lloran/.test(enviada) && /Ya está guardada\./.test(enviada) && /Solo, \$7,000/.test(enviada), "ya enviado, el enlace no vuelve a enseñar lo personal");
+    await q.abre("Para conocerte", "apodo"); ok(await p.isVisible("text=Ya está guardada, por eso sale vacía.") && await p.inputValue("#r-cuento") === "", "si vuelve a una de esas, sale vacía y dice por qué");
     const r = q.respuestas;
-    ok(q.terminado && r.trato?.ok === true && r.trato.dato.length === 6 && r.trato.pregunta && /^\d{4}-/.test(r.trato.cuando) && r.trato_cancelas.ok === false && r.tabla.dato.some((x) => x.includes("$7,000")), "guarda el texto exacto que aceptó y cuándo");
+    ok(q.terminado && r.trato?.ok === true && r.trato.dato.length > 4 && r.trato.pregunta && /^\d{4}-/.test(r.trato.cuando) && r.trato_cancelas.ok === false && r.tabla.dato.some((x) => x.includes("$7,000")), "guarda el texto exacto que aceptó y cuándo");
     ok(!anchas.length, `nada se sale a 320, 390 y 1280 px ${anchas.join(" | ")}`);
     ok(!chicos.length, `los botones miden 44 px o más ${[...new Set(chicos)].join(" | ")}`);
-    ok(new Set(vistas).size === 65, `son 62 preguntas con lo que contestó, portada, revisión y cierre (${new Set(vistas).size})`);
+    ok(new Set(vistas).size === 65, `son 62 preguntas con lo que contestó, entrada, revisión y cierre (${new Set(vistas).size})`);
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     await cerrar(p);
   });
@@ -204,95 +214,95 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await q.clic("text=Empezar");
     for (let n = 0, aqui; (aqui = await cual(p)) !== "revision" && n < 70; n += 1) {
       vistas.push(aqui);
-      const botones = await p.locator(".par-botones .boton, .tabla + .boton").allTextContents();
+      const botones = await p.locator(".par-botones .boton, .tabla ~ .boton").allTextContents();
       if (botones.length) { await q.clic(`main button:text-is("${botones[0]}")`); continue; }
-      await contestar(p, { formatos: { ops: ["Solo"] }, quien: { ops: ["Personas para su fiesta"] }, donde_tocas: { ops: ["En otras partes de México"] }, intereses: { ops: ["Solo tocar en vivo"] }, sonido: { personas: "80" }, domicilio: { completo: "Calle 1, Centro, 71980" } }[aqui]); await q.clic("#sigue");
+      await contestar(p, { formatos: { ops: ["Solo"] }, quien: { ops: ["Personas para su fiesta"] }, donde_tocas: { ops: ["En otras partes de México"] }, intereses: { ops: ["Solo tocar en vivo"] }, domicilio: { completo: "Calle 1, Centro, 71980" }, cortas: { ops: ["Serenata"], solo: "1500" }, precio_mexico: { op: "Un precio fijo, ya con el viaje", solo: "9000" } }[aqui]); await q.clic("#sigue");
       if (aqui === "ocupado" && await cual(p) === aqui) { await q.clic('main button:text-is("Listo")'); await q.clic("#sigue"); }
     }
-    ok(vistas.length === 51 && !vistas.some((x) => /noche|festival|clientes|espera|^europa|derechos|armar/.test(x)), `contesta 51 y nada de negocios ni de Europa (${vistas.length}, ${vistas.filter((x, i) => vistas.indexOf(x) !== i)})`);
-    ok(/Ya está todo lo que necesitamos/.test(await p.textContent("main")), "y no le falta nada");
+    ok(vistas.length === 49 && !vistas.some((x) => /noche|festival|clientes|espera|pago_bar|^europa|derechos|armar/.test(x)), `contesta 49 y nada de negocios ni de Europa (${vistas.length}, ${vistas.filter((x, i) => vistas.indexOf(x) !== i)})`);
+    ok(await q.boton() === "Enviar" && /Ya está todo\./.test(await p.textContent("main")) && /49 de 49, el 100 %/.test(await p.textContent("#donde")), "no le falta nada y lo dice");
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     // Lo personal ya se usó y se borró: no se vuelve a preguntar.
     const otra = await cuestionario({}, { ...Object.fromEntries(Object.entries(q.respuestas).filter(([k]) => !["apodo", "llegaste", "sientan", "recuerdo", "llegan", "conocen", "meses", "cobro_hoy", "cuentas", "metas", "viene", "algo_mas"].includes(k))), _borrado: "2027-02-01T18:00:00.000Z" });
-    ok(/Lo personal que contestaste ya se borró\./.test(await otra.p.textContent("main")), "al volver le dice que lo personal ya se borró"); await otra.clic("text=Ver lo que llevo");
-    ok(!/De dónde sale|Cómo te pagan hoy/.test(await otra.p.textContent("main")) && /Ya está todo lo que necesitamos/.test(await otra.p.textContent("main")), "y no se lo vuelve a pedir");
+    ok(/[Ll]o personal/.test(await otra.p.textContent("main")) && /borr/.test(await otra.p.textContent("main")), "al volver le dice que lo personal ya se borró"); await otra.clic("#sigue, main .boton");
+    ok(!/De dónde sale|Cómo te pagan hoy/.test(await otra.p.textContent("main")) && /Ya está todo\./.test(await otra.p.textContent("main")), "y no se lo vuelve a pedir");
     await cerrar(otra.p); await cerrar(p);
   });
   grupo("Cuestionario, guardado", async (ok) => {
-    const q = await cuestionario(), { p } = q;
+    const q = await cuestionario(), { p } = q, abre = () => p.reload({ waitUntil: "networkidle" });
     await p.dblclick("text=Empezar"); await p.waitForTimeout(500);
-    ok(await q.donde() === "Para conocerte, 1 de 6", "un doble toque no se brinca una pregunta");
+    ok(await cual(p) === "sientan", "un doble toque no se brinca una pregunta");
     // Con teclado: contestar, seguir y marcar sin tocar la pantalla.
+    await p.focus('main .opciones input[value="Que la pasen bien"]'); await p.keyboard.press("Space"); await p.focus("#sigue"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
     await p.focus("#r-cuento"); await p.keyboard.type("En un camión"); await p.focus("#sigue"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
-    await p.keyboard.press("Tab"); await p.keyboard.type("De la ciudad, en 2015"); await p.focus("#sigue"); await p.keyboard.press("Enter"); await p.waitForTimeout(100);
-    await p.keyboard.press("Tab"); await p.keyboard.press("Space"); ok(await p.locator("main .opciones input").first().isChecked(), "se contesta con teclado");
-    await hasta(async () => q.respuestas.sientan); q.respuestas._paso = "reparto"; await p.reload({ waitUntil: "networkidle" }); await q.clic("text=Seguir");
-    await p.focus('[name="r-seguido"]'); await p.keyboard.press("Space"); await p.keyboard.press("ArrowRight");
-    ok(await p.isChecked('[name="r-seguido"][value="1 hora"]'), "las opciones cortas se mueven con flechas");
-    await hasta(async () => q.respuestas.reparto?.seguido === "1 hora"); await p.reload({ waitUntil: "networkidle" });
-    ok(/Qué bueno que volviste\. Llevas 4 de \d\d\./.test(await p.textContent("main")), "al volver con el mismo enlace dice cuánto lleva"); await q.clic("text=Seguir");
-    ok(await cual(p) === "reparto" && await p.isChecked('[name="r-seguido"][value="1 hora"]'), "y sigue donde se quedó");
+    ok(await cual(p) === "llegaste", "se contesta y se sigue con teclado"); await hasta(async () => q.respuestas.apodo?.cuento);
+    // Cierra y vuelve a abrir: sigue donde iba, sin pasar por la entrada y sin perder nada.
+    await abre(); ok(await cual(p) === "llegaste" && !await p.isVisible("text=Empezar"), "al volver a abrir el enlace sigue donde iba"); await q.clic("#atras"); ok(await cual(p) === "apodo" && await p.inputValue("#r-cuento") === "En un camión", "y lo que escribió sigue ahí");
+    await p.fill("#r-cuento", "En un camión de noche"); await p.close({ runBeforeUnload: false }).catch(() => {});
+    const sigue = await p.context().newPage(); await q.conectar(sigue); await sigue.goto(`${BASE}/cuestionario/#prueba`, { waitUntil: "networkidle" }); await hasta(async () => q.respuestas.apodo?.cuento === "En un camión de noche"); ok(q.respuestas.apodo.cuento === "En un camión de noche", "si se cierra a media palabra, se guarda al volver"); await cerrar(sigue);
+    const w = await cuestionario({}, { sientan: { ops: ["Que la pasen bien"] }, formatos: { ops: ["Solo"] }, _paso: "reparto" }), v = w.p, otraVez = () => v.reload({ waitUntil: "networkidle" });
+    await v.focus('[name="r-seguido"]'); await v.keyboard.press("Space"); await v.keyboard.press("ArrowRight");
+    ok(await v.isChecked('[name="r-seguido"][value="1 hora"]'), "las opciones cortas se mueven con flechas"); await hasta(async () => w.respuestas.reparto?.seguido === "1 hora");
     // Sin conexión: se queda en el teléfono y se manda al volver.
-    q.caido = true; await q.toca("seguido", "45 minutos"); await p.waitForSelector("text=Sin conexión, falta guardar"); await q.clic("#sigue"); await q.toca("espacio", "3 × 3 m");
-    await p.waitForTimeout(1000); q.caido = false; await p.reload({ waitUntil: "networkidle" }); await hasta(async () => q.respuestas.tecnica);
-    ok(q.respuestas.reparto.seguido === "45 minutos" && q.respuestas.tecnica?.espacio === "3 × 3 m", "sin conexión no pierde nada");
+    w.caido = true; await w.toca("seguido", "45 minutos"); await v.waitForSelector("text=Sin conexión. Lo que escribes se queda en este teléfono"); ok(await v.evaluate(() => document.querySelector("#guardado").classList.contains("mal") && document.documentElement.scrollWidth <= innerWidth), "sin conexión lo dice y no dice «Guardado»");
+    await w.clic("#sigue"); await w.marca("Personas para su fiesta"); await v.waitForTimeout(1000); w.caido = false; await otraVez(); await hasta(async () => w.respuestas.quien);
+    ok(w.respuestas.reparto.seguido === "45 minutos" && w.respuestas.quien?.ops.join() === "Personas para su fiesta", "y no pierde nada");
     // Otra ventana contesta otra cosa: ninguna borra lo de la otra.
-    const otra = await p.context().newPage(); await q.conectar(otra); q.respuestas.formatos = { ops: ["Solo"] }; await otra.goto(p.url(), { waitUntil: "networkidle" });
-    for (const s of ["text=Ver lo que llevo", '[data-ir="formatos"]', '[value="Dúo"]']) { await otra.waitForTimeout(420); await otra.click(s); }
-    await hasta(async () => q.respuestas.formatos.ops.length === 2);
-    await q.clic("text=Seguir"); await q.marca("Batería"); await hasta(async () => q.respuestas.tecnica.ops?.length);
-    ok(q.respuestas.formatos.ops.join() === "Solo,Dúo" && q.respuestas.tecnica.ops.join() === "Batería", "dos ventanas no se borran");
-    ok(await otra.textContent("#sigue") === "Volver a la revisión", "desde la revisión se corrige y se vuelve"); await otra.close();
+    const otra = await v.context().newPage(); await w.conectar(otra); await otra.goto(v.url(), { waitUntil: "networkidle" });
+    for (const s of ["#donde", 'summary:has(h2:text-is("Cómo tocas"))', '[data-ir="formatos"]', '[value="Dúo"]']) { await otra.waitForTimeout(420); await otra.click(s); }
+    await hasta(async () => w.respuestas.formatos.ops.length === 2); await w.marca("Bares y antros"); await hasta(async () => w.respuestas.quien.ops.length === 2);
+    ok(w.respuestas.formatos.ops.join() === "Solo,Dúo" && w.respuestas.quien.ops.length === 2, "dos ventanas no se borran");
+    ok(await otra.textContent("#sigue") === "Volver a tus respuestas", "desde sus respuestas se corrige y se vuelve"); await otra.close();
     // Lo que ya no aplica se conserva sin usarse; borrar lo que venía escrito no lo regresa.
-    Object.assign(q.respuestas, { donde_tocas: { ops: ["Solo en la costa"] }, europa: { papeles: "Prefiero platicarlo" }, _paso: "contacto" }); await p.reload({ waitUntil: "networkidle" }); await q.clic("text=Seguir");
-    ok(await p.inputValue("#r-whatsapp") === "", "su WhatsApp no viene escrito"); await q.llena({ whatsapp: "+52 954 000 0000" }); await q.llena({ whatsapp: "" }); ok(await q.boton() === "Dejar para después", "si borra su WhatsApp queda sin contestar"); await q.clic("#sigue"); await p.waitForTimeout(100);
-    ok(!q.respuestas.contacto?.whatsapp && q.respuestas.europa.papeles === "Prefiero platicarlo", "y no se vuelve a poner solo"); await p.goBack(); ok(await q.titulo() === "¿Dónde te encontramos?", "el botón de regresar del teléfono funciona");
-    await cerrar(p);
+    Object.assign(w.respuestas, { donde_tocas: { ops: ["Solo en la costa"] }, europa: { papeles: "Falta arreglarlo" }, _paso: "contacto" }); await otraVez();
+    ok(await v.inputValue("#r-whatsapp") === "", "su WhatsApp no viene escrito"); await w.llena({ whatsapp: "+52 954 000 0000" }); await w.llena({ whatsapp: "" }); ok(await w.boton() === "Dejar para después", "si borra su WhatsApp queda sin contestar"); await w.clic("#sigue"); await v.waitForTimeout(100);
+    ok(!w.respuestas.contacto?.whatsapp && w.respuestas.europa.papeles === "Falta arreglarlo", "y no se vuelve a poner solo"); await v.goBack(); ok(await w.titulo() === "¿Dónde te encontramos?", "el botón de regresar del teléfono funciona");
+    ok(!v.errores.filter((e) => !/ERR_FAILED/.test(e)).length, `sin errores ${v.errores.join(" | ")}`);
+    await cerrar(v);
   });
   grupo("Cuestionario, lo personal", async (ok) => {
     // Lo que manda el servidor a otro teléfono, o al suyo después de enviarlo: dice cuáles están guardadas y no las enseña.
-    const GUARDADAS = ["apodo", "llegaste", "sientan"], q = await cuestionario({}, { _guardadas: GUARDADAS, _medias: ["sientan"], formatos: { ops: ["Solo"], solo_lleva: "voz y guitarra" } }), { p } = q;
-    ok(/Llevas 3 de \d\d\./.test(await p.textContent("main")), "lo guardado cuenta como contestado, menos lo que quedó a medias");
-    await q.clic("text=Seguir"); ok(await cual(p) === "sientan" && await p.isVisible("text=Esta la empezaste"), "se salta lo guardado y le pide lo que dejó a medias");
-    await q.marca("Que la pasen bien"); await q.clic("#sigue"); await hasta(async () => q.respuestas.sientan?.ops && !q.respuestas._medias?.length); ok(!q.respuestas._medias.length, "al completarla deja de estar a medias");
-    ok(q.respuestas.sientan.ops.join() === "Que la pasen bien" && !("suyo" in q.respuestas.sientan), "y no borra lo que no está viendo");
+    const GUARDADAS = ["sientan", "apodo", "llegaste"], q = await cuestionario({}, { _guardadas: GUARDADAS, _medias: ["llegaste"], formatos: { ops: ["Solo"], solo_lleva: ["Voz", "Guitarra"] }, _paso: "llegaste" }), { p } = q;
+    ok(/^3 de /.test(await p.getAttribute("#barra", "aria-valuetext").then((t) => t.replace(/^\d+ %, /, ""))), "lo guardado cuenta como contestado, menos lo que quedó a medias");
+    ok(await cual(p) === "llegaste" && await p.isVisible("text=La dejaste a medias"), "le pide completar lo que dejó a medias");
+    await p.fill("#r", "Llegué en camión"); await q.clic("#sigue"); await hasta(async () => q.respuestas.llegaste && !q.respuestas._medias?.length); ok(!q.respuestas._medias.length, "al completarla deja de estar a medias");
     // Un respaldo viejo de este teléfono no abre ni pisa lo que ya se guardó.
     await p.evaluate(() => localStorage.setItem("vd-cuestionario-cambios", JSON.stringify({ apodo: { valor: { cuento: "Versión vieja" }, antes: [null] }, contacto: { valor: { correo: "vicente@ejemplo.mx" }, antes: [null] } })));
-    await p.reload({ waitUntil: "networkidle" }); await hasta(async () => q.respuestas.contacto); await q.clic("text=Ver lo que llevo");
+    await p.reload({ waitUntil: "networkidle" }); await hasta(async () => q.respuestas.contacto); await q.clic("#donde");
     ok(!q.respuestas.apodo && !/Versión vieja/.test(await p.textContent("main")) && q.respuestas.contacto?.correo === "vicente@ejemplo.mx", "un respaldo viejo no abre lo personal ya guardado, y lo demás sí se recupera");
-    ok(await p.locator('.con-quitar:has([data-ir="apodo"])').innerText().then((t) => /Ya está guardada y no se vuelve a enseñar\./.test(t)), "en la revisión dice que ya está guardada");
+    ok(/Ya está guardada\./.test(await p.locator('[data-ir="apodo"]').textContent()), "en sus respuestas dice que ya está guardada");
     await cerrar(p);
     // Lo que se cambia sin conexión en una que ya no se enseña no se pierde, ni al seguir ni al cerrar la página.
-    const sinRed = await cuestionario({}, { _guardadas: ["apodo", "llegaste"], _paso: "formatos" }), s = sinRed.p; await sinRed.clic("text=Ver lo que llevo");
-    await sinRed.clic('[data-ir="apodo"]'); sinRed.caido = true; await s.fill("#r-cuento", "Versión dos"); await s.waitForSelector("text=Sin conexión, falta guardar"); await sinRed.clic("#sigue"); sinRed.caido = false;
-    await s.evaluate(() => dispatchEvent(new Event("online"))); await hasta(async () => sinRed.respuestas.apodo); ok(sinRed.respuestas.apodo?.cuento === "Versión dos", "al volver la conexión se guarda aunque ya esté en otra pregunta");
-    sinRed.respuestas = { _guardadas: ["apodo", "llegaste"], _paso: "formatos" }; await s.reload({ waitUntil: "networkidle" }); await sinRed.clic("text=Ver lo que llevo"); await sinRed.clic('[data-ir="apodo"]');
-    sinRed.caido = true; await s.fill("#r-cuento", "Versión tres"); await s.waitForSelector("text=Sin conexión, falta guardar"); sinRed.caido = false; await s.reload({ waitUntil: "networkidle" }); await hasta(async () => sinRed.respuestas.apodo);
+    const sinRed = await cuestionario({}, { _guardadas: ["apodo", "llegaste"], sientan: { ops: ["Que la pasen bien"] }, _paso: "formatos" }), s = sinRed.p, aLaDe = async (x, id) => { await x.clic("#donde"); await x.abre("Para conocerte", id); };
+    await aLaDe(sinRed, "apodo"); sinRed.caido = true; await s.fill("#r-cuento", "Versión dos"); await s.waitForSelector("text=Sin conexión. Lo que escribes"); await sinRed.clic("#sigue"); sinRed.caido = false;
+    await s.evaluate(() => dispatchEvent(new Event("online"))); await hasta(async () => sinRed.respuestas.apodo); ok(sinRed.respuestas.apodo?.cuento === "Versión dos", "al volver la conexión se guarda aunque ya esté en otra pantalla");
+    sinRed.respuestas = { _guardadas: ["apodo", "llegaste"], sientan: { ops: ["Que la pasen bien"] }, _paso: "formatos" }; await s.reload({ waitUntil: "networkidle" }); await aLaDe(sinRed, "apodo");
+    sinRed.caido = true; await s.fill("#r-cuento", "Versión tres"); await s.waitForSelector("text=Sin conexión. Lo que escribes"); sinRed.caido = false; await s.reload({ waitUntil: "networkidle" }); await hasta(async () => sinRed.respuestas.apodo);
     ok(sinRed.respuestas.apodo?.cuento === "Versión tres", "y si cierra y vuelve a abrir, también");
-    // Si el servidor no pudo quitar algo, no dice «Guardado».
-    sinRed.noQuita = ["llegaste"]; await sinRed.clic("text=Ver lo que llevo"); await sinRed.clic('[data-ir="llegaste"]'); await s.fill("main textarea, main input", "Algo"); await s.fill("main textarea, main input", "");
+    // Si el servidor no pudo quitar algo, lo dice.
+    sinRed.respuestas._paso = "formatos"; await s.reload({ waitUntil: "networkidle" }); sinRed.noQuita = ["llegaste"]; await aLaDe(sinRed, "llegaste"); await s.fill("#r", "Algo"); await s.fill("#r", "");
     ok(await s.waitForSelector("text=Aquí no se puede borrar", { timeout: 5000 }).then(() => true, () => false) && await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "si no se pudo borrar lo dice");
     await cerrar(s);
     // Ya enviada, marcar y desmarcar no borra lo que tenía: se conserva y se le pide completarla.
-    const enviada = await cuestionario({}, { _guardadas: ["sientan"], sientan: { ops: ["Que canten conmigo"], suyo: "Que se vayan distintos" }, _paso: "formatos" }), e = enviada.p;
+    const enviada = await cuestionario({}, { _guardadas: ["sientan"], sientan: { ops: ["Que canten conmigo"], comentario: "Siempre" }, _paso: "formatos" }), e = enviada.p;
     await e.route("**/api/cuestionario", async (r) => { if (r.request().method() !== "GET") return r.fallback(); const { sientan, ...resto } = enviada.respuestas; await r.fulfill({ json: { respuestas: resto, terminado: false } }); });
-    await e.reload({ waitUntil: "networkidle" }); await enviada.clic("text=Ver lo que llevo"); await enviada.clic('[data-ir="sientan"]'); await enviada.marca("Que la pasen bien"); await hasta(async () => enviada.respuestas.sientan?.ops?.includes("Que la pasen bien"));
+    await e.reload({ waitUntil: "networkidle" }); await aLaDe(enviada, "sientan"); await enviada.marca("Que la pasen bien"); await hasta(async () => enviada.respuestas.sientan?.ops?.includes("Que la pasen bien"));
     await e.uncheck('main .opciones input[value="Que la pasen bien"]'); await e.waitForSelector("text=Aquí no se puede borrar", { timeout: 5000 }); ok(!!enviada.respuestas.sientan && enviada.respuestas._medias?.includes("sientan"), "ya enviada, desmarcar no borra la respuesta y queda por completar");
     // Con el enlace vencido, lo escrito espera al enlace nuevo.
-    const vencido = await cuestionario({}, { _guardadas: ["llegaste"], _paso: "formatos" }), v = vencido.p; let sirve = false; await v.route("**/api/cuestionario", (r) => (sirve || r.request().method() === "GET" ? r.fallback() : r.fulfill({ status: 401, json: { error: "acceso" } })));
-    await vencido.clic("text=Ver lo que llevo"); await vencido.clic('[data-ir="llegaste"]'); await v.fill("main textarea, main input", "Corregida"); await v.waitForSelector("text=Este enlace ya no sirve"); sirve = true; await v.reload({ waitUntil: "networkidle" });
+    const vencido = await cuestionario({}, { _guardadas: ["llegaste"], sientan: { ops: ["Que la pasen bien"] }, _paso: "formatos" }), v = vencido.p; let sirve = false; await v.route("**/api/cuestionario", (r) => (sirve || r.request().method() === "GET" ? r.fallback() : r.fulfill({ status: 401, json: { error: "acceso" } })));
+    await aLaDe(vencido, "llegaste"); await v.fill("#r", "Corregida"); await v.waitForSelector("text=Este enlace ya no sirve"); sirve = true; await v.reload({ waitUntil: "networkidle" });
     const llego = () => /Corregida/.test(JSON.stringify(vencido.respuestas.llegaste || "")); await hasta(llego); ok(llego(), "con el enlace vencido no se pierde lo escrito");
     await cerrar(e); await cerrar(v);
     // Lo que se desmarca en una personal se quita también en el servidor, que junta en lugar de reemplazar.
-    const casillas = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "sientan" }), k = casillas.p; await casillas.clic("text=Seguir"); await casillas.marca("Que la pasen bien", "Que canten conmigo"); await hasta(async () => casillas.ultimo?.sientan?.ops?.length === 2);
-    await k.locator("main [data-campo] textarea, main [data-campo] input:not([type=checkbox])").first().fill("Que vuelvan"); for (const x of ["Que la pasen bien", "Que canten conmigo"]) await k.uncheck(`main .opciones input[value="${x}"]`);
-    await hasta(async () => casillas.ultimo.sientan?.ops === null || !casillas.ultimo.sientan?.ops?.length); ok([null, 0].includes(casillas.ultimo.sientan.ops?.length ?? casillas.ultimo.sientan.ops), "lo que desmarca en una personal también se quita");
-    await cerrar(k);
+    const casillas = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "sientan" }), k = casillas.p; await casillas.marca("Que la pasen bien", "Que canten conmigo"); await hasta(async () => casillas.ultimo?.sientan?.ops?.length === 2);
+    await casillas.clic("text=Agregar un comentario"); await k.fill("#r-comentario", "Que vuelvan"); for (const x of ["Que la pasen bien", "Que canten conmigo"]) await k.uncheck(`main .opciones input[value="${x}"]`);
+    await hasta(async () => casillas.ultimo.sientan?.ops === null); ok(casillas.ultimo.sientan?.ops === null && casillas.ultimo.sientan.comentario === "Que vuelvan", "lo que desmarca en una personal también se quita");
+    await k.fill("#r-comentario", ""); await hasta(async () => !casillas.respuestas.sientan); ok(!casillas.respuestas.sientan?.comentario, "y el comentario también se puede borrar"); await cerrar(k);
     // La misma pregunta en dos ventanas: vale la última, y la otra se entera al volver a abrir.
     const dos = await cuestionario({}, { formatos: { ops: ["Solo"] }, _paso: "formatos" }), otra = await dos.p.context().newPage(); await dos.conectar(otra); await otra.goto(dos.p.url(), { waitUntil: "networkidle" });
-    for (const [pag, valor] of [[dos.p, "Dúo"], [otra, "Banda"]]) { await pag.waitForTimeout(420); await pag.click("text=Seguir"); await pag.waitForTimeout(420); await pag.check(`main .opciones input[value="${valor}"]`); await hasta(async () => dos.respuestas.formatos.ops.includes(valor)); }
+    for (const [pag, valor] of [[dos.p, "Dúo"], [otra, "Banda"]]) { await pag.waitForTimeout(420); await pag.check(`main .opciones input[value="${valor}"]`); await hasta(async () => dos.respuestas.formatos.ops.includes(valor)); }
     ok(dos.respuestas.formatos.ops.join() === "Solo,Banda", "en la misma pregunta vale lo último que se contestó");
-    await dos.p.reload({ waitUntil: "networkidle" }); await dos.clic("text=Seguir"); ok(await dos.p.isChecked('[value="Banda"]') && !await dos.p.isChecked('[value="Dúo"]'), "y la otra ventana lo ve al volver a abrir");
+    await dos.p.reload({ waitUntil: "networkidle" }); ok(await dos.p.isChecked('.opciones [value="Banda"]') && !await dos.p.isChecked('.opciones [value="Dúo"]'), "y la otra ventana lo ve al volver a abrir");
     ok(!p.errores.length && !dos.p.errores.length, `sin errores ${[...p.errores, ...dos.p.errores].join(" | ")}`);
     await cerrar(dos.p);
   });

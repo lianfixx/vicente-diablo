@@ -900,7 +900,7 @@ await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestio
   es("cada pregunta se reemplaza entera y null la quita", await leer(), { respuestas: { _paso: "nombre", trato: { op: "Sí" }, ocupado: [{ fecha: FECHA }] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
   await guardar({ ocupado: [] }, { terminado: false });
   es("terminado no se quita", await leer(), { respuestas: { _paso: "nombre", trato: { op: "Sí" }, ocupado: [] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
-  es("160 KB en total, no por envío", [await guardar({ formatos: "x".repeat(80000) }), await guardar({ permiso: "ñ".repeat(43000) }), await guardar({ fotos: "x".repeat(164000) }), "permiso" in (await leer()).respuestas], [200, 413, 413, false]);
+  es("200 KB en total, no por envío", [await guardar({ formatos: "x".repeat(120000) }), await guardar({ permiso: "ñ".repeat(43000) }), await guardar({ fotos: "x".repeat(205000) }), "permiso" in (await leer()).respuestas], [200, 413, 413, false]);
   es("lleno, se puede acortar", [await guardar({ formatos: "corto" }), (await leer()).respuestas.formatos], [200, "corto"]);
   es("cambios que no son objeto", [await guardar([1]), await guardar(undefined), await guardar("x")], [422, 422, 422]);
   es("en el panel", Object.keys((await datos()).cuestionario), ["respuestas", "actualizado", "terminado", "personales"]);
@@ -3087,12 +3087,14 @@ const guardadas = (env) => env.DB.filas("SELECT * FROM propuestas ORDER BY cread
 
 await grupo("propuesta: cada renglón de la carta llega al panel", async () => {
   const env = entorno({ STRIPE_SECRET_KEY: "" }), pagina = readFileSync(join(RAIZ, "sitio/contrataciones/index.html"), "utf8");
-  const sueltos = ["para", "empresa", "ciudad", "cuando", "nombre", "correo", "telefono", "factura", "mas", "sitio"];
+  const sueltos = ["para", "empresa", "ciudad", "cuando", "nombre", "correo", "telefono", "factura", "mas", "sitio", "modo", "dia"]; // «modo» y «dia» arman la fecha
   const renglones = [...new Set([...pagina.matchAll(/<(?:input|select|textarea)[^>]* name="(\w+)"/g)].map((m) => m[1]))].filter((n) => !sueltos.includes(n));
-  await proponer(env, { datos: Object.fromEntries(renglones.map((n) => [n, `dato de ${n}`])) });
-  es("el servidor guarda todos", [renglones.length > 8, renglones.filter((n) => JSON.parse(guardadas(env)[0].datos)[n] !== `dato de ${n}`)], [true, []]);
+  const manda = { ...Object.fromEntries(renglones.map((n) => [n, "abcdef"])), desde: sumarDias(hoyMexico(), 40), hasta: sumarDias(hoyMexico(), 42), porciento: "30 %" };
+  await proponer(env, { datos: manda });
+  const llego = JSON.parse(guardadas(env)[0].datos);
+  es("el servidor guarda todos", [renglones.length > 8, renglones.filter((n) => llego[n] !== manda[n])], [true, []]);
   const nombres = SOLO_PANEL_JS.match(/const PIDE = \{([^}]*)\}/)[1];
-  es("y el panel los enseña con su nombre", renglones.filter((n) => !new RegExp(`\\b${n}: "`).test(nombres)), []);
+  es("y el panel los enseña con su nombre", renglones.filter((n) => n !== "puesto" && !new RegExp(`\\b${n}: "`).test(nombres)), []); // el puesto va junto al nombre
 });
 
 await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () => {
@@ -3115,10 +3117,15 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   es("correo y teléfono", [await falta({ correo: "ana@ejemplo" }), await falta({ correo: `${"a".repeat(116)}@b.mx` }), await falta({ telefono: "123" }), await falta({ telefono: "1".repeat(31) }), await falta({ telefono: "+52 (954) 000 0001 - 0000000000" }), await falta({ telefono: "" })], [["correo"], ["correo"], ["telefono"], ["telefono"], ["telefono"], 200]);
   es("un ayuntamiento también puede pedir", [await falta({ para: "gobierno", empresa: "Ayuntamiento X" }), await falta({ para: "gobierno", ciudad: "" })], [200, ["ciudad"]]);
   es("una disquera dice qué busca y no necesita ciudad ni fecha", [await falta({ para: "disquera", ciudad: "", cuando: "", datos: {} }), await falta({ para: "disquera", empresa: "Sello Y", ciudad: "", cuando: "", datos: { interes: "Publicar música con él" } })], [["interes"], 200]);
+  const DE = (n) => sumarDias(hoyMexico(), n), fechas = async (datos, cambio = {}) => falta({ ...cambio, datos });
+  es("las fechas de un negocio existen, faltan por venir y van en orden", [await fechas({ desde: DE(30), hasta: DE(32) }), await fechas({ desde: DE(30) }), await fechas({ desde: "2027-02-30" }), await fechas({ desde: DE(-1) }), await fechas({ desde: DE(5000) }), await fechas({ desde: DE(30), hasta: DE(29) }), await fechas({ hasta: DE(30) }), await fechas({}, { cuando: DE(-3) }), await fechas({}, { cuando: DE(30) })],
+    [200, 200, ["desde"], ["desde"], ["desde"], ["hasta"], ["hasta"], ["desde"], 200]);
+  es("y el porcentaje va de 1 a 100", [await fechas({ porciento: "30" }), await fechas({ porciento: "30 %" }), await fechas({ porciento: "0" }), await fechas({ porciento: "120" }), await fechas({ porciento: "mucho" })], [200, 200, ["porciento"], ["porciento"], ["porciento"]]);
+  t.leer().length = 0; await proponer(env, { para: "disquera", empresa: "Sello Y", ciudad: "", cuando: "", datos: { interes: "Publicar música con él" } });
   es("su aviso lo dice", t.leer().at(-1), { tipo: "propuesta", titulo: "Propuesta de Sello Y", texto: "Publicar música con él. Ábrela en el panel.", ruta: "#contratos" });
   await proponer(env, { empresa: "E".repeat(100), cuando: "c".repeat(200), datos: { mas: "m".repeat(900), presupuesto: "p".repeat(90), uso: "u".repeat(200), factura: "sí", admin: true, __proto__: { x: 1 }, sonido: { a: 1 } } });
   const larga = guardadas(env).find((x) => x.empresa.startsWith("EEE")), d = JSON.parse(larga.datos);
-  es("recorta a su tope y descarta lo que no conoce", [larga.empresa.length, larga.cuando.length, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length]))], [80, 100, { uso: 120, presupuesto: 60, mas: 600 }]);
+  es("recorta a su tope y descarta lo que no conoce", [larga.empresa.length, larga.cuando.length, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length]))], [80, 100, { presupuesto: 60, uso: 120, mas: 600 }]);
   es("idioma desconocido, en español", (await proponer(env, { empresa: "Z1", idioma: "xx" }), guardadas(env).find((x) => x.empresa === "Z1").idioma), "es");
   es("clave rara: entra con una propia", [(await proponer(env, { empresa: "Z2", clave: "' OR 1" })).estado, guardadas(env).find((x) => x.empresa === "Z2").clave.length], [200, 32]);
   es("solo desde el sitio", [(await proponer(env, {}, { origen: "https://malo.test" })).estado, (await proponer(env, {}, { origen: null })).estado, (await proponer(env, {}, { cabeceras: { "Content-Type": "text/plain" } })).estado], [403, 403, 415]);
@@ -3139,7 +3146,7 @@ await grupo("solicitud: una fiesta, una duda y una propina", async () => {
   es("su aviso no trae el nombre de nadie", t.leer().at(-1), { tipo: "propuesta", titulo: "Piden precio para una fiesta en Rancho X, Chacahua", texto: "Ábrela en el panel.", ruta: "#contratos" });
   await proponer(env, { ...VACIA, para: "fiesta", ciudad: "Mazunte", cuando: "2027-08-14", nombre: "Leo Ruiz", datos: { formato: "Con banda", zona: "Costa de Oaxaca", hora: "19:30", factura: true } });
   es("y el día va en palabras", t.leer().at(-1).texto, "14 de agosto de 2027. Ábrela en el panel.");
-  es("se guarda como llegó, con la fecha del calendario", guardadas(env).filter((x) => x.nombre === "Leo Ruiz").map((x) => [x.cuando, JSON.parse(x.datos)]), [["2027-08-14", { formato: "Con banda", zona: "Costa de Oaxaca", hora: "19:30", factura: true }]]);
+  es("se guarda como llegó, con la fecha del calendario", guardadas(env).filter((x) => x.nombre === "Leo Ruiz").map((x) => [x.cuando, JSON.parse(x.datos)]), [["2027-08-14", { hora: "19:30", formato: "Con banda", zona: "Costa de Oaxaca", factura: true }]]);
   es("una duda necesita nombre y mensaje", [await falta({ para: "duda" }), await falta({ para: "duda", nombre: "Ana López", datos: { motivo: "Una queja", contrato: "abc123", mas: "x".repeat(1600) } })], [["nombre", "mas"], 200]);
   es("dice de qué es, y cabe un mensaje largo", [t.leer().at(-1).titulo, JSON.parse(guardadas(env).find((x) => x.para === "duda").datos).mas.length], ["Aclaración. Una queja", 1500]);
   es("una propina pendiente solo pide cuánto y a qué correo", [await falta({ para: "propina" }), await falta({ para: "propina", correo: "" }), await falta({ para: "propina", datos: { presupuesto: "$200 MXN" } })], [["presupuesto"], ["presupuesto", "correo"], 200]);
@@ -3228,13 +3235,13 @@ await grupo("pantalla del panel: propuestas", async () => {
   es("las nuevas van antes que las contrataciones", p.$("#contenido").querySelectorAll("section").map((x) => x.id), ["b-propuestas", "b-lista"]);
   const ficha = p.$(`#c-${id}`), botones = () => p.$(`#c-${id}`).querySelectorAll(".acciones a").concat(p.$(`#c-${id}`).querySelectorAll(".acciones button")).map((x) => x.textContent);
   es("abre la que se tocó", "open" in ficha.atributos);
-  es("dice en palabras lo que mandaron, una vez cada cosa", ["Bar o antro", "FormatoDúo", "TiempoDos sets", "CupoHasta 100", "TratoCantidad fija", "Ofrece8,000 pesos", "FacturaLa necesita", "Hay terraza.\nCierra a las 12.", "Mazunte", "Los jueves de 9", "f1@ejemplo.com", "954 000 0001"].map((x) => ficha.textContent.split(x).length - 1), Array(12).fill(1));
+  es("dice en palabras lo que mandaron, una vez cada cosa", ["Bar o antro", "FormatoDúo", "TiempoDos sets", "PúblicoHasta 100", "PagoCantidad fija", "Ofrece8,000 pesos", "FacturaLa necesita", "Hay terraza.\nCierra a las 12.", "Mazunte", "Los jueves de 9", "f1@ejemplo.com", "954 000 0001"].map((x) => ficha.textContent.split(x).length - 1), Array(12).fill(1));
   es("botones", botones(), ["WhatsApp", "Correo", "Hacer cotización", "Atendida", "Borrar"]);
   const [wa, correo] = ficha.querySelectorAll(".acciones a").map((x) => new URL(x.atributos.href, ORIGEN));
-  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu solicitud de cotización de Vicente Diablo para Foro 1. Gracias por escribir. ¿Cuándo te queda bien platicarla?"]);
+  es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu solicitud de cotización de Vicente Diablo para Foro 1. Gracias por escribir. Te mandamos la cotización con el enlace para apartar la fecha."]);
   es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu solicitud de cotización de Vicente Diablo"]);
   const [aMarca] = p.$(`#c-${marca}`).querySelectorAll(".acciones a");
-  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your request for a Vicente Diablo quote for Brand & Co. Thank you for writing. When would be a good time to talk about it?"]);
+  es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your request for a Vicente Diablo quote for Brand & Co. Thank you for writing. We will send you the quote with a link to book the date."]);
 
   await p.tocar(`[data-foco=a-${id}]`);
   es("atendida", [p.texto("#b-propuestas .resultado p"), guardadas(env).find((x) => x.id === id).atendida !== null, p.$("#b-propuestas").textContent.includes("Atendidas (1)")], ["La solicitud de Foro 1 quedó como atendida.", true, true]);
@@ -3248,6 +3255,13 @@ await grupo("pantalla del panel: propuestas", async () => {
   await p.ir("#contratos/nueva");
   const valor = (k) => p.$(`#${k}`).value;
   es("la cotización se abre con lo que ya se sabe", ["nombre", "correo", "telefono", "lugar", "idioma", "total"].map(valor), ["Ana López", "f2@ejemplo.com", "954 000 0001", "Foro 2, Mazunte", "es", ""]);
+  // Lo del formulario nuevo: día, hora, escenario, formato, tiempo y moneda entran solos; el precio se escribe a mano.
+  const DIA = sumarDias(hoyMexico(), 45);
+  await proponer(env, { para: "festival", empresa: "Festival Z", correo: "z@ejemplo.com", cuando: DIA, datos: { desde: DIA, hasta: sumarDias(DIA, 2), hora: "21:30", formato: "Con banda", duracion: "1 hora", espacio: "Escenario Sur", presupuesto: "30,000 MXN", factura: true, razon: "Z, S.A.", rfc: "ZZZ010101AA1" } });
+  p = await pantalla(env, panel, "#contratos"); const z = guardadas(env).find((x) => x.empresa === "Festival Z").id, pedido = p.$(`#c-${z}`).textContent;
+  es("de la factura solo pide lo que falta", [/pídele régimen fiscal y código postal/.test(pedido), /RFCZZZ010101AA1/.test(pedido)], [true, true]);
+  await p.tocar(`#c-${z} [href=#contratos/nueva]`); await p.ir("#contratos/nueva");
+  es("la cotización de un festival se llena con lo que escribió", ["fecha", "hora", "lugar", "detalle", "moneda", "total"].map((k) => p.$(`#${k}`).value), [DIA, "21:30", "Festival Z, Escenario Sur, Mazunte", "Vicente Diablo con banda, 1 hora.", "mxn", ""]);
 
   const { id: contrato } = (await panel("POST", "cotizacion", { ...COTIZACION, correo: "f2@ejemplo.com" })).d;
   await panel("POST", "cancelar", { id: contrato });

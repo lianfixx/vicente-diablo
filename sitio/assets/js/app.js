@@ -120,13 +120,15 @@
       const r = await fetch("/api/estado", { signal: limite(6000) });
       if (r.ok) { const d = await r.json(); Object.assign(estado, d, { propina: { ...estado.propina, ...d.propina }, leido: true }); }
     } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
+    // Mientras no haya dato no hay enlace: uno vacío se anuncia y no lleva a ningún lado.
+    const enlazar = (e, texto, href) => { const a = e.matches("a") ? e : document.createElement("a"); a.textContent = texto; a.href = href; if (a !== e) e.replaceChildren(a); e.hidden = false; };
     const correo = $("#pie-correo");
     // El teléfono de trabajo se pone en el panel. Mientras no esté, no se menciona ninguno.
     if (estado.telefono) {
-      $$("#pie-telefono, [data-telefono]").forEach((a) => { a.textContent = estado.telefono; a.href = `tel:${estado.telefono.replace(/[^+\d]/g, "")}`; a.hidden = false; });
+      $$("#pie-telefono, [data-telefono]").forEach((e) => enlazar(e, estado.telefono, `tel:${estado.telefono.replace(/[^+\d]/g, "")}`));
       $$("[data-con-telefono]").forEach((e) => { e.hidden = false; });
     }
-    if (correo && estado.correo) { correo.textContent = estado.correo; correo.href = `mailto:${estado.correo}`; correo.hidden = false; }
+    if (correo && estado.correo) enlazar(correo, estado.correo, `mailto:${estado.correo}`);
     if (estado.domicilio) { $$("[data-domicilio]").forEach((e) => { e.textContent = estado.domicilio; }); $$("[data-sin-domicilio]").forEach((e) => { e.hidden = true; }); }
     // Sin precios no hay reserva en línea: un tropiezo de la red se vuelve a intentar.
     if (!estado.leido) { if (intento < 2) setTimeout(() => consultar(intento + 1), 3000); else estado.leido = true; }
@@ -134,8 +136,8 @@
   }
   const enviar = async (ruta, datos) => {
     const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos), signal: limite(20000) });
-    const cuerpo = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(cuerpo.error || "red"), { codigo: cuerpo.error, cuerpo });
+    const leido = await r.json().catch(() => null), cuerpo = leido || {}; // la página de entrada de un wifi público responde 200 sin ser el sitio: eso no es una confirmación
+    if (!r.ok || !leido) throw Object.assign(new Error(cuerpo.error || "red"), { codigo: cuerpo.error, cuerpo });
     return cuerpo;
   };
 

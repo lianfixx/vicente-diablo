@@ -14,7 +14,7 @@
   if (/^(marca|festival)$/.test(VD.consulta.get("quien"))) { location.replace(`/contrataciones/?para=${VD.consulta.get("quien")}`); return; }
   const FORMATOS = ["solo", "duo", "trio", "banda"];
   const ZONA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
-  const CAMPOS = ["lugar", "nombre", "hora", "telefono", "correo", "acepto"], PEDIR = CAMPOS.slice(0, -1);
+  const CAMPOS = ["lugar", "hora", "nombre", "correo", "telefono", "acepto"], PEDIR = CAMPOS.slice(0, -1);
   const campo = (n) => document.getElementById(`r-${n}`);
   const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas"), sinDia = $("#r-dia");
   const cuerpo = $("#calendario tbody"), semana = $("#calendario thead tr"), listo = $("#r-listo"), cotizar = $("#r-cotizar button");

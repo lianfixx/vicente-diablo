@@ -12,9 +12,9 @@ import { ahoraISO, hoyMexico, sumarDias } from "./_util.js";
 
 /** Lo que la página necesita para trabajar. Lo que no esté aquí se borra: una pregunta nueva es personal mientras no se agregue. */
 export const SE_QUEDAN = [
-  "historia", "lugares", "formatos", "donde_tocas", "armar", "ambiente", "pedidos", "reparto", "tecnica", "al_llegar", "quien", "zona_costa", "sonido", "factura", "horas", "precio_costa",
-  "hora_extra", "cortas", "precio_mexico", "precio_europa", "noche", "precio_noche", "noches", "festival", "clientes", "fechas_altas", "rebaja",
-  "regateo", "espera", "no_hago", "tabla", "agenda", "temporada", "ocupado", "aviso", "sin_preguntar", "viaje", "viajan", "europa", "trato",
+  "historia", "formatos", "donde_tocas", "armar", "ambiente", "pedidos", "reparto", "tecnica", "al_llegar", "quien", "zona_costa", "sonido", "factura", "horas", "precio_costa",
+  "hora_extra", "cortas", "precio_mexico", "precio_europa", "noche", "pago_bar", "precio_noche", "noche_europa", "noches", "festival", "clientes", "fechas_altas", "rebaja",
+  "regateo", "espera", "no_hago", "cuanto_viaje", "tabla", "temporada", "ocupado", "ritmo", "aviso", "viaje", "europa", "trato",
   "atrasos", "trato_cancelas", "permiso", "contacto", "domicilio", "intereses", "derechos", "musica_desde", "fotos",
   "gracias",
 ];

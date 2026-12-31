@@ -17,30 +17,30 @@ const { VD_PREGUNTAS: PREGUNTAS, VD_REGLAS } = ventana;
 /* En qué se usa cada respuesta. Va solo en el .md, para quien la pasa a la página. */
 const PARA = {
   apodo: "Historia de la portada y de la página de contrataciones", llegaste: "Historia de la portada", sientan: "Frases de la portada y de la página de contrataciones", recuerdo: "Historia y lugares donde ha tocado", historia: "Portada, página de contrataciones, pie de página y nombre legal del contrato",
-  lugares: "Página de contrataciones, historia", formatos: "Formatos de la portada y del panel, contrato, lista técnica", donde_tocas: "Qué zonas se le preguntan y se ofrecen", armar: "Cotización de cada lugar, saber si se pagan viajes", ambiente: "Página de contrataciones, respuesta a hoteles, bares y antros", pedidos: "Contrato, cotización", reparto: "Contrato, lista técnica, horarios de la cotización",
+  formatos: "Formatos de la portada y del panel, contrato, lista técnica", donde_tocas: "Qué zonas se le preguntan y se ofrecen", armar: "Cotización de cada lugar, saber si se pagan viajes", ambiente: "Página de contrataciones, respuesta a hoteles, bares y antros", pedidos: "Contrato, cotización", reparto: "Contrato, lista técnica, horarios de la cotización",
   tecnica: "Lista técnica, contrato, respuesta a festivales", al_llegar: "Condiciones, contrato, lo que se le pide a quien organiza", quien: "Qué se le pregunta, página de contrataciones y respuesta a solicitudes", zona_costa: "Zona «Costa de Oaxaca» en portada y condiciones, cotización",
   sonido: "Portada, condiciones, detalle de la reserva, contrato, lista técnica", factura: "Contrato, cotización y alta de proveedor con empresas", llegan: "Dónde poner el enlace de su página", conocen: "A quién ofrecerlo primero, lugares donde ha tocado", meses: "Cuándo buscarle fechas", cobro_hoy: "Qué formas de pago ofrecer y a quién pedirle todo antes",
   cuentas: "Que ninguna propuesta lo deje perdiendo", horas: "Horas por formato en el panel, portada, contrato", precio_costa: "Precios del panel, portada, cotización", hora_extra: "Contrato, cotización, respuesta el día del evento", cortas: "Cotización de serenatas y ceremonias",
-  precio_mexico: "Zona México del panel, portada, cotización", precio_europa: "Zona Europa del panel, portada, cotización", noche: "Cotización a bares, hoteles y casinos, contrato", precio_noche: "Cotización a bares, hoteles y casinos", noches: "Cotización por temporada",
+  precio_mexico: "Zona México del panel, portada, cotización", precio_europa: "Zona Europa del panel, portada, cotización", noche: "Cotización a bares, hoteles y casinos, contrato", pago_bar: "Cotización a bares y antros, contrato", precio_noche: "Cotización a bares, hoteles y casinos", noche_europa: "Cotización a bares, hoteles y casinos en Europa", noches: "Cotización por temporada",
   festival: "Cotización a festivales y foros, contrato", clientes: "Cotización a empresas, gobierno y causas, uso de imagen", fechas_altas: "Cotización, precios del año siguiente", rebaja: "Respuesta a solicitudes, cotización", regateo: "Qué contestar si ofrecen menos", espera: "Cotización y contrato con negocios y gobierno",
-  no_hago: "Condiciones, respuesta a solicitudes, contrato", tabla: "Panel, portada y cotización", agenda: "Que no se crucen fechas, saber si alguien más lo contrata", temporada: "Dónde y cuándo buscarle fechas", ocupado: "Días ocupados y conciertos del panel, portada", aviso: "Respuesta a solicitudes con poco tiempo",
-  sin_preguntar: "Si se puede apartar en línea, operación diaria", viaje: "Cotización de viaje, contrato", viajan: "Boletos, cuartos y equipaje de la cotización", europa: "Cotización en Europa, avisar a tiempo quién tramita el permiso, factura allá",
+  no_hago: "Condiciones, respuesta a solicitudes, contrato", tabla: "Panel, portada y cotización", cuanto_viaje: "Precios del panel, portada, cotización de viaje", ritmo: "Agenda del panel, que no se crucen fechas", temporada: "Dónde y cuándo buscarle fechas", ocupado: "Días ocupados y conciertos del panel, portada", aviso: "Respuesta a solicitudes con poco tiempo",
+  viaje: "Cotización de viaje, contrato, boletos, cuartos y equipaje", europa: "Cotización en Europa, avisar a tiempo quién tramita el permiso, factura allá",
   trato: "Condiciones publicadas, contrato", atrasos: "Qué se contesta cuando se atrasan o cambian de día", trato_cancelas: "Condiciones publicadas, contrato", permiso: "Toda la página, carteles de quien contrata, condiciones",
   contacto: "Avisos del panel, contacto del día del evento", domicilio: "Reserva, cotización, aviso de privacidad, condiciones, contrato", metas: "Qué buscarle primero", viene: "Lo nuevo en la portada, cuándo anunciarlo", intereses: "Página de contrataciones, respuesta a propuestas",
   derechos: "Respuesta a disqueras, cine y marcas, contrato", musica_desde: "Respuesta a disqueras, cine, marcas y otros artistas", fotos: "Créditos de las fotos", gracias: "Página de gracias", algo_mas: "Lo que corresponda",
 };
 /* En papel no se esconde nada: se dice cuándo toca contestar. */
 const FIESTAS = "Solo si marcaste personas, empresas, gobiernos o causas", NOCHES = "Solo si marcaste bares, hoteles o casinos", LEJOS = "Solo si tocas fuera de la costa";
-const SOLO_SI = { ...Object.fromEntries(["horas", "precio_costa", "hora_extra"].map((id) => [id, FIESTAS])), precio_mexico: `${FIESTAS} y tocas en otras partes de México`, precio_europa: `${FIESTAS} y tocas en Europa`, temporada: LEJOS, viaje: LEJOS, viajan: LEJOS, armar: "Solo si tocas con más músicos", sonido: "Solo si marcaste a alguien más que festivales", cortas: "Solo si marcaste personas para su fiesta", noche: NOCHES, precio_noche: NOCHES, noches: NOCHES,
+const SOLO_SI = { ...Object.fromEntries(["horas", "precio_costa", "hora_extra"].map((id) => [id, FIESTAS])), precio_mexico: `${FIESTAS} y tocas en otras partes de México`, precio_europa: `${FIESTAS} y tocas en Europa`, temporada: LEJOS, viaje: LEJOS, cuanto_viaje: "Solo si cobras el viaje aparte", armar: "Solo si tocas con más músicos", sonido: "Solo si marcaste a alguien más que festivales", cortas: "Solo si marcaste personas para su fiesta", noche: NOCHES, precio_noche: NOCHES, noches: NOCHES, noche_europa: `${NOCHES} y tocas en Europa`, pago_bar: "Solo si marcaste bares y antros",
   festival: "Solo si marcaste festivales y foros", clientes: "Solo si marcaste empresas, gobiernos o causas sociales", espera: "Solo si marcaste a alguien más que personas y causas", europa: "Solo si tocas en Europa", derechos: "Solo si te interesa grabar, cine o disquera", musica_desde: "Solo si te interesa grabar, escribir, cine o disquera" };
-const faltan = PREGUNTAS.filter((p) => !PARA[p.id] || (p.si && !SOLO_SI[p.id]));
-if (faltan.length) throw new Error(`Falta decir para qué sirve o cuándo aplica: ${faltan.map((p) => p.id).join(", ")}`);
+const faltan = PREGUNTAS.filter((p) => !PARA[p.id] || (p.si && !SOLO_SI[p.id])), sobran = [...new Set([...Object.keys(PARA), ...Object.keys(SOLO_SI)])].filter((id) => !PREGUNTAS.some((p) => p.id === id));
+if (faltan.length || sobran.length) throw new Error(`Falta decir para qué sirve o cuándo aplica: ${faltan.map((p) => p.id).join(", ")}. Ya no existen: ${sobran.join(", ")}`);
 
 const RAYA = "________", raya = (n) => "_".repeat(n);
 const casilla = (o) => { const t = [].concat(o)[0]; return `☐ ${t}${/^Otr[ao]$/.test(t) ? ` ${raya(6)}` : /^(Más|Menos)$/.test(t) ? ` ${raya(4)} %` : ""}`; };
 /* [etiqueta, lo que se llena] de cada campo; lo que ya dice otro campo no se repite. */
 const renglones = (p) => (p.campos || []).filter((c) => !c.callado).map((c) => [c.etiqueta + (c.ayuda ? ` (${c.ayuda.charAt(0).toLowerCase()}${c.ayuda.slice(1).replace(/\.$/, "")})` : ""),
-  c.opciones ? c.opciones.map(casilla).join("   ") : `${{ pesos: "$ ", euros: "€ " }[c.tipo] || ""}${p.puesto?.[c.id] || raya(c.tipo === "largo" ? 60 : ["pesos", "euros", "numero", "horas"].includes(c.tipo) ? 12 : 30)}${c.libre ? `   ☐ ${VD_REGLAS.PREGUNTEN}` : ""}`]);
+  c.opciones ? c.opciones.map(casilla).join("   ") : `${{ pesos: "$ ", euros: "€ " }[c.tipo] || ""}${p.puesto?.[c.id] || raya(c.tipo === "largo" ? 60 : ["pesos", "euros", "numero", "horas"].includes(c.tipo) ? 12 : 30)}`]);
 const lugar = (id) => PREGUNTAS.findIndex((p) => p.id === id) + 1;
 /* Partes de una pregunta, sin formato: { nota, dichos, opciones, renglones, filas, escribe, fotos } */
 function partes(p) {
@@ -50,7 +50,7 @@ function partes(p) {
     x.dichos = p.id === "trato" ? [...p.muestra({}), `Con un negocio se puede acordar otra forma de pago, si así lo dijiste en la pregunta ${lugar("espera")}.`] : p.dato;
     x.opciones = p.botones || ["Sí, está bien", "Corregir"]; x.escribe = p.corregir;
   }
-  if (p.tipo === "tabla") { x.nota = `En la pantalla salen ya calculados. En papel, revisa las preguntas ${lugar("horas")} a ${lugar("fechas_altas")} y confirma.`; x.opciones = ["Sí, están bien", "Corregir"]; x.escribe = "¿Qué cambiamos?"; }
+  if (p.tipo === "tabla") { x.nota = `En la pantalla salen ya calculados. En papel, revisa las preguntas ${lugar("horas")} a ${lugar("cuanto_viaje")} y confirma.`; x.opciones = ["Sí, están bien", "Corregir"]; x.escribe = "¿Qué cambiamos?"; }
   if (p.tipo === "una" || p.tipo === "varias") x.opciones = p.opciones;
   if (p.arriba) x.dichos = p.arriba({}); // lo que ya está acordado, antes de las opciones
   if (p.tipo === "filas") x.filas = [["Qué es", "Desde", "Hasta", "Hora", "Lugar y ciudad", "Días para llegar y volver"], ...p.puesto.filas.map((f) => [f.que, f.desde.split("-").reverse().join("/"), "", "", `${f.lugar}, ${f.ciudad}`, ""]), ...Array.from({ length: 8 }, () => ["", "", "", "", "", ""])];
@@ -59,9 +59,9 @@ function partes(p) {
   return x;
 }
 const marcas = (p) => [p.borra ? "Personal" : VD_REGLAS.marcaDe(p, {}), SOLO_SI[p.id], !p.obligatoria && "Se puede saltar"].filter(Boolean);
-const ENTRADA = ["Queremos conocerte bien, saber cómo trabajas y cómo cobras, para que tu página conteste, cotice y aparte por ti sin preguntarte cada vez.",
-  "Contesta mejor desde el enlace que te mandaron. Ahí lo personal solo lo lee Claude, la inteligencia artificial que arma tu página, y se borra en cuanto se usa. Esta hoja es por si el enlace no te abre.",
-  "Si la usas, deja en blanco las que dicen «Personal» y contéstalas después en el enlace. Las que dicen «Sale en tu página» las va a poder ver cualquiera."];
+const ENTRADA = ["Con tus respuestas, tu página da precios, aparta fechas y cierra tratos por ti.",
+  "Contesta mejor en el enlace que te mandaron, que hace las cuentas por ti. Esta hoja es por si no te abre. Junto a cada pregunta puedes escribir lo que quieras agregar.",
+  "Las que dicen «Personal» déjalas en blanco y contéstalas en el enlace, donde solo las lee Claude, la inteligencia artificial que arma tu página, y se borran. Las que dicen «Sale en tu página» las puede ver cualquiera."];
 const MANDAR = VD_REGLAS.porMandar({ factura: { op: "Sí" }, tecnica: { ops: PREGUNTAS.find((p) => p.id === "tecnica").opciones } }).map((x) => x[0] + (/Constancia/.test(x[0]) ? ", si estás dado de alta" : /lista técnica/.test(x[0]) ? ", si ya la tienes" : ""));
 const porParte = [...new Set(PREGUNTAS.map((p) => p.parte))].map((parte) => [parte, PREGUNTAS.filter((p) => p.parte === parte)]);
 const numero = (p) => PREGUNTAS.indexOf(p) + 1;
@@ -81,7 +81,7 @@ porParte.forEach(([parte, lista], i) => {
   for (const p of lista) {
     const x = partes(p);
     md.push([`### ${numero(p)}. ${p.pregunta}`, marcas(p).length && `*${marcas(p).join(" · ")}*`, x.nota, x.fotos && x.fotos.map(([, alt], i) => `${i + 1}. ${alt}`).join("\n"), x.dichos && x.dichos.map((t) => `- ${t}`).join("\n"), x.opciones.length && x.opciones.map((o) => `- ${casilla(o)}`).join("\n"),
-      x.filas && [x.filas[0], x.filas[0].map(() => "---"), ...x.filas.slice(1)].map((f) => `| ${f.join(" | ")} |`).join("\n"), x.renglones.length && x.renglones.map(([a, b]) => `- ${a} ${b}`).join("\n"), x.escribe && `${x.escribe} ${RAYA}${RAYA}`, p.nota, `<sub>Se usa en: ${PARA[p.id]}.</sub>`].filter(Boolean).join("\n\n") + "\n");
+      x.filas && [x.filas[0], x.filas[0].map(() => "---"), ...x.filas.slice(1)].map((f) => `| ${f.join(" | ")} |`).join("\n"), x.renglones.length && x.renglones.map(([a, b]) => `- ${a} ${b}`).join("\n"), x.escribe && `${x.escribe} ${RAYA}${RAYA}`, `<sub>Se usa en: ${PARA[p.id]}.</sub>`].filter(Boolean).join("\n\n") + "\n");
   }
 });
 md.push(`## Al terminar\n\nMándale esto a Emi.\n\n${MANDAR.map((x) => `- ${x}`).join("\n")}\n\nSi alguien te cancela o te cambia un día, avísale a Emi ese mismo día.\n`);
@@ -111,7 +111,7 @@ ${x.dichos ? `<ul class="dichos">${x.dichos.map((t) => `<li>${e(t)}</li>`).join(
 ${x.opciones.length ? `<ul class="opciones${junta}">${x.opciones.map((o) => `<li>${e(casilla(o)).replace(/_{4,}/, "<u style='min-width:6em'></u>")}</li>`).join("")}</ul>` : ""}
 ${x.filas ? `<table>${x.filas.map((f, i) => `<tr>${f.map((c) => (i ? `<td>${e(c)}</td>` : `<th>${e(c)}</th>`)).join("")}</tr>`).join("")}</table>` : ""}
 ${x.renglones.length ? `<ul class="campos">${x.renglones.map(([a, b]) => (/^_{40,}$/.test(b) ? `<li style="display:block"><b>${e(a)}</b>${lineas(2)}</li>` : `<li><b>${e(a)}</b><div>${llena(b)}</div></li>`)).join("")}</ul>` : ""}
-${x.escribe != null ? `${x.escribe ? `<p class="escribe">${e(x.escribe)}</p>` : ""}${lineas(x.escribe ? 1 : 3)}` : ""}${p.nota ? `<p class="nota">${e(p.nota)}</p>` : ""}</article>`;
+${x.escribe != null ? `${x.escribe ? `<p class="escribe">${e(x.escribe)}</p>` : ""}${lineas(x.escribe ? 1 : 3)}` : ""}</article>`;
 }).join("")}`).join("")}
 <article><h2>Al terminar</h2><p>Mándale esto a Emi.</p><ul class="dichos">${MANDAR.map((t) => `<li>${e(t)}</li>`).join("")}</ul><p>Si alguien te cancela o te cambia un día, avísale a Emi ese mismo día.</p></article>`;
 

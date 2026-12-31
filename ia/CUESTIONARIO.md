@@ -4,7 +4,7 @@ En `/cuestionario/` se le promete a Vicente que lo personal **solo lo lee Claude
 
 ## Qué es personal
 
-Las preguntas marcadas con `borra: true` en `sitio/assets/js/preguntas.js`. Todo lo demás, precios, días, reglas y acuerdos, está en `SE_QUEDAN` (`functions/_cuestionario.js`), se ve en el panel y no se borra. Una pregunta nueva es personal mientras no se agregue ahí, y `pruebas/preguntas.mjs` revisa que las dos listas digan lo mismo.
+Las preguntas marcadas con `borra: true` en `sitio/assets/js/preguntas.js`. Todo lo demás, precios, días, reglas y acuerdos, está en `SE_QUEDAN` (`functions/_cuestionario.js`), se ve en el panel y no se borra. Una pregunta nueva es personal mientras no se agregue ahí, y `pruebas/preguntas.mjs` revisa que las dos listas digan lo mismo. El comentario que se agrega en una pregunta es de esa pregunta: si es personal, también se borra.
 
 ## Leerlo
 

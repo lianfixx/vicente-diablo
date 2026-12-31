@@ -197,11 +197,7 @@ dialog p { margin: .75rem 0 1.5rem; }
 /* ---------- Cuestionario ---------- */
 .cuestionario { display: grid; grid-template-rows: auto 1fr auto; min-height: 100svh; }
 .avance { position: sticky; top: 0; z-index: 10; background: var(--papel); padding: calc(.6rem + env(safe-area-inset-top)) var(--margen) .6rem; }
-.avance > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 40rem; margin: 0 auto; min-height: 2.75rem; font-size: .95rem; color: var(--gris); }
-.avance progress { display: block; width: 100%; max-width: 40rem; height: 4px; margin: 0 auto; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--linea); }
-.avance progress::-webkit-progress-bar { background: var(--linea); }
-.avance progress::-webkit-progress-value { background: var(--camisa); transition: inline-size .3s var(--curva); }
-.avance progress::-moz-progress-bar { background: var(--camisa); }
+.avance > :first-child { display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 40rem; margin: 0 auto; min-height: 2.75rem; font-size: .95rem; color: var(--gris); }
 .avance .mal { color: var(--error); font-weight: 600; }
 .cuestionario main { width: 100%; max-width: calc(40rem + 2 * var(--margen)); margin: 0 auto; padding: 1.5rem var(--margen) 2.5rem; }
 .cuestionario h1 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.35rem); line-height: 1.08; }
@@ -228,17 +224,12 @@ dialog p { margin: .75rem 0 1.5rem; }
 .pasos > div { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; max-width: 40rem; margin: 0 auto; }
 .pasos > div > :only-child { grid-column: 1 / -1; }
 .revision { margin: 1.25rem 0 0; }
-.revision .con-quitar { padding: .85rem 0; border-top: 1px solid var(--linea); align-items: flex-start; }
-.revision .con-quitar p:first-child { font-weight: 600; }
-.revision .con-quitar p + p { white-space: pre-line; margin-top: .1rem; }
 .revision .sin { color: var(--gris); }
 .enlace[aria-busy="true"] { opacity: .55; cursor: progress; }
 @media (max-width: 22rem) { .recibido td .monto { white-space: normal; overflow-wrap: anywhere; } }
 
 /* ---------- Cuestionario completo: opciones en renglón, cantidades, fechas y tabla de precios. Todo va bajo .cuestionario para no tocar el panel ---------- */
 html:has(body.cuestionario) { scroll-padding: 5rem 0 calc(6rem + env(safe-area-inset-bottom)); } /* lo enfocado no queda bajo el avance ni los botones */
-.cuestionario h1 + .marca { width: fit-content; margin-top: .7rem; padding: .1rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--camisa) 10%, transparent); color: var(--camisa); font-size: .95rem; font-weight: 600; }
-.cuestionario .marca + .nota { margin-top: .6rem; font-size: 1.0625rem; }
 .cuestionario .campo legend { padding: 0; margin-bottom: .4rem; }
 .cuestionario fieldset.campo > .ayuda { margin-bottom: .4rem; }
 .cuestionario :is(.par-botones, .pasos) button { padding-inline: .5rem; }
@@ -256,15 +247,12 @@ html:has(body.cuestionario) { scroll-padding: 5rem 0 calc(6rem + env(safe-area-i
 .cuestionario .toque > :focus-visible + span { outline: 3px solid var(--camisa); outline-offset: 2px; }
 .cuestionario .toque > input { inset: 50% auto auto 50%; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; }
 
-/* Cantidad con su signo y, al lado, «Que me pregunten» */
+/* Cantidad con su signo */
 .cuestionario .con-signo { position: relative; min-width: 0; }
 .cuestionario .con-signo > span { position: absolute; inset: 0 auto 0 .85rem; display: grid; place-items: center; color: var(--gris); pointer-events: none; }
 .cuestionario .con-signo > input { padding-left: 1.9rem; font-variant-numeric: tabular-nums; }
 .cuestionario .con-signo.despues > span { inset: 0 .85rem 0 auto; }
 .cuestionario .con-signo.despues > input { padding-inline: .85rem 2.2rem; }
-.cuestionario .campo input:disabled { background: var(--sal); border-color: var(--linea); color: transparent; }
-.cuestionario .precio { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
-.cuestionario .precio .toque > span { padding-inline: .7rem; }
 
 /* Fechas ocupadas */
 .cuestionario .filas-dias { display: grid; gap: 1rem; justify-items: start; }
@@ -284,13 +272,87 @@ html:has(body.cuestionario) { scroll-padding: 5rem 0 calc(6rem + env(safe-area-i
 .cuestionario .tabla dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cuestionario .tabla p { max-width: none; padding: .45rem 0; border-top: 1px solid var(--linea); }
 
-/* Revisión por partes */
-.cuestionario .revision > section + section { margin-top: 2rem; }
-.cuestionario .revision h2 { padding-bottom: .5rem; }
-.cuestionario .revision section > .con-quitar:last-child { border-bottom: 1px solid var(--linea); }
-.cuestionario .revision .con-quitar .enlace { margin-top: -.5rem; } /* alineado con el primer renglón */
+/* ---------- Pantalla del cuestionario ---------- */
+.cuestionario :is(h1, h2) { font-family: var(--titular); font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
+.cuestionario h1 { font-size: clamp(1.85rem, 1.5rem + 1.6vw, 2.4rem); line-height: 1.06; }
+.cuestionario main { grid-row: 2; padding-top: 1.1rem; }
 
-@media (min-width: 40rem) { .cuestionario .toques { --b: 0 !important; } }
+/* Avance: el nombre de la parte abre todas; una raya por parte. */
+#donde { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--tinta); font-weight: 650; font-stretch: 92%; text-align: left; cursor: pointer; }
+#donde::after { content: ""; width: .45rem; height: .45rem; margin-top: -.2rem; border: solid currentColor; border-width: 0 1.8px 1.8px 0; rotate: 45deg; flex: none; }
+#donde:disabled { cursor: default; } #donde:disabled::after { content: none; }
+#avance p { display: flex; gap: .75rem; flex: none; margin: 0; font-variant-numeric: tabular-nums; }
+#ciento { color: var(--tinta); font-weight: 650; } #guardado:empty { margin-left: -.75rem; }
+@media (max-width: 27rem) { #guardado:not(.mal, :empty) { width: 1em; overflow: hidden; white-space: nowrap; } } /* en el teléfono queda la palomita; quien no ve la pantalla oye «Guardado» */
+#guardado:not(.mal, :empty)::before { content: "✓ "; color: var(--bien); font-weight: 700; }
+#barra { display: flex; gap: 3px; max-width: 40rem; margin: 0 auto; height: 6px; align-items: center; }
+#barra i { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(var(--mar) 0 0) 0 / var(--va) 100% no-repeat var(--linea); }
+#barra .aqui { height: 6px; border-radius: 3px; background-color: #C9BDBC; }
+
+/* Renglón de arriba del título: va en todas, así el título no brinca. */
+.cejilla { display: flex; align-items: center; gap: .75rem; min-height: 1.75rem; margin-bottom: .35rem; color: var(--gris); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.cejilla .publica { color: var(--mar); font-weight: 600; }
+.cejilla button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -.5rem 0 -.5rem -.65rem; padding: 0; border: 0; background: none; color: var(--mar); cursor: pointer; }
+.cuestionario svg:not(.logo) { width: 1.15rem; height: 1.15rem; flex: none; }
+.con-candado { display: flex; gap: .6rem; } .con-candado svg { margin-top: .22em; color: var(--mar); }
+.cuestionario #explica { margin: .35rem 0 .85rem; font-size: 1rem; line-height: 1.5; }
+
+/* Opciones: lo elegido va en rojo en todos lados; el negro queda para el botón que avanza. */
+.cuestionario .toque > :checked + span:not(.oculto) { background: var(--rojo); border-color: var(--rojo); color: #fff; font-weight: 650; }
+.cuestionario .par-botones [aria-pressed="true"] { background: var(--rojo); color: #fff; box-shadow: none; }
+.cuestionario .toques.lista { display: grid; gap: 0; border: 1.5px solid var(--borde); border-radius: var(--radio); }
+.cuestionario .lista > .toque > span:not(.oculto) { justify-content: flex-start; padding: .55rem .9rem; border: 0; border-radius: 0; text-align: left; }
+.cuestionario .lista > .toque + .toque > span:not(.oculto) { border-top: 1px solid var(--linea); }
+.cuestionario .lista > .toque:first-child > span { border-radius: .65rem .65rem 0 0 !important; } .cuestionario .lista > .toque:last-child > span { border-radius: 0 0 .65rem .65rem !important; }
+.cuestionario .lista > .toque > :focus-visible + span { outline-offset: -3px; outline-color: var(--mar); }
+
+/* Cantidades: el nombre a la izquierda y la cifra a la derecha, como en una lista de precios. */
+.cuestionario .cifra { grid-template-columns: minmax(0, 1fr) 9.5rem; gap: .1rem 1rem; align-content: center; min-height: 4.25rem; padding: .5rem 0; border-block: 1px solid var(--linea); }
+.cuestionario .cifra + .cifra { margin-top: calc(-1.15rem - 1px); }
+.cuestionario .cifra > :is(label, .ayuda) { grid-column: 1; line-height: 1.35; } .cuestionario .cifra > label { align-self: end; } .cuestionario .cifra:not(:has(> .ayuda:not(:empty))) > label { grid-row: 1 / span 3; align-self: center; }
+.cuestionario .cifra > .ayuda:empty { display: none; }
+.cuestionario .cuenta { color: var(--mar); font-variant-numeric: tabular-nums; white-space: pre-line; }
+.cuestionario .toques + .cuenta { margin-top: .5rem; }
+.cuestionario .tabla .sin { color: var(--gris); font-weight: 500; }
+.cuestionario .cifra > :is(.con-signo, input) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+.cuestionario .cifra > .falla { grid-column: 1 / -1; grid-row: 4; }
+.cuestionario .cifra input { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* Comentario: plegado, al final y sin obligación. */
+.comentario .enlace { display: inline-flex; align-items: center; gap: .45rem; padding: 0; text-decoration: none; font-weight: 550; }
+.comentario .enlace::before { content: "+"; font-size: 1.3em; font-weight: 500; line-height: 1; }
+.comentario .enlace:hover { text-decoration: underline; }
+.cuestionario .comentario textarea { min-height: 4.6rem; }
+
+/* Todas las partes y revisión */
+.cuestionario .parte { border-top: 1px solid var(--linea); } .cuestionario .parte:last-of-type { border-bottom: 1px solid var(--linea); }
+.parte > summary { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; list-style: none; }
+.parte > summary::-webkit-details-marker { display: none; }
+.cuestionario .parte h2 { flex: 1; padding: 0; font-size: 1.3rem; line-height: 1.15; }
+.parte > summary > span { color: var(--gris); font-size: .95rem; } .parte .lista { color: var(--bien); font-weight: 600; }
+.parte > summary::after { content: ""; width: .5rem; height: .5rem; margin: -.25rem .25rem 0 0; border: solid var(--gris); border-width: 0 1.8px 1.8px 0; rotate: 45deg; flex: none; }
+.parte[open] > summary::after { rotate: 225deg; margin-top: .25rem; }
+.respuesta { position: relative; display: grid; gap: .1rem; width: 100%; min-height: 2.75rem; padding: .75rem 1.75rem .75rem 0; border: 0; border-top: 1px solid var(--linea); background: none; text-align: left; line-height: 1.45; cursor: pointer; }
+.respuesta::after { content: ""; position: absolute; right: .35rem; top: 1.2rem; width: .45rem; height: .45rem; border: solid var(--gris); border-width: 1.8px 1.8px 0 0; rotate: 45deg; }
+.respuesta .falla { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cuestionario h1 + .nota + .con-candado { margin-top: .5rem; }
+.respuesta strong { font-weight: 600; } .respuesta .sin { color: var(--gris); }
+.respuesta .dice { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+@media (hover: hover) { .respuesta:hover strong, .parte > summary:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; } }
+.revision > .enlace { margin-top: 1rem; }
+.pasos > div:has(> #atras[hidden]) { grid-template-columns: 1fr; }
+
+/* Entrada y cierre */
+.cuestionario main.entrada { display: grid; align-content: center; max-width: calc(30rem + 2 * var(--margen)); }
+.cuestionario .logo { width: 8.5rem; height: auto; aspect-ratio: 800 / 440; margin-bottom: 1.5rem; color: var(--rojo); }
+.cuestionario .entrada h1 { font-size: clamp(2.2rem, 1.8rem + 2vw, 3rem); }
+.cuestionario .entrada .acciones .boton { width: 100%; margin-top: .5rem; }
+
+/* Meses y otras listas largas: de seis en seis en pantalla ancha; en teléfonos muy chicos, de tres en tres. */
+@media (min-width: 40rem) { .cuestionario .toques:not(.lista) { --b: 0 !important; } .cuestionario .toques:has(> :nth-child(7)) { --b: 15% !important; } }
+@media (max-width: 22rem) { .cuestionario .toques:not([style]):has(> :nth-child(6)) { --b: 30%; } }
+@media (max-width: 19rem) { .cuestionario .cifra { grid-template-columns: minmax(0, 1fr); } .cuestionario .cifra > * { grid-area: auto !important; } } /* con la letra al doble, la cifra baja */
+
 @media (max-width: 23.5rem) { .cuestionario .fila .par { grid-template-columns: minmax(0, 1fr); } }
 /* Mientras lee, el contenido ya ocupa el lugar que va a tener junto al menú. */
 @media (min-width: 60rem) { .panel:not(.dentro) main[aria-busy="true"] { margin-left: 14rem; padding: 2rem clamp(2rem, 4vw, 4rem) 4rem; } }

@@ -1,7 +1,7 @@
 /*
  * Vicente Diablo · base común: tipografía, colores, botones y campos.
  * Rojo y amarillo salen de su logo; el mar, de la costa donde toca. El rojo queda para lo importante: dar y pagar.
- * Contraste sobre blanco: tinta 17:1, gris 6.6:1, rojo 5.9:1, mar 6.1:1, error 7.6:1; blanco sobre rojo 5.9:1.
+ * Contraste sobre blanco: tinta 18.8:1, gris 7:1, rojo 5.8:1, mar 6:1, error 7.9:1; blanco sobre rojo 5.8:1. El sistema completo está en DESIGN.md.
  */
 @font-face { font-family: "Diablo Titular"; src: url("/assets/fonts/diablo-titular.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Archivo"; src: url("/assets/fonts/archivo-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -52,7 +52,7 @@ a { color: var(--camisa); text-underline-offset: .2em; text-decoration-thickness
 a:hover { text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.saltar { position: absolute; left: var(--margen); top: -5rem; z-index: 60; background: var(--tinta); color: #fff; padding: .7rem 1rem; text-decoration: none; }
+.saltar { position: fixed; left: var(--margen); top: -5rem; z-index: 60; background: var(--tinta); color: #fff; padding: .7rem 1rem; text-decoration: none; }
 .saltar:focus { top: .75rem; }
 .i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 

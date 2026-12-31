@@ -11,7 +11,7 @@
 import { DIAS_PROMETIDOS, SE_QUEDAN, esPersonal, paraEnlace } from "../_cuestionario.js";
 import { json, manejar, leerJSON, esObjeto, aleatorio, huella, ahoraISO, hoyMexico, sumarDias, Falla } from "../_util.js";
 
-const MAXIMO = 160 * 1024;
+const MAXIMO = 200 * 1024;
 
 /* json_patch mezcla por dentro. Lo personal se queda así; lo demás primero se quita y luego se pone completo. */
 const MEZCLA = `json_patch(json_patch(cuestionario.respuestas, (SELECT json_group_object(key, NULL) FROM json_each(?1)

@@ -16,8 +16,8 @@
 </head>
 <body class="cuestionario">
 <header class="avance" id="avance" hidden>
-  <div><span id="donde"></span><span id="guardado" role="status"></span></div>
-  <progress id="barra" max="1" value="0" aria-label="Avance del cuestionario"></progress>
+  <div><button type="button" id="donde"></button><p><span id="ciento"></span> <span id="guardado" role="status"></span></p></div>
+  <div id="barra" role="progressbar" aria-label="Lo que llevas" aria-valuemin="0" aria-valuemax="100"></div>
 </header>
 <main id="contenido" aria-busy="true"><p class="nota" role="status">Abriendo las preguntas…</p></main>
 <div class="pasos" id="pasos" hidden><p class="falla" id="falla" role="alert" hidden></p><div>

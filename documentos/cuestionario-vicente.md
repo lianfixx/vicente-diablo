@@ -5,34 +5,15 @@
 > o por audio. Los hace `herramientas/cuestionario.mjs` con las mismas preguntas de la pantalla: no se editan a mano.
 > Las respuestas no se guardan en este repositorio, que es público.
 
-Queremos conocerte bien, saber cómo trabajas y cómo cobras, para que tu página conteste, cotice y aparte por ti sin preguntarte cada vez.
+Con tus respuestas, tu página da precios, aparta fechas y cierra tratos por ti.
 
-Contesta mejor desde el enlace que te mandaron. Ahí lo personal solo lo lee Claude, la inteligencia artificial que arma tu página, y se borra en cuanto se usa. Esta hoja es por si el enlace no te abre.
+Contesta mejor en el enlace que te mandaron, que hace las cuentas por ti. Esta hoja es por si no te abre. Junto a cada pregunta puedes escribir lo que quieras agregar.
 
-Si la usas, deja en blanco las que dicen «Personal» y contéstalas después en el enlace. Las que dicen «Sale en tu página» las va a poder ver cualquiera.
+Las que dicen «Personal» déjalas en blanco y contéstalas en el enlace, donde solo las lee Claude, la inteligencia artificial que arma tu página, y se borran. Las que dicen «Sale en tu página» las puede ver cualquiera.
 
 ## Parte 1. Para conocerte
 
-### 1. ¿De dónde sale «El Diablo»?
-
-*Personal*
-
-Cuéntalo como se lo contarías a alguien en la playa. Con esto escribimos tu página y te la enseñamos antes de publicarla.
-
-- Cómo empezó ____________________________________________________________
-- ¿Cómo te gusta que te digan? ☐ Vicente   ☐ Vicente Diablo   ☐ El Diablo   ☐ Como sea
-
-<sub>Se usa en: Historia de la portada y de la página de contrataciones.</sub>
-
-### 2. ¿Cómo llegaste a Puerto Escondido y por qué te quedaste?
-
-*Personal*
-
-Dinos también de dónde eres y más o menos en qué año llegaste.
-
-<sub>Se usa en: Historia de la portada.</sub>
-
-### 3. ¿Qué quieres que sienta la gente cuando tocas?
+### 1. ¿Qué quieres que sienta la gente cuando tocas?
 
 *Personal*
 
@@ -44,15 +25,32 @@ Dinos también de dónde eres y más o menos en qué año llegaste.
 - ☐ Que sientan que andan de viaje
 - ☐ Que me escuchen con calma
 
-- Dilo como tú lo dirías ____________________________________________________________
-
 <sub>Se usa en: Frases de la portada y de la página de contrataciones.</sub>
+
+### 2. ¿De dónde sale «El Diablo»?
+
+*Personal*
+
+Como se lo contarías a alguien en la playa.
+
+- Cómo empezó ____________________________________________________________
+- ¿Cómo te gusta que te digan? ☐ Vicente   ☐ Vicente Diablo   ☐ El Diablo   ☐ Como sea
+
+<sub>Se usa en: Historia de la portada y de la página de contrataciones.</sub>
+
+### 3. ¿Cómo llegaste a Puerto Escondido y por qué te quedaste?
+
+*Personal*
+
+Dinos también de dónde eres y más o menos en qué año llegaste.
+
+<sub>Se usa en: Historia de la portada.</sub>
 
 ### 4. ¿Qué tocada no se te olvida?
 
 *Personal · Se puede saltar*
 
-Dónde fue y qué pasó. La que quieras, en un escenario, en la calle o en un camión.
+Dónde fue y qué pasó.
 
 <sub>Se usa en: Historia y lugares donde ha tocado.</sub>
 
@@ -60,57 +58,46 @@ Dónde fue y qué pasó. La que quieras, en un escenario, en la calle o en un ca
 
 *Sale en tu página*
 
-Lo juntamos de tu música, tus redes y los programas donde has salido.
-
-- En el escenario eres Vicente Diablo.
 - Llevas más de 25 años tocando. Empezaste a los 15 en el transporte público de la Ciudad de México y estudiaste en el Conservatorio Nacional de Música.
-- Tocas cumbia, salsa, reggae y canción mexicana. Cantas en español y tienes canciones en inglés.
+- Tocas cumbia, salsa, reggae y canción mexicana, en español y con canciones en inglés.
 - Has cantado en México, España, Países Bajos, Italia, Francia, Marruecos, Malasia, Indonesia, Sri Lanka y Filipinas.
-- Formaste Maíz d’Elvis en la costa de Oaxaca y tocas salsa con Diablo con Manteca en Mallorca.
-- Estuviste en el programa de Música al carrer, en Pollença (2024), y en el del Amsterdam Dance Event (2026).
-- Grabaste videos en Mallorca y en Dahab, Egipto. Cantas Chacahua con LaChilanBalam y Las Palabras de Argán con dbasser. En Zicatela has estado al frente de la banda de la casa del Foro Atemoztli.
-- Tus álbumes son Jazzectro, de 2022, y Me dicen El Diablo, de 2024. Lo más nuevo es Loco por tu amor, de noviembre, y Dirt Surf en reggae, del 26 de diciembre de 2026.
+- Formaste Maíz d’Elvis en la costa de Oaxaca y tocas con Diablo con Manteca en Mallorca.
+- Estuviste en Música al carrer, en Pollença (2024), y en el Amsterdam Dance Event (2026).
+- Cantas Chacahua con LaChilanBalam y Las Palabras de Argán con dbasser. Has estado al frente de la banda de la casa del Foro Atemoztli.
+- Tus discos son Jazzectro (2022) y Me dicen El Diablo (2024). Lo más nuevo es Loco por tu amor y Dirt Surf.
 
 - ☐ Está bien
 - ☐ Corregir
 
-¿Qué cambiamos, qué falta o qué quitamos? ________________
+¿Qué cambiamos o qué lugar falta presumir? ________________
 
 <sub>Se usa en: Portada, página de contrataciones, pie de página y nombre legal del contrato.</sub>
 
-### 6. ¿En qué otros lugares has tocado y quieres presumir?
-
-*Sale en tu página · Se puede saltar*
-
-Dos o tres, con ciudad y año.
-
-<sub>Se usa en: Página de contrataciones, historia.</sub>
-
 ## Parte 2. Cómo tocas
 
-### 7. ¿Cómo sales a tocar?
+### 6. ¿Cómo sales a tocar?
 
 *Sale en tu página*
 
-Marca todo lo que ofreces y escribe qué tocan. Por ejemplo, voz, guitarra y percusión.
+Marca todo lo que ofreces.
 
 - ☐ Solo
 - ☐ Dúo
 - ☐ Trío
 - ☐ Banda
 
-- Cuando vas solo tocas ______________________________
-- En dúo tocan ______________________________
-- En trío tocan ______________________________
-- Con banda tocan ______________________________
-- ¿Cuántos son en la banda, contándote? ____________
-- Con banda te anunciamos como ☐ Vicente Diablo   ☐ Maíz d’Elvis   ☐ Diablo con Manteca   ☐ Depende del lugar
+- Cuando vas solo ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
+- En dúo ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
+- En trío ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
+- Con banda ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
+- ¿Cuántos son en la banda, contándote? ☐ 4   ☐ 5   ☐ 6   ☐ 7   ☐ 8 o más
+- Con banda te anunciamos como ☐ Vicente Diablo   ☐ Maíz d’Elvis   ☐ Diablo con Manteca   ☐ Maíz d’Elvis en la costa y Diablo con Manteca en Mallorca
 
 <sub>Se usa en: Formatos de la portada y del panel, contrato, lista técnica.</sub>
 
-### 8. Además de la costa de Oaxaca, ¿dónde tocas?
+### 7. Además de la costa de Oaxaca, ¿dónde tocas?
 
-Marca también dónde te gustaría tocar. Solo te preguntamos de lo que marques.
+Marca también dónde te gustaría.
 
 - ☐ En otras partes de México
 - ☐ En Europa
@@ -118,21 +105,21 @@ Marca también dónde te gustaría tocar. Solo te preguntamos de lo que marques.
 
 <sub>Se usa en: Qué zonas se le preguntan y se ofrecen.</sub>
 
-### 9. ¿Qué puedes armar en cada lugar?
+### 8. ¿Qué puedes armar en cada lugar?
 
 *Solo si tocas con más músicos*
 
-Con músicos que ya viven ahí, para saber si hay que pagar viajes. No hace falta poner nombres.
+Con músicos que ya viven ahí.
 
 - En la costa de Oaxaca ☐ Dúo   ☐ Trío   ☐ Banda   ☐ Solo yo
 - En Ciudad de México ☐ Dúo   ☐ Trío   ☐ Banda   ☐ Solo yo   ☐ No toco ahí
 - En Mallorca ☐ Dúo   ☐ Trío   ☐ Banda   ☐ Solo yo   ☐ No toco ahí
 - En Países Bajos ☐ Dúo   ☐ Trío   ☐ Banda   ☐ Solo yo   ☐ No toco ahí
-- ¿Tus músicos de México van contigo a Europa? ☐ Sí, si les pagan el viaje   ☐ Solo a algunos   ☐ No
+- ¿Cuántos músicos de México van contigo a Europa? ☐ Ninguno   ☐ Uno   ☐ Dos   ☐ Todos
 
 <sub>Se usa en: Cotización de cada lugar, saber si se pagan viajes.</sub>
 
-### 10. ¿Qué ambiente puedes poner?
+### 9. ¿Qué ambiente puedes poner?
 
 *Sale en tu página*
 
@@ -147,7 +134,7 @@ Un hotel busca algo tranquilo y un antro quiere que la gente baile.
 
 <sub>Se usa en: Página de contrataciones, respuesta a hoteles, bares y antros.</sub>
 
-### 11. ¿Te pueden pedir canciones?
+### 10. ¿Te pueden pedir canciones?
 
 - ☐ Sí, de las que ya me sé
 - ☐ Sí, y monto nuevas sin cobrar
@@ -156,64 +143,24 @@ Un hotel busca algo tranquilo y un antro quiere que la gente baile.
 
 - ¿Cuántas nuevas, como máximo? ☐ 1   ☐ 2   ☐ 3   ☐ 5
 - ¿Cuántos días antes te las piden? ☐ 7 días   ☐ 15 días   ☐ 30 días
-- ¿Cuánto por canción? (en pesos) $ ____________
-- ¿Qué canciones de otros tocas más? (con diez basta. Escribe o dicta la canción y de quién es) ____________________________________________________________
+- ¿Cuánto por canción? $ ____________
+- ¿Qué cinco canciones de otros nunca te fallan? (dicta la canción y de quién es) ____________________________________________________________
 
 <sub>Se usa en: Contrato, cotización.</sub>
 
-### 12. ¿A qué horas tocas y cuánto aguantas?
+### 11. ¿A qué horas tocas y cuánto aguantas?
 
 - Lo más temprano que tocas ☐ 8 de la mañana   ☐ 10 de la mañana   ☐ Mediodía   ☐ En la tarde   ☐ En la noche   ☐ A cualquier hora
 - Lo más tarde que terminas ☐ 11 de la noche o antes   ☐ 12 de la noche   ☐ 1 de la mañana   ☐ 2 de la mañana   ☐ 3 de la mañana   ☐ Sin límite
 - ¿Cuánto tocas sin parar? ☐ 45 minutos   ☐ 1 hora   ☐ 1 hora y media   ☐ Todo de corrido
 - Entre una tanda y otra descansas ☐ 10 minutos   ☐ 15 minutos   ☐ 20 minutos   ☐ 30 minutos
 - Lo más que tocas en un día ☐ 2 horas   ☐ 3 horas   ☐ 4 horas   ☐ 5 horas   ☐ Más de 5 horas
-- ¿Tocas en dos lugares el mismo día? ☐ Sí, si quedan cerca   ☐ No
-- ¿Cuántos días seguidos tocas, como máximo? ☐ 2   ☐ 3   ☐ 4   ☐ Más de 4
-- Llegas antes para montar y probar ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas
 
 <sub>Se usa en: Contrato, lista técnica, horarios de la cotización.</sub>
 
-### 13. Si el lugar pone el sonido, ¿qué debe tener listo?
-
-- ☐ Micrófono para cantar
-- ☐ Conexión para la guitarra
-- ☐ Monitores para oírnos
-- ☐ Micrófonos para los instrumentos
-- ☐ Batería
-- ☐ Percusiones
-- ☐ Amplificadores
-- ☐ Alguien que maneje el sonido
-- ☐ Luces
-- ☐ Ya tengo mi lista técnica y se la mando a Emi
-
-- ¿Qué espacio necesitan cuando van todos? ☐ 2 × 2 m   ☐ 3 × 3 m   ☐ 4 × 3 m   ☐ 6 × 4 m   ☐ Nos acomodamos
-
-<sub>Se usa en: Lista técnica, contrato, respuesta a festivales.</sub>
-
-### 14. ¿Qué te gusta encontrar cuando llegas a tocar?
-
-Esto ya se lo pedimos a quien te contrata. Abajo marca qué más te hace falta.
-
-- Un lugar seguro, protegido de la lluvia, con buena corriente y acceso para el equipo.
-- Los permisos del lugar, lo que cobre por dejar entrar a músicos de fuera y los derechos de autor por tocar música en público.
-- Agua, sombra, baño y dónde estacionarse cerca.
-- El sonido, cuando no lo llevas tú.
-
-- ☐ Que alguien me reciba y me diga dónde
-- ☐ Un rato tranquilo antes de salir
-- ☐ Probar el sonido sin gente
-- ☐ Que me presenten por mi nombre
-- ☐ Dónde guardar el equipo
-- ☐ Con eso me basta
-
-- ¿Y qué es lo que más te molesta? ______________________________
-
-<sub>Se usa en: Condiciones, contrato, lo que se le pide a quien organiza.</sub>
-
 ## Parte 3. Con quién y dónde
 
-### 15. ¿Quién te puede contratar?
+### 12. ¿Quién te puede contratar?
 
 Marca todos con los que sí tocas. Solo te preguntamos de los que marques.
 
@@ -226,16 +173,16 @@ Marca todos con los que sí tocas. Solo te preguntamos de los que marques.
 - ☐ Gobiernos y ayuntamientos
 - ☐ Causas sociales
 
-- En una tocada abierta, ¿cuánta gente llega a verte a ti? ☐ Menos de 50   ☐ De 50 a 150   ☐ De 150 a 400   ☐ Más de 400   ☐ No sé
-- ¿Hay algún lugar al que no quieras volver? (con el nombre y la ciudad basta. Es para no confirmarles una fecha) ______________________________
+- Cuando tocas, ¿cuánta gente va por ti? ☐ Menos de 50   ☐ De 50 a 150   ☐ De 150 a 400   ☐ Más de 400   ☐ No sé
+- ¿Hay algún lugar al que no quieras volver? (nombre y ciudad, para no darles fechas) ______________________________
 
 <sub>Se usa en: Qué se le pregunta, página de contrataciones y respuesta a solicitudes.</sub>
 
-### 16. ¿Hasta dónde vas sin cobrar el viaje?
+### 13. ¿Hasta dónde vas sin cobrar el viaje?
 
 *Sale en tu página*
 
-Saliendo de Puerto Escondido. De aquí en adelante, la costa son los lugares que marques.
+Saliendo de Puerto Escondido. Ahí vale tu precio de la costa.
 
 - ☐ Solo Puerto Escondido
 - ☐ Chacahua y Río Grande
@@ -243,12 +190,13 @@ Saliendo de Puerto Escondido. De aquí en adelante, la costa son los lugares que
 - ☐ Puerto Ángel y Pochutla
 - ☐ Huatulco
 - ☐ Pinotepa Nacional
+- ☐ Oaxaca de Juárez
 
-- ¿Y en los que no marcaste? ☐ Cobro lo mismo más el viaje   ☐ Cobro como en el resto de México   ☐ No voy
+- ¿Y en los que no marcaste? ☐ Cobro lo mismo más el viaje   ☐ No voy
 
 <sub>Se usa en: Zona «Costa de Oaxaca» en portada y condiciones, cotización.</sub>
 
-### 17. ¿Quién pone el sonido?
+### 14. ¿Quién pone el sonido?
 
 *Sale en tu página · Solo si marcaste a alguien más que festivales*
 
@@ -256,17 +204,51 @@ Saliendo de Puerto Escondido. De aquí en adelante, la costa son los lugares que
 - ☐ Yo, y se cobra aparte
 - ☐ Quien me contrata
 
-- ¿Cuánto cuesta? (en pesos) $ ____________
+- ¿Cuánto cuesta por fecha? $ ____________
 - ¿A dónde sí lo llevas? ☐ Fiestas en la costa   ☐ Bares, hoteles y casinos   ☐ Otras partes de México   ☐ Europa
-- ¿En qué formatos lo llevas? ☐ Solo   ☐ Dúo   ☐ Trío   ☐ Banda
-- ¿Para cuántas personas alcanza? (más o menos) ____________
+- ¿Con cuáles lo llevas? ☐ Solo   ☐ Dúo   ☐ Trío   ☐ Banda
+- ¿Para cuántas personas alcanza? (si va más gente, el sonido lo pone quien te contrata) ☐ 50   ☐ 100   ☐ 200   ☐ 300   ☐ Más de 300
 - También incluye ☐ Micrófono para el brindis   ☐ Música en los descansos
 
 <sub>Se usa en: Portada, condiciones, detalle de la reserva, contrato, lista técnica.</sub>
 
-### 18. ¿Puedes dar factura?
+### 15. Si el lugar pone el sonido, ¿qué debe tener listo?
 
-Las empresas y muchos hoteles la piden. Si no puedes o no sabes, no pasa nada.
+- ☐ Micrófono para cantar
+- ☐ Conexión para la guitarra
+- ☐ Monitores para oírnos
+- ☐ Micrófonos para los instrumentos
+- ☐ Batería
+- ☐ Percusiones
+- ☐ Amplificadores
+- ☐ Alguien que maneje el sonido
+- ☐ Luces
+- ☐ Ya tengo mi lista técnica y se la mando a Emi
+
+- ¿Cuánto espacio necesitas para tocar? ☐ 2 × 2 m   ☐ 3 × 3 m   ☐ 4 × 3 m   ☐ 6 × 4 m   ☐ Nos acomodamos
+
+<sub>Se usa en: Lista técnica, contrato, respuesta a festivales.</sub>
+
+### 16. ¿Qué te gusta encontrar cuando llegas a tocar?
+
+Ya pedimos sombra, agua, baño, buena corriente, permisos y dónde estacionarse.
+
+- ☐ Que alguien me reciba y me diga dónde
+- ☐ Un rato tranquilo antes de salir
+- ☐ Probar el sonido sin gente
+- ☐ Que me presenten por mi nombre
+- ☐ Dónde guardar el equipo
+- ☐ Con eso me basta
+
+- Llegas antes para montar y probar ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas
+- Si piden ir de blanco o de gala, ¿van así? ☐ Sí   ☐ Si nos la dan   ☐ No
+- ¿Y qué es lo que más te molesta? ______________________________
+
+<sub>Se usa en: Condiciones, contrato, lo que se le pide a quien organiza.</sub>
+
+### 17. ¿Puedes dar factura?
+
+Si no puedes o no sabes, no pasa nada.
 
 - ☐ Sí
 - ☐ No, pero estoy dado de alta en el SAT
@@ -276,17 +258,17 @@ Las empresas y muchos hoteles la piden. Si no puedes o no sabes, no pasa nada.
 - ¿Te darías de alta para tocar donde piden factura? ☐ Sí   ☐ Primero quiero entenderlo   ☐ Por ahora no
 - ¿Quién hace tus facturas? ☐ Yo   ☐ Mi contador o contadora   ☐ Nadie todavía
 - ¿A qué correo le mandamos los datos? (pídele permiso antes de darnos su correo) ______________________________
-- ¿Cuáles de estos papeles ya tienes? (algunas empresas y gobiernos los piden antes de pagarte. Aquí solo dinos cuáles tienes, no los mandes) ☐ Constancia del SAT de que voy al corriente   ☐ Firma electrónica del SAT vigente   ☐ Comprobante de domicilio   ☐ Seguro por daños a otras personas   ☐ Registro REPSE   ☐ Ninguno todavía   ☐ No sé qué son
+- ¿Cuáles de estos papeles ya tienes? (solo dinos cuáles, no los mandes) ☐ Al corriente en el SAT   ☐ Firma electrónica   ☐ Seguro por daños   ☐ Registro REPSE   ☐ Ninguno   ☐ No sé qué son
 
 <sub>Se usa en: Contrato, cotización y alta de proveedor con empresas.</sub>
 
 ## Parte 4. Cómo te va hoy
 
-### 19. ¿Cómo te llegan hoy las tocadas?
+### 18. ¿Cómo te llegan hoy las tocadas?
 
 *Personal*
 
-Así sabemos dónde conviene poner el enlace de tu página.
+Marca las tres que más.
 
 - ☐ Me recomiendan
 - ☐ Me vuelven a llamar los mismos
@@ -297,41 +279,39 @@ Así sabemos dónde conviene poner el enlace de tu página.
 - ☐ Por una agencia o alguien que organiza eventos
 - ☐ Casi no me llegan
 
-- ¿Cuál te trae más? ______________________________
-
 <sub>Se usa en: Dónde poner el enlace de su página.</sub>
 
-### 20. ¿Dónde ya te conocen y te volverían a llamar?
+### 19. ¿Dónde ya te conocen y te volverían a llamar?
 
 *Personal*
 
-Así sabemos por dónde empezar a buscarte fechas. Con el lugar y la ciudad basta, sin nombres ni teléfonos de nadie.
+Basta el lugar y la ciudad.
 
-- En la costa de Oaxaca ____________________________________________________________
-- En el resto de México ____________________________________________________________
-- En Europa ____________________________________________________________
-- ¿En cuál te ha ido mejor y por qué? ____________________________________________________________
+- En la costa de Oaxaca ______________________________
+- En el resto de México ______________________________
+- En Europa ______________________________
+- ¿Dónde te ha ido mejor? ☐ En la costa   ☐ En México   ☐ En Europa
 
 <sub>Se usa en: A quién ofrecerlo primero, lugares donde ha tocado.</sub>
 
-### 21. ¿En qué meses tienes más trabajo y en cuáles menos?
+### 20. ¿En qué meses tienes más trabajo y en cuáles menos?
 
 *Personal*
 
-Piensa en un año normal. Así buscamos con tiempo para los meses flojos.
+Para buscarte fechas antes de los meses flojos.
 
 - Más trabajo ☐ Enero   ☐ Febrero   ☐ Marzo   ☐ Abril   ☐ Mayo   ☐ Junio   ☐ Julio   ☐ Agosto   ☐ Septiembre   ☐ Octubre   ☐ Noviembre   ☐ Diciembre   ☐ Cambia cada año
 - Menos trabajo ☐ Enero   ☐ Febrero   ☐ Marzo   ☐ Abril   ☐ Mayo   ☐ Junio   ☐ Julio   ☐ Agosto   ☐ Septiembre   ☐ Octubre   ☐ Noviembre   ☐ Diciembre   ☐ Cambia cada año
-- En un mes bueno tocas ☐ De 1 a 4 veces   ☐ De 5 a 10 veces   ☐ De 11 a 20 veces   ☐ Más de 20 veces
-- En un mes flojo tocas ☐ Casi nada   ☐ De 1 a 4 veces   ☐ De 5 a 10 veces   ☐ Más de 10 veces
+- ¿Cuántas veces tocas en un mes bueno? ☐ 1 a 4   ☐ 5 a 10   ☐ 11 a 20   ☐ Más de 20
+- ¿Y en uno flojo? ☐ Ninguna   ☐ 1 a 4   ☐ 5 a 10   ☐ Más de 10
 
 <sub>Se usa en: Cuándo buscarle fechas.</sub>
 
-### 22. ¿Cómo te pagan hoy?
+### 21. ¿Cómo te pagan hoy?
 
 *Personal*
 
-Contesta por lo que pasa casi siempre. Es para cuidarte de quien se tarda o no paga.
+Para cuidarte de quien se tarda o no paga.
 
 - Te pagan ☐ En efectivo   ☐ Por transferencia   ☐ Con tarjeta   ☐ Por PayPal, Wise o algo parecido
 - ¿Pides una parte antes? ☐ Siempre   ☐ A veces   ☐ Casi nunca
@@ -341,26 +321,26 @@ Contesta por lo que pasa casi siempre. Es para cuidarte de quien se tarda o no p
 
 <sub>Se usa en: Qué formas de pago ofrecer y a quién pedirle todo antes.</sub>
 
-### 23. ¿Cómo decides cuánto cobrar?
+### 22. ¿Cómo decides cuánto cobrar?
 
 *Personal*
 
 Con esto revisamos que tus precios no te dejen perdiendo.
 
-- Te fijas en ☐ Cuánta gente va a ir   ☐ Qué tan lejos queda   ☐ Cuántos músicos llevo   ☐ Si es empresa o persona   ☐ La temporada   ☐ Lo que me dicen que pueden pagar   ☐ Siempre cobro lo mismo
-- De lo que cobras, tú pagas ☐ A los músicos   ☐ A quien maneja el sonido   ☐ Renta de equipo   ☐ Gasolina o boletos   ☐ Hospedaje y comidas   ☐ Impuestos   ☐ Nada de esto
-- ¿Cuánto le das a cada músico en una tocada normal? (en pesos) $ ____________
-- ¿Y a cada músico en Europa? (en euros) € ____________
+- Te fijas en ☐ Cuánta gente va   ☐ Qué tan lejos es   ☐ Cuántos músicos llevo   ☐ Quién me contrata   ☐ La temporada   ☐ Lo que pueden pagar   ☐ Siempre cobro lo mismo
+- De lo que cobras, tú pagas ☐ A los músicos   ☐ Al del sonido   ☐ Renta de equipo   ☐ Gasolina o boletos   ☐ Hospedaje y comidas   ☐ Impuestos   ☐ Nada de esto
+- ¿Cuánto le das a cada músico por tocada? (con esto ves cuánto te queda en cada precio) $ ____________
+- ¿Y a cada músico en Europa? € ____________
 
 <sub>Se usa en: Que ninguna propuesta lo deje perdiendo.</sub>
 
 ## Parte 5. Fiestas y eventos
 
-### 24. ¿Cuántas horas tocas en una fiesta normal?
+### 23. ¿Cuántas horas tocas en una fiesta normal?
 
 *Sale en tu página · Solo si marcaste personas, empresas, gobiernos o causas*
 
-Una boda, un cumpleaños o el evento de una empresa. Cuenta solo el tiempo que tocas, sin descansos.
+Solo el tiempo que tocas, sin descansos.
 
 - Solo ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas   ☐ 4 horas   ☐ Otra ______
 - Dúo ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas   ☐ 4 horas   ☐ Otra ______
@@ -369,27 +349,25 @@ Una boda, un cumpleaños o el evento de una empresa. Cuenta solo el tiempo que t
 
 <sub>Se usa en: Horas por formato en el panel, portada, contrato.</sub>
 
-### 25. ¿Cuánto cobras por una fiesta en la costa?
+### 24. ¿Cuánto cobras por una fiesta en la costa?
 
 *Sale en tu página · Solo si marcaste personas, empresas, gobiernos o causas*
 
-En pesos y ya con todo. Cuenta a tus músicos, impuestos, traslado, hospedaje y comidas.
+Ya con tus músicos, impuestos, traslado y comidas. Deja vacío lo que no ofrezcas.
 
-- Solo $ ____________   ☐ Que me pregunten
-- Dúo $ ____________   ☐ Que me pregunten
-- Trío $ ____________   ☐ Que me pregunten
-- Banda $ ____________   ☐ Que me pregunten
-- Por cada músico de más en la banda $ ____________   ☐ Que me pregunten
-
-Donde marques «Que me pregunten» no se podrá apartar en línea y te vamos a consultar cada vez.
+- Solo $ ____________
+- Dúo $ ____________
+- Trío $ ____________
+- Banda $ ____________
+- Cada músico de más en la banda $ ____________
 
 <sub>Se usa en: Precios del panel, portada, cotización.</sub>
 
-### 26. ¿Cuánto cobras por cada hora extra?
+### 25. ¿Cuánto cobras por cada hora extra?
 
 *Solo si marcaste personas, empresas, gobiernos o causas*
 
-Queda escrito desde antes para que nadie lo discuta esa noche.
+Así nadie lo discute esa noche. En todo México cuesta lo mismo.
 
 - ☐ Lo mismo que cada hora normal
 - ☐ La mitad más
@@ -400,110 +378,125 @@ Queda escrito desde antes para que nadie lo discuta esa noche.
 - Dúo $ ____________
 - Trío $ ____________
 - Banda $ ____________
-- En Europa, cada hora extra ☐ Lo mismo que cada hora normal   ☐ La mitad más   ☐ El doble   ☐ Que me pregunten
+- En Europa, cada hora extra ☐ Lo mismo que cada hora normal   ☐ La mitad más   ☐ El doble
 - ¿Cuándo te la pagan? ☐ Antes de seguir tocando   ☐ Al día siguiente
-- Si al contratarte piden más horas ☐ Se cobran como hora extra   ☐ Se cobran como hora normal   ☐ Que me pregunten
-- Si al contratarte piden menos horas ☐ Cuesta lo mismo   ☐ Cada una se descuenta como una hora normal   ☐ Que me pregunten
+- Si desde el principio piden más horas ☐ Se cobran como hora extra   ☐ Se cobran como hora normal
+- Si piden menos horas ☐ Cuesta lo mismo   ☐ Se descuentan, hasta la mitad de mi precio
 
 <sub>Se usa en: Contrato, cotización, respuesta el día del evento.</sub>
 
-### 27. ¿Haces serenatas y visitas cortas?
+### 26. ¿Haces serenatas y visitas cortas?
 
 *Solo si marcaste personas para su fiesta*
-
-Marca las que sí. Si es fuera de la costa, te preguntamos.
 
 - ☐ Serenata
 - ☐ Mañanitas
 - ☐ Pedida de mano
+- ☐ Cena romántica
 - ☐ Ceremonia de boda o misa
 - ☐ Funeral
 - ☐ No hago visitas cortas
 
 - ¿Cuánto duran? ☐ 30 minutos   ☐ 45 minutos   ☐ 1 hora
-- Solo, en la costa $ ____________   ☐ Que me pregunten
-- Dúo, en la costa $ ____________   ☐ Que me pregunten
-- Trío, en la costa $ ____________   ☐ Que me pregunten
+- Solo, en la costa (deja vacío como no vayas) $ ____________
+- Dúo, en la costa $ ____________
+- Trío, en la costa $ ____________
 - Si no hay dónde conectarse ☐ Canto sin bocina   ☐ Llevo bocina de pila   ☐ Necesito un contacto
-- Si ya te contrataron la fiesta, tocar en la ceremonia ☐ Va en el mismo precio   ☐ Se cobra como visita corta
+- La ceremonia, si también tocas en la fiesta ☐ Va incluida   ☐ Se cobra aparte
+- Fuera de la costa ☐ Lo mismo más el viaje   ☐ No voy
 
 <sub>Se usa en: Cotización de serenatas y ceremonias.</sub>
 
-### 28. ¿Cómo cobras en otra parte de México?
+### 27. ¿Cuánto cobras en otra parte de México?
 
 *Sale en tu página · Solo si marcaste personas, empresas, gobiernos o causas y tocas en otras partes de México*
 
-La misma fiesta, por las mismas horas. El precio fijo lleva impuestos, viaje, hospedaje y comidas de todos.
+La misma fiesta, por las mismas horas. El precio fijo vale igual cerca que lejos.
 
 - ☐ Un precio fijo, ya con el viaje
-- ☐ Mi precio de la costa más lo que cueste el viaje
-- ☐ Que me pregunten cada vez
+- ☐ Mi precio de la costa más el viaje
 
-- Solo $ ____________   ☐ Que me pregunten
-- Dúo $ ____________   ☐ Que me pregunten
-- Trío $ ____________   ☐ Que me pregunten
-- Banda $ ____________   ☐ Que me pregunten
+- Solo $ ____________
+- Dúo $ ____________
+- Trío $ ____________
+- Banda $ ____________
 
 <sub>Se usa en: Zona México del panel, portada, cotización.</sub>
 
-### 29. ¿Cómo cobras en Europa cuando ya estás allá?
+### 28. ¿Cuánto cobras en Europa cuando ya estás allá?
 
 *Sale en tu página · Solo si marcaste personas, empresas, gobiernos o causas y tocas en Europa*
 
-La misma fiesta, en euros y con impuestos, hospedaje y comidas. Aquí el viaje es moverte dentro de Europa. Volar desde México se cotiza aparte.
+La misma fiesta, con impuestos, hospedaje y comidas. Aquí el viaje es moverte dentro de Europa.
 
 - ☐ Un precio fijo, ya con el viaje
-- ☐ Un precio fijo y el viaje aparte
-- ☐ Que me pregunten cada vez
+- ☐ Un precio fijo más el viaje
 
-- Solo € ____________   ☐ Que me pregunten
-- Dúo € ____________   ☐ Que me pregunten
-- Trío € ____________   ☐ Que me pregunten
-- Banda € ____________   ☐ Que me pregunten
+- Solo € ____________
+- Dúo € ____________
+- Trío € ____________
+- Banda € ____________
 
 <sub>Se usa en: Zona Europa del panel, portada, cotización.</sub>
 
 ## Parte 6. Bares, hoteles y casinos
 
-### 30. ¿Cómo es una noche normal en un bar, un hotel o un casino?
+### 29. ¿Cómo es una noche normal en un bar, un hotel o un casino?
 
 *Solo si marcaste bares, hoteles o casinos*
 
-Contesta por lo que haces más a menudo.
-
 - ¿Cuántas horas tocas? ☐ 1 hora   ☐ 1 hora y media   ☐ 2 horas   ☐ 3 horas   ☐ 4 horas
-- ¿Cuánto cuesta cada hora de más? ☐ Lo mismo que cada hora normal   ☐ La mitad más   ☐ El doble   ☐ Que me pregunten
+- ¿Cuánto cuesta cada hora de más? ☐ Lo mismo que cada hora normal   ☐ La mitad más   ☐ El doble
+- Si piden menos horas ☐ Cuesta lo mismo   ☐ Se descuentan, hasta la mitad de mi precio
 - Además del pago pides ☐ Cena   ☐ Bebidas   ☐ Entradas para invitados   ☐ Hospedaje, si es lejos   ☐ Nada más
-- ¿Cómo aceptas que te pague un bar? (marca todas las que te sirvan) ☐ Una cantidad fija   ☐ Una parte fija y otra de las entradas   ☐ Solo una parte de las entradas   ☐ Una parte de lo que venda el bar
-- ¿Qué parte de las entradas pides? ☐ 50 %   ☐ 60 %   ☐ 70 %   ☐ 80 %   ☐ Otro ______
-- ¿Qué porcentaje de la venta pides? ____________
-- ¿Y cuánto es lo menos que te llevas? ☐ Mi precio de una noche   ☐ La mitad de mi precio   ☐ Sin mínimo
 
 <sub>Se usa en: Cotización a bares, hoteles y casinos, contrato.</sub>
+
+### 30. ¿Cómo te puede pagar un bar?
+
+*Solo si marcaste bares y antros*
+
+- Marca todas las que aceptes ☐ Una cantidad fija   ☐ La mitad de mi precio y una parte de las entradas   ☐ Solo una parte de las entradas   ☐ Una parte de lo que venda el bar
+- ¿Qué parte de las entradas pides? ☐ 50 %   ☐ 60 %   ☐ 70 %   ☐ 80 %   ☐ Otro ______
+- ¿Qué parte de la venta pides? ☐ 5 %   ☐ 10 %   ☐ 15 %   ☐ 20 %   ☐ 30 %
+- Si esa parte sale baja, ¿cuánto te llevas por lo menos? (de tu precio de una noche) ☐ 100 %   ☐ 75 %   ☐ 50 %   ☐ Nada
+
+<sub>Se usa en: Cotización a bares y antros, contrato.</sub>
 
 ### 31. ¿Cuánto cobras por una sola noche?
 
 *Solo si marcaste bares, hoteles o casinos*
 
-En pesos y en la costa. Es lo que te paga un bar, ya con tus músicos, tu traslado y tus impuestos.
+En la costa, lo que te paga un bar. Ya con músicos, traslado e impuestos. Deja vacío lo que no ofrezcas.
 
-- Solo $ ____________   ☐ Que me pregunten
-- Dúo $ ____________   ☐ Que me pregunten
-- Trío $ ____________   ☐ Que me pregunten
-- Banda $ ____________   ☐ Que me pregunten
-- En un hotel o restaurante ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %   ☐ Depende
-- En un casino ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %   ☐ Depende
-- En otra parte de México ☐ Lo mismo más el viaje   ☐ Que me pregunten   ☐ No voy
-- En Europa, desde (el total que pagan. Si allá te descuentan impuestos, salen de ahí) € ____________   ☐ Que me pregunten
-- En Europa con banda, desde € ____________   ☐ Que me pregunten
+- Solo $ ____________
+- Dúo $ ____________
+- Trío $ ____________
+- Banda $ ____________
+- En un hotel o restaurante ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %
+- En un casino ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %
+- En otra parte de México ☐ Lo mismo más el viaje   ☐ No voy
 
 <sub>Se usa en: Cotización a bares, hoteles y casinos.</sub>
 
-### 32. ¿Tocas varias noches en un mismo lugar?
+### 32. ¿Cuánto cobras por una noche en Europa?
+
+*Solo si marcaste bares, hoteles o casinos y tocas en Europa*
+
+Cuando ya estás allá. Es el total que paga el lugar, por las mismas horas. Deja vacío lo que no ofrezcas.
+
+- Solo € ____________
+- Dúo € ____________
+- Trío € ____________
+- Banda € ____________
+
+<sub>Se usa en: Cotización a bares, hoteles y casinos en Europa.</sub>
+
+### 33. ¿Tocas varias noches en un mismo lugar?
 
 *Solo si marcaste bares, hoteles o casinos*
 
-Por ejemplo, todos los viernes o una temporada completa.
+Todos los viernes o una temporada completa.
 
 - ☐ Sí
 - ☐ Solo por temporada
@@ -511,84 +504,92 @@ Por ejemplo, todos los viernes o una temporada completa.
 
 - ¿Cuántas por semana, como máximo? ☐ 1   ☐ 2   ☐ 3   ☐ 4   ☐ 5
 - ¿Hasta cuánto tiempo? ☐ Un mes   ☐ Tres meses   ☐ Seis meses   ☐ Más de seis meses
-- Si te contratan varias, ¿cuánto menos cobras por cada una? ☐ Nada   ☐ 10 %   ☐ 20 %   ☐ 30 %   ☐ Otro ______
+- ¿Cuánto menos cobras por cada una? ☐ Nada   ☐ 10 %   ☐ 20 %   ☐ 30 %   ☐ Otro ______
+- ¿Desde cuántas noches baja? ☐ 2   ☐ 4   ☐ 8   ☐ 12
 - Si una noche no puedes ☐ Va otro músico de confianza   ☐ La repongo   ☐ Se descuenta
-- Para quedarte una temporada lejos necesitas ☐ Cuarto para mí solo   ☐ Comidas   ☐ Boletos de ida y vuelta   ☐ Días libres   ☐ Llevar a alguien conmigo   ☐ No me quedo lejos
-- Si te piden no tocar en otro lugar cercano ☐ Acepto   ☐ Acepto si pagan más   ☐ No acepto
+- Para quedarte una temporada lejos necesitas ☐ Cuarto para mí solo   ☐ Comidas   ☐ Boletos   ☐ Días libres   ☐ Llevar a alguien   ☐ No me quedo lejos
+- Para terminar antes, avisan con ☐ 15 días   ☐ 30 días   ☐ 60 días
+- ¿Cuánto más por no tocar en otro lugar cerca? ☐ Nada   ☐ 25 %   ☐ 50 %   ☐ No acepto
 
 <sub>Se usa en: Cotización por temporada.</sub>
 
-## Parte 7. Festivales, empresas y gobierno
+## Parte 7. Festivales y empresas
 
-### 33. ¿Cómo trabajas con un festival?
+### 34. ¿Cuánto cobras en un festival?
 
 *Solo si marcaste festivales y foros*
 
-En los precios pon lo menos que cobrarías. De ahí se sube según el lugar y el viaje.
+Tu precio para un festival de hasta 1,000 personas. Deja vacío lo que no ofrezcas.
 
 - ¿Cómo vas a un festival? ☐ Solo   ☐ Dúo   ☐ Trío   ☐ Banda
 - ¿Cuántos minutos tocas? ☐ 30 minutos   ☐ 45 minutos   ☐ 60 minutos   ☐ 90 minutos
-- Lo menos que cobras en pesos $ ____________   ☐ Que me pregunten
-- Lo menos que cobras en euros € ____________   ☐ Que me pregunten
+- En México $ ____________
+- En Europa € ____________
+- Si van más de 1,000 personas ☐ Lo mismo   ☐ 25 % más   ☐ 50 % más   ☐ El doble
 - Aparte te cubren ☐ Viaje   ☐ Hospedaje   ☐ Comidas   ☐ Traslados allá   ☐ Ya va en lo que cobro
-- Si piden que no toques cerca antes ni después, ¿cuánto tiempo aceptas? (cerca es la misma ciudad. Si piden más, te preguntamos. Lo que ya tenías cerrado no cuenta) ☐ Nada   ☐ Hasta dos semanas   ☐ Hasta un mes   ☐ Hasta tres meses
+- ¿Cuánto tiempo aceptas no tocar en la misma ciudad? (si piden más, contestamos que no) ☐ Nada   ☐ Hasta dos semanas   ☐ Hasta un mes   ☐ Hasta tres meses
 
 <sub>Se usa en: Cotización a festivales y foros, contrato.</sub>
 
-### 34. ¿Cobras igual a empresas, gobierno y causas sociales?
+### 35. ¿Cobras igual a empresas, gobierno y causas sociales?
 
 *Solo si marcaste empresas, gobiernos o causas sociales*
 
-Piensa en una fiesta del mismo tamaño. Marca «Depende» si prefieres que te preguntemos.
+Comparado con una fiesta del mismo tamaño. El porcentaje va sobre la música, no sobre el viaje ni el sonido.
 
-- Empresa o marca ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %   ☐ Depende
-- Gobierno o ayuntamiento ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %   ☐ Depende
-- Causa social ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %   ☐ Depende   ☐ Gratis
+- Empresa o marca ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %
+- Gobierno o ayuntamiento ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %
+- Causa social ☐ Igual   ☐ Más ____ %   ☐ Menos ____ %   ☐ Gratis
 - Si es gratis, ¿qué te cubren? ☐ El viaje   ☐ El sonido   ☐ El pago de mis músicos   ☐ Nada
-- ¿Desde cuánto por anunciar su evento o su marca en tus redes? (en pesos) $ ____________   ☐ Que me pregunten
-- ¿Desde cuánto por salir tres meses en su publicidad? (en pesos) $ ____________   ☐ Que me pregunten
-- ¿Desde cuánto por dejar que graben o transmitan todo el show? (en pesos) $ ____________   ☐ Que me pregunten
+- ¿Cuánto por cada músico? $ ____________
+- ¿Cuántas gratis al año, como máximo? ☐ 1   ☐ 2   ☐ 3   ☐ 6
+- Por anunciar su marca en tus redes (de estas tres, deja vacío lo que no hagas) $ ____________
+- Por salir tres meses en su publicidad $ ____________
+- Por grabar o transmitir todo el show $ ____________
 
 <sub>Se usa en: Cotización a empresas, gobierno y causas, uso de imagen.</sub>
 
 ## Parte 8. Tus reglas
 
-### 35. ¿En qué fechas cobras más?
+### 36. ¿En qué fechas cobras más?
 
 - ☐ Ninguna
 - ☐ 14 de febrero
-- ☐ Semana Santa
+- ☐ Semana Santa, de Ramos a Pascua
 - ☐ 10 de mayo
 - ☐ Julio y agosto
 - ☐ 15 y 16 de septiembre
-- ☐ Día de Muertos
-- ☐ Posadas
+- ☐ Día de Muertos, 1 y 2 de noviembre
+- ☐ Posadas, del 16 al 23 de diciembre
 - ☐ 24 y 25 de diciembre
+- ☐ Del 26 al 30 de diciembre
 - ☐ 31 de diciembre y 1 de enero
 
 - ¿Cuánto más? ☐ 25 %   ☐ 50 %   ☐ El doble   ☐ Otro ______
-- ¿En qué lo cobras? ☐ Fiestas y eventos   ☐ Noches en bares, hoteles y casinos   ☐ Festivales   ☐ Lo que toco en Europa
-- ¿Falta alguna o alguna es distinta? (dinos cuál y cuánto) ______________________________
-- Para fechas de 2028 cobras ☐ Lo mismo   ☐ 5 % más   ☐ 10 % más   ☐ Que me pregunten
+- ¿Y el 31 de diciembre? ☐ Igual   ☐ El doble   ☐ El triple
+- ¿En qué lo cobras? ☐ Fiestas y eventos   ☐ Serenatas y visitas cortas   ☐ Noches en bares, hoteles y casinos   ☐ Festivales   ☐ Lo que toco en Europa
+- Si se juntan dos aumentos (por ejemplo, una empresa en Semana Santa. Sumados, 25 % y 50 % son 75 %) ☐ Se suman los dos   ☐ Solo el más alto
+- Para fechas de 2028 cobras ☐ Lo mismo   ☐ 5 % más   ☐ 10 % más   ☐ 15 % más
 
 <sub>Se usa en: Cotización, precios del año siguiente.</sub>
 
-### 36. ¿Qué descuento das sin que te lo pidan?
+### 37. ¿Qué descuento das sin que te lo pidan?
 
-Vale igual para todos los que cumplan. Los descuentos no se suman, cuenta el mayor. En tus fechas altas no hay.
+No se suman, cuenta el mayor. En tus fechas altas no hay.
 
 - ☐ Ninguno
 - ☐ De lunes a jueves
-- ☐ Si contratan dos fiestas o eventos
+- ☐ Si contratan dos o más, en todos
+- ☐ Si pagan todo al apartar
 - ☐ A quien ya me contrató antes
 
 - ¿Cuánto? ☐ 5 %   ☐ 10 %   ☐ 15 %   ☐ 20 %
 
 <sub>Se usa en: Respuesta a solicitudes, cotización.</sub>
 
-### 37. Si te ofrecen menos, ¿qué contestamos?
+### 38. Si te ofrecen menos, ¿qué contestamos?
 
-Quien te contrata nunca ve esto. Se queda guardado para contestar por ti.
+Quien te contrata nunca ve esto.
 
 - ☐ Que puedo tocar menos tiempo
 - ☐ Que puedo ir con menos músicos
@@ -596,16 +597,16 @@ Quien te contrata nunca ve esto. Se queda guardado para contestar por ti.
 - ☐ Que sí se puede bajar un poco
 - ☐ Que ese es mi precio
 
-- ¿Cuánto podemos bajar sin preguntarte? ☐ 5 %   ☐ 10 %   ☐ 20 %   ☐ 30 %
-- ¿De qué ofertas ni te avisamos? ☐ Menos del 70 % de mi precio   ☐ Menos de la mitad   ☐ Avísenme de todas
+- ¿Cuánto bajas si ellos ponen algo de eso? ☐ 5 %   ☐ 10 %   ☐ 15 %   ☐ 20 %
+- ¿Cuánto bajas, como máximo? (ya cuenta cualquier otro descuento. Si ofrecen menos, contestamos que no) ☐ 5 %   ☐ 10 %   ☐ 20 %   ☐ 30 %
 
 <sub>Se usa en: Qué contestar si ofrecen menos.</sub>
 
-### 38. ¿Cuándo te tiene que pagar un negocio?
+### 39. ¿Cuándo te tiene que pagar un negocio?
 
 *Solo si marcaste a alguien más que personas y causas*
 
-Marca todas las que aceptes. Las personas siempre pagan antes de su fiesta.
+Marca todas las que aceptes.
 
 - ☐ Todo antes de tocar
 - ☐ La mitad antes y la mitad esa noche
@@ -615,32 +616,42 @@ Marca todas las que aceptes. Las personas siempre pagan antes de su fiesta.
 
 - ¿Cuántos días esperas, como máximo? ☐ 15 días   ☐ 30 días   ☐ 60 días
 - ¿A quiénes les das ese tiempo? ☐ Bares y antros   ☐ Hoteles y restaurantes   ☐ Casinos   ☐ Festivales y foros   ☐ Empresas y marcas   ☐ Gobiernos y ayuntamientos
-- Si no dan nada antes, tu día se aparta (la orden de compra la da una empresa y el oficio, un gobierno. Es su compromiso por escrito de pagarte) ☐ Con el contrato firmado   ☐ Con una orden de compra o un oficio   ☐ Con cualquiera de los dos
-- Mientras deciden, ¿cuánto les guardamos la fecha? ☐ Nada   ☐ 3 días   ☐ 7 días   ☐ 15 días
+- Si se pasan de esos días ☐ Pagan 2 % más por cada mes   ☐ Pagan 3 % más por cada mes   ☐ No cobro más, pero no vuelvo hasta que paguen
+- Mientras deciden, les guardamos la fecha ☐ Nada   ☐ 3 días   ☐ 7 días   ☐ 15 días
 
 <sub>Se usa en: Cotización y contrato con negocios y gobierno.</sub>
 
-### 39. ¿A qué le dices que no, aunque paguen bien?
+### 40. ¿A qué le dices que no, aunque paguen bien?
 
 *Sale en tu página*
 
-Va en tus condiciones, para que se sepa antes de apartar.
-
-- ☐ A nada de esto
+- ☐ A nada, le entro a todo
 - ☐ Fingir que canto con una pista
 - ☐ Tocar música que no es lo mío
-- ☐ Actos o campañas políticas, de cualquier partido
+- ☐ Actos o campañas políticas
 - ☐ Anunciar tabaco o vapeo
 - ☐ Anunciar alcohol
-- ☐ Anunciar apuestas, aunque sí toque en un casino
-
-- ¿Algo más? ______________________________
+- ☐ Anunciar apuestas
 
 <sub>Se usa en: Condiciones, respuesta a solicitudes, contrato.</sub>
 
-### 40. Así quedan tus precios. ¿Están bien?
+### 41. ¿Cuánto sumamos por el viaje de cada persona?
 
-En la pantalla salen ya calculados. En papel, revisa las preguntas 24 a 35 y confirma.
+*Solo si cobras el viaje aparte*
+
+Ida y vuelta, con hospedaje y comidas. Cuéntate a ti.
+
+- Hasta 3 horas de camino $ ____________
+- De 3 a 6 horas $ ____________
+- Más de 6 horas o en avión $ ____________
+- En Europa, a otra ciudad € ____________
+- Además de los músicos, ¿viaja alguien más? ☐ Nadie más   ☐ Una persona   ☐ Dos personas
+
+<sub>Se usa en: Precios del panel, portada, cotización de viaje.</sub>
+
+### 42. Así quedan tus precios. ¿Están bien?
+
+En la pantalla salen ya calculados. En papel, revisa las preguntas 23 a 41 y confirma.
 
 - ☐ Sí, están bien
 - ☐ Corregir
@@ -651,37 +662,9 @@ En la pantalla salen ya calculados. En papel, revisa las preguntas 24 a 35 y con
 
 ## Parte 9. Tus días y tus viajes
 
-### 41. ¿Alguien más te consigue fechas?
-
-Para que ninguna fecha se te cruce con otra.
-
-- ☐ No, solo yo
-- ☐ Un amigo o un músico
-- ☐ Una agencia o un representante
-
-- ¿Puedes tocar también por tu lado? ☐ Sí   ☐ No, todo pasa por ahí
-
-<sub>Se usa en: Que no se crucen fechas, saber si alguien más lo contrata.</sub>
-
-### 42. ¿Por dónde andas durante el año?
-
-*Solo si tocas fuera de la costa*
-
-Así te buscamos fechas donde ya vas a estar. Si no marcas un mes, contamos con que estás en México.
-
-- En Mallorca ☐ Enero   ☐ Febrero   ☐ Marzo   ☐ Abril   ☐ Mayo   ☐ Junio   ☐ Julio   ☐ Agosto   ☐ Septiembre   ☐ Octubre   ☐ Noviembre   ☐ Diciembre   ☐ Cambia cada año   ☐ No voy
-- En Países Bajos ☐ Enero   ☐ Febrero   ☐ Marzo   ☐ Abril   ☐ Mayo   ☐ Junio   ☐ Julio   ☐ Agosto   ☐ Septiembre   ☐ Octubre   ☐ Noviembre   ☐ Diciembre   ☐ Cambia cada año   ☐ No voy
-- ¿Vas a otro lugar cada año? (dinos cuál y en qué meses) ______________________________
-- Si ya vas de viaje, ¿te buscamos tocadas en el camino? ☐ Sí, las que se puedan   ☐ Solo cerca de donde voy a estar   ☐ No, prefiero descansar
-- ¿Tocas en otros países si te pagan el viaje? ☐ Sí   ☐ Solo en algunos   ☐ Por ahora no
-- ¿En cuáles? ______________________________
-- ¿Cuánto cobras allá, sin contar el viaje? ☐ Lo mismo que en Europa   ☐ Lo mismo que en la costa   ☐ Que me pregunten
-
-<sub>Se usa en: Dónde y cuándo buscarle fechas.</sub>
-
 ### 43. ¿Qué días ya tienes ocupados?
 
-Los que no pongas cuentan como libres, aunque ya hayas marcado el mes. Anota tocadas, viajes, descanso y tus temporadas en Europa. De las abiertas al público, tu página dice dónde y cuándo son. Los demás días solo salen tachados, sin decir por qué.
+Lo que no anotes se puede apartar. Incluye viajes y descansos. Los días privados solo salen tachados.
 
 | Qué es | Desde | Hasta | Hora | Lugar y ciudad | Días para llegar y volver |
 | --- | --- | --- | --- | --- | --- |
@@ -695,75 +678,71 @@ Los que no pongas cuentan como libres, aunque ya hayas marcado el mes. Anota toc
 |  |  |  |  |  |  |
 |  |  |  |  |  |  |
 
-- ¿Tocas cada semana en algún lugar? (dinos qué día, dónde, a qué hora y hasta cuándo) ____________________________________________________________
-- ¿Hay días de la semana en que no tocas? ☐ Lunes   ☐ Martes   ☐ Miércoles   ☐ Jueves   ☐ Viernes   ☐ Sábado   ☐ Domingo   ☐ Ninguno
-
 <sub>Se usa en: Días ocupados y conciertos del panel, portada.</sub>
 
-### 44. ¿Con cuántos días te tienen que avisar?
+### 44. ¿Cómo es tu semana?
 
-Cuenta el tiempo para juntar a tus músicos y llegar.
+- Días en que ya tocas fijo ☐ Lunes   ☐ Martes   ☐ Miércoles   ☐ Jueves   ☐ Viernes   ☐ Sábado   ☐ Domingo   ☐ Ninguno
+- Días en que no tocas ☐ Lunes   ☐ Martes   ☐ Miércoles   ☐ Jueves   ☐ Viernes   ☐ Sábado   ☐ Domingo   ☐ Ninguno
+- ¿Dónde tocas fijo y hasta cuándo? ______________________________
+- ¿Cuántos días seguidos tocas, como máximo? ☐ 2   ☐ 3   ☐ 4   ☐ Más de 4
+- ¿Tocas en dos lugares el mismo día? ☐ Sí, si quedan cerca   ☐ No
+- ¿Alguien más te consigue fechas? (para que ninguna se te cruce) ☐ No, solo yo   ☐ Sí
+- ¿Quién y dónde? ______________________________
+
+<sub>Se usa en: Agenda del panel, que no se crucen fechas.</sub>
+
+### 45. ¿Con cuántos días te tienen que avisar?
 
 - Solo ☐ 2 días   ☐ 1 semana   ☐ 15 días   ☐ 1 mes
 - Dúo ☐ 2 días   ☐ 1 semana   ☐ 15 días   ☐ 1 mes
 - Trío ☐ 2 días   ☐ 1 semana   ☐ 15 días   ☐ 1 mes
 - Banda ☐ 2 días   ☐ 1 semana   ☐ 15 días   ☐ 1 mes
-- Si avisan con menos ☐ Digan que no puedo   ☐ Que me pregunten
+- Serenata o visita corta ☐ Ese mismo día   ☐ 2 días   ☐ 1 semana
+- Si avisan con menos y estás libre ☐ No voy   ☐ Lo mismo   ☐ 25 % más   ☐ 50 % más
 
 <sub>Se usa en: Respuesta a solicitudes con poco tiempo.</sub>
 
-### 45. Si el día está libre y pagan tu precio, ¿confirmamos la fecha?
-
-Sin preguntarte. Lo gratis y lo que ocupe varias fechas siempre te lo preguntamos.
-
-- ☐ Sí, confírmenla
-- ☐ No, esperen siempre mi respuesta
-
-- Cuando haya que preguntarte algo, ¿cuánto te esperamos? ☐ Unas horas   ☐ Un día   ☐ Dos días
-- Si no te encontramos, ¿quién decide por ti? (pídele permiso antes de darnos su número. Si no pones a nadie, contestamos que ese día no puedes) ______________________________
-- Su teléfono ______________________________
-
-<sub>Se usa en: Si se puede apartar en línea, operación diaria.</sub>
-
-### 46. Cuando tocas lejos, ¿cómo viajas?
+### 46. ¿Por dónde andas durante el año?
 
 *Solo si tocas fuera de la costa*
 
-Con esto se calcula el viaje cuando se cobra aparte. Si van en coche, se suman gasolina y casetas.
+Para buscarte fechas donde ya vas a estar.
+
+- En Mallorca ☐ Enero   ☐ Febrero   ☐ Marzo   ☐ Abril   ☐ Mayo   ☐ Junio   ☐ Julio   ☐ Agosto   ☐ Septiembre   ☐ Octubre   ☐ Noviembre   ☐ Diciembre   ☐ Cambia cada año   ☐ No voy
+- En Países Bajos ☐ Enero   ☐ Febrero   ☐ Marzo   ☐ Abril   ☐ Mayo   ☐ Junio   ☐ Julio   ☐ Agosto   ☐ Septiembre   ☐ Octubre   ☐ Noviembre   ☐ Diciembre   ☐ Cambia cada año   ☐ No voy
+- ¿Vas a otro lugar cada año? (dinos cuál y en qué meses) ______________________________
+- ¿Te buscamos tocadas en el camino? ☐ Sí, las que se puedan   ☐ Solo cerca de donde voy a estar   ☐ No, prefiero descansar
+- ¿Tocas en otros países si te pagan el viaje? ☐ Sí, al precio de Europa   ☐ Sí, al precio de la costa   ☐ Por ahora no
+
+<sub>Se usa en: Dónde y cuándo buscarle fechas.</sub>
+
+### 47. Cuando tocas lejos, ¿cómo viajas?
+
+*Solo si tocas fuera de la costa*
 
 - En México sales de Puerto Escondido
 - En Europa sales de ______________________________
-- ¿Cómo te mueves? ☐ Coche propio   ☐ Camioneta   ☐ Autobús   ☐ Avión   ☐ Tren o barco
-- Los boletos los compra ☐ Quien me contrata   ☐ Yo, y me los pagan antes
-- ¿Cuánto es de comidas por persona al día? (en pesos, para cuando no les den de comer) $ ____________
-- ¿Cobras el día de camino? ☐ No   ☐ Sí
-- ¿Cuánto por persona al día? (en pesos) $ ____________
-
-<sub>Se usa en: Cotización de viaje, contrato.</sub>
-
-### 47. ¿Quién y qué viaja contigo?
-
-*Solo si tocas fuera de la costa*
-
-Con esto se calculan boletos, cuartos y equipaje.
-
-- Además de tus músicos, ¿viaja alguien más? ☐ Nadie más   ☐ Una persona   ☐ Dos personas
-- ¿Qué hace? ______________________________
+- ¿Cómo te mueves? ☐ Coche o camioneta propia   ☐ Camioneta rentada   ☐ Autobús   ☐ Avión   ☐ Tren o barco
+- Si es lejos, llegas ☐ Un día antes   ☐ El mismo día
+- Los boletos de avión los compra ☐ Quien me contrata   ☐ Yo, y me los pagan antes
 - En avión llevan ☐ Guitarra   ☐ Acordeón   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Nada, allá nos prestan
+- Además de los músicos, ¿viaja alguien más? ☐ Nadie más   ☐ Una persona   ☐ Dos personas
 - Para dormir ☐ Un cuarto por persona   ☐ Compartimos
 
-<sub>Se usa en: Boletos, cuartos y equipaje de la cotización.</sub>
+<sub>Se usa en: Cotización de viaje, contrato, boletos, cuartos y equipaje.</sub>
 
 ### 48. ¿Cómo trabajas en Europa?
 
 *Solo si tocas en Europa*
 
-Sirve para avisar a tiempo si una fecha pide un trámite.
-
-- El permiso para tocar allá ☐ Ya puedo trabajar allá   ☐ Lo arregla quien me contrata   ☐ Prefiero platicarlo
+- El permiso para tocar allá ☐ Ya puedo trabajar allá   ☐ Lo arregla quien me contrata   ☐ Falta arreglarlo
 - Para volar a tocar allá necesitas ☐ Una fecha que pague todo   ☐ Dos o tres fechas juntas   ☐ Más de tres fechas   ☐ No voy solo por eso
-- Si estás allá y te buscan en México ☐ Regreso si pagan el vuelo   ☐ Que esperen a que vuelva   ☐ Que me pregunten
-- Si un negocio de allá te pide factura ☐ La doy desde México   ☐ Estoy dado de alta en un país de allá   ☐ La da una agencia, cooperativa u otra persona   ☐ Nunca me la han pedido   ☐ No sé
+- ¿Cuánto deben juntar para que vueles? (tú solo, ya con vuelo, hospedaje y comidas) € ____________
+- ¿Y por cada músico que vuele contigo? € ____________
+- Si estás allá y te buscan en México ☐ Regreso si pagan el vuelo   ☐ Que esperen a que vuelva
+- ¿Cuánto deben pagar para que regreses? (en total, ya con tu vuelo) $ ____________
+- Si un negocio de allá te pide factura ☐ La doy desde México   ☐ Estoy dado de alta en un país de allá   ☐ La da alguien más por mí   ☐ Nunca me la han pedido   ☐ No sé
 - ¿En cuál país? ______________________________
 
 <sub>Se usa en: Cotización en Europa, avisar a tiempo quién tramita el permiso, factura allá.</sub>
@@ -772,12 +751,12 @@ Sirve para avisar a tiempo si una fecha pide un trámite.
 
 ### 49. Este es el trato con quien te contrata. ¿Estás de acuerdo?
 
-- Quien te contrata paga la mitad para apartar tu fecha y el resto una semana antes. Si no paga el resto, puedes no ir y cuenta como si cancelara.
-- Tiene cinco días hábiles para arrepentirse y se le devuelve todo. Si pidió cotización para un evento en los siguientes diez días hábiles, ya no tiene esos cinco días.
-- Después, si faltan más de 30 días, cambia la fecha o se le devuelve lo que pagó, menos lo que ya se haya pagado a otros, como boletos u hospedaje.
-- Si faltan entre 30 y 8 días, pierde el anticipo. Si faltan 7 o menos, paga completo.
-- Si lo impide algo que nadie puede evitar, como un huracán, o una enfermedad o un accidente comprobados, nadie paga de más. Se busca otra fecha o se le devuelve lo que pagó, menos lo ya pagado a otros.
-- Con un negocio se puede acordar otra forma de pago, si así lo dijiste en la pregunta 38.
+- En cuanto alguien paga la mitad por un día libre, esa fecha queda apartada, sin esperar otra respuesta. El resto lo paga una semana antes. Si no lo paga, puedes no ir y cuenta como si cancelara.
+- Tiene cinco días hábiles para arrepentirse con todo su dinero de vuelta, salvo una cotización para dentro de diez días hábiles.
+- Después, con más de 30 días, cambia la fecha o se le devuelve lo pagado, menos gastos ya hechos, como boletos.
+- Entre 30 y 8 días pierde el anticipo. Con 7 o menos paga todo.
+- Por huracán, enfermedad o accidente comprobados, se busca otra fecha o se le devuelve lo pagado, menos esos gastos.
+- Con un negocio se puede acordar otra forma de pago, si así lo dijiste en la pregunta 39.
 
 - ☐ Sí, de acuerdo
 - ☐ Cambiaría algo
@@ -788,23 +767,19 @@ Sirve para avisar a tiempo si una fecha pide un trámite.
 
 ### 50. Si algo no sale según lo planeado, ¿qué hacemos?
 
-Aquí tú decides.
-
-- No paga el resto a tiempo ☐ Se cancela y se libera la fecha   ☐ Se le dan tres días más   ☐ Que me pregunten
-- Quiere otro día y falta menos de un mes ☐ Sí, si ese otro día puedo   ☐ Sí, y paga los gastos del cambio   ☐ No, cuenta como cancelación   ☐ Que me pregunten
+- Empiezan tarde por culpa de ellos ☐ Termino a la hora acordada   ☐ Toco completo si es media hora o menos   ☐ Toco completo y se cobra como hora extra
+- No paga el resto a tiempo ☐ Se cancela   ☐ Tres días más
+- Quiere otro día y falta menos de un mes ☐ Sí, si ese otro día puedo   ☐ Sí, y paga 20 % más   ☐ No, cuenta como cancelación
 - Te enfermas el mismo día (solo si quien contrata lo acepta) ☐ Va otro músico de confianza   ☐ Van mis músicos sin mí   ☐ Otra fecha o su dinero
 
 <sub>Se usa en: Qué se contesta cuando se atrasan o cambian de día.</sub>
 
 ### 51. Esto pasa si cancelas tú. ¿Estás de acuerdo?
 
-Quien te contrata también paga si cancela, según cuánto falte. La diferencia es con más de 30 días. A esa persona se le devuelve su dinero y a ti te cuesta el 20 %.
-
-- Si te enfermas o tienes un accidente y lo puedes comprobar, no pagas nada de más. Se busca otra fecha o se le devuelve su dinero.
-- Si cancelas por otra causa tuya, se le devuelve todo lo que pagó y además le pagas una parte del precio, según cuánto falte.
-- Con más de 30 días, el 20 %. Entre 30 y 8 días, la mitad. Con 7 días o menos, el precio completo.
-- Por ejemplo, si el evento cuesta $10,000 y cancelas cinco días antes, se le devuelve lo que pagó y le pagas otros $10,000.
-- Si la presentación sale mal por algo tuyo, se le regresa al menos el 20 % de lo que pagó. En los dos casos puede pedir también que le pagues otros daños.
+- Por enfermedad o accidente comprobados, no pagas nada. Se busca otra fecha o se le devuelve su dinero.
+- Por otra causa tuya, se le devuelve lo que pagó y además le pagas una parte del precio. Con más de 30 días, el 20 %. Entre 30 y 8 días, la mitad. Con 7 o menos, todo.
+- Por ejemplo, si cuesta $10,000 y cancelas cinco días antes, se le devuelve lo que pagó y le pagas otros $10,000.
+- Si la presentación sale mal por algo tuyo, se le regresa al menos el 20 %. En los dos casos puede pedir que le pagues otros daños.
 
 - ☐ Sí, de acuerdo
 - ☐ Cambiaría algo
@@ -813,8 +788,9 @@ Quien te contrata también paga si cancela, según cuánto falte. La diferencia 
 
 <sub>Se usa en: Condiciones publicadas, contrato.</sub>
 
-### 52. Así se usan tu imagen y tu música. ¿Das permiso?
+### 52. Así usamos tu nombre, tu imagen y tu música. ¿Das permiso?
 
+- Podemos escribir en tu nombre a lugares, festivales y empresas para ofrecerte, siempre con tus precios y tus reglas.
 - Tu página usa tu nombre, tu logotipo, tus fotos, tus videos y avances de tus canciones, también para anunciar tus presentaciones.
 - Quien te contrata puede anunciar esa fecha con tu nombre, tu logotipo y una foto. La gente puede grabarte con su teléfono para uso personal.
 - Grabarte de forma profesional, transmitirte en vivo o usarte en publicidad se acuerda antes, por escrito, y se cobra aparte.
@@ -833,13 +809,15 @@ Quien te contrata también paga si cancela, según cuánto falte. La diferencia 
 
 ### 53. ¿Dónde te encontramos?
 
-No sale en tu página. Un día antes del evento le pasamos a quien te contrató el teléfono que digas para ese día.
+No sale en tu página. Quien te contrató recibe el teléfono un día antes.
 
 - WhatsApp ______________________________
 - Correo ______________________________
 - El día del evento, ¿a quién llaman? ☐ A mí   ☐ A alguien que va conmigo
 - ¿Quién y en qué número? ______________________________
 - ¿En qué idiomas hablas con quien te contrata? ☐ Español   ☐ Inglés   ☐ Francés   ☐ Neerlandés   ☐ Italiano   ☐ Otro ______
+- Si falta algo que solo tú sabes, ¿cuánto te esperamos? (si no contestas a tiempo, decimos que no puedes) ☐ 3 horas   ☐ 12 horas   ☐ Un día   ☐ Dos días
+- Si no te encontramos, ¿quién decide? (su nombre y su número, con su permiso) ______________________________
 
 <sub>Se usa en: Avisos del panel, contacto del día del evento.</sub>
 
@@ -860,7 +838,7 @@ La ley pide que quien contrata los vea antes de pagar, así que cualquiera los v
 
 *Personal*
 
-Con esto decidimos qué buscarte primero.
+Marca las tres que más quieres.
 
 - ☐ Tocar en mejores lugares
 - ☐ Más bodas y fiestas
@@ -872,19 +850,14 @@ Con esto decidimos qué buscarte primero.
 - ☐ Sacar más música
 - ☐ Tocar menos y vivir más tranquilo
 
-- De lo que marcaste, ¿qué va primero? ______________________________
-- ¿Algo que no esté aquí? ______________________________
 - ¿Cuántas veces quieres tocar al mes? ☐ Hasta 4   ☐ Hasta 8   ☐ Hasta 12   ☐ Más de 12
-- ¿Y de qué quieres menos? ______________________________
-- ¿Con quién te encantaría tocar algún día? ______________________________
+- ¿En qué lugar o festival te encantaría tocar? (por ahí empezamos a buscarte) ______________________________
 
 <sub>Se usa en: Qué buscarle primero.</sub>
 
 ### 56. ¿Qué viene en tu música?
 
 *Personal*
-
-Cuenta aunque todavía sea una idea.
 
 - ¿Traes canciones por salir? ☐ Sí, con fecha   ☐ Sí, sin fecha   ☐ Por ahora no
 - ¿Qué es y para cuándo? ______________________________
@@ -915,27 +888,33 @@ Es lo primero que pregunta una disquera o quien quiere usar una.
 
 - ¿Quién las escribió? ☐ Yo solo   ☐ Algunas con alguien más   ☐ Algunas son de otros
 - ¿Cuáles y quién las escribió? ______________________________
-- ¿Con qué empresa subes tu música y hasta cuándo? (por ejemplo, DistroKid, CD Baby o una disquera. Si no te acuerdas, también dilo) ______________________________
+- ¿Con quién subes tu música? ☐ DistroKid   ☐ CD Baby   ☐ TuneCore   ☐ Una disquera   ☐ Otra ______   ☐ No sé
 - ¿De quién es lo que salió con Cencalli Music? ☐ Mío   ☐ De ellos   ☐ De los dos   ☐ No sé
 - ¿Usas pedazos de grabaciones de otros? ☐ No   ☐ En algunas   ☐ No sé
-- ¿Firmaste algo que siga vigente con una disquera o editora? ☐ No   ☐ Sí   ☐ No sé
+- ¿Tienes un contrato vigente con una disquera? ☐ No   ☐ Sí   ☐ No sé
 - ¿Con quién y hasta cuándo? ______________________________
 - ¿Tienes versiones sin voz? ☐ Sí, de casi todas   ☐ De algunas   ☐ No
 - ¿Estás en una sociedad de autores, como la SACM? ☐ Sí, en la SACM   ☐ Sí, en una de Europa   ☐ No   ☐ No sé
 
 <sub>Se usa en: Respuesta a disqueras, cine y marcas, contrato.</sub>
 
-### 59. ¿Cómo trabajas cuando no es tocar en vivo?
+### 59. ¿Cuánto cobras cuando no es tocar en vivo?
 
 *Solo si te interesa grabar, escribir, cine o disquera*
 
-En los precios pon lo menos que cobrarías, en pesos. De ahí se sube según el uso.
+Con lo que dirías que sí. Deja vacío lo que no ofrezcas.
 
-- Cantar o tocar en la grabación de otro $ ____________   ☐ Que me pregunten
-- Escribir una canción por encargo $ ____________   ☐ Que me pregunten
-- Una canción tuya en un corto, un video o una serie $ ____________   ☐ Que me pregunten
-- Una canción tuya en un anuncio $ ____________   ☐ Que me pregunten
-- Con una disquera, ¿qué no aceptarías? ☐ Dejar de ser dueño de mis canciones   ☐ Publicar solo con ellos   ☐ Que decidan qué canto   ☐ Prefiero platicarlo
+- Cantar o tocar en la canción de otro $ ____________
+- Escribir una canción por encargo $ ____________
+- Tu canción en un corto o un video, un año $ ____________
+- Tu canción en una película o serie, cinco años $ ____________
+- Tu canción en un anuncio, tres meses $ ____________
+- Abrir el concierto de otro artista $ ____________
+- Si la usan en otros países o más tiempo ☐ 50 % más   ☐ El doble   ☐ El triple
+- Además del pago, ¿qué parte de lo que gane pides? ☐ Nada   ☐ 10 %   ☐ 25 %   ☐ 50 %
+- Con una disquera, ¿qué no aceptarías? ☐ Dejar de ser dueño de mis canciones   ☐ Publicar solo con ellos   ☐ Que decidan qué canto   ☐ Le entro a todo
+- De lo que gane tu música, ¿cuánto es lo menos que aceptas? ☐ 50 %   ☐ 60 %   ☐ 70 %   ☐ 80 %
+- ¿Cuántos años firmas, como máximo? ☐ 1   ☐ 2   ☐ 3   ☐ 5
 
 <sub>Se usa en: Respuesta a disqueras, cine, marcas y otros artistas.</sub>
 
@@ -943,7 +922,7 @@ En los precios pon lo menos que cobrarías, en pesos. De ahí se sube según el 
 
 *Sale en tu página*
 
-Son las de tus dos páginas. Dinos por número quién tomó cada una, para poner su nombre. Si no te acuerdas, también dilo.
+Por número, para poner su nombre. Las que no recuerdes, sáltalas.
 
 1. Vicente con su banda en la playa al atardecer
 2. Vicente cantando en un escenario de luz verde

@@ -7,7 +7,7 @@
 (() => {
   "use strict";
   const $ = (s, en = document) => en.querySelector(s);
-  const { aplica, guardada, aMedias, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, dias, cantidad, dinero, unir, marcaDe, CONFIANZA, DIAS_PERSONAL, PREGUNTEN, PUBLICA, PRIVADA, EUROPA } = VD_REGLAS;
+  const { aplica, guardada, aMedias, camposDe, leFalta, dudas, tabla, porMandar, variosDias, filaEn, dias, cantidad, dinero, unir, marcaDe, CONFIANZA, DIAS_PERSONAL, PUBLICA, PRIVADA, EUROPA } = VD_REGLAS;
   const contenido = $("#contenido"), sigue = $("#sigue"), atras = $("#atras"), falla = $("#falla");
   const PENDIENTE = "vd-cuestionario-cambios";
   const token = location.hash.slice(1);
@@ -16,6 +16,7 @@
   let servidor = {};             // lo último que se sabe que tiene el servidor
   let pendientes = {};           // pregunta → { valor (null si se borró), antes: [lo que tenía o pudo quedar en el servidor] }
   let paso = "inicio";           // "inicio", el id de una pregunta, "revision" o "fin"
+  let iba = "";                  // la última que contestaba de corrido, para volver a ella desde «Lo que llevas»
   let regreso = [];              // a dónde volver al corregir: [["revision", pregunta], ["tabla", pregunta]]
 
   function h(tag, atributos = {}, ...hijos) {
@@ -41,7 +42,9 @@
   /* Compara respuestas sin importar el orden de sus campos. */
   const enOrden = (v) => (Array.isArray(v) ? v.map(enOrden) : v && typeof v === "object" ? Object.keys(v).sort().map((k) => [k, enOrden(v[k])]) : v ?? null);
   const igual = (a, b) => JSON.stringify(enOrden(a)) === JSON.stringify(enOrden(b));
-  const contestada = (p) => (guardada(p, R) ? !aMedias(p, R) : !!VD_ENPALABRAS(p, R[p.id], R));
+  /* Un comentario acompaña a la respuesta, no la sustituye. */
+  const sinComentario = (v) => (v && typeof v === "object" ? { ...v, comentario: "" } : v);
+  const contestada = (p) => (guardada(p, R) ? !aMedias(p, R) : !!VD_ENPALABRAS(p, sinComentario(R[p.id]), R));
   /* Solo cuenta lo que le toca contestar; cambia con sus respuestas. */
   const lasSuyas = () => VD_PREGUNTAS.filter((p) => aplica(p, R));
   const faltantes = () => lasSuyas().filter((p) => leFalta(p, R));
@@ -51,6 +54,8 @@
   let dudoso = false; // falló un envío: antes del siguiente se vuelve a leer lo que tiene el servidor
   const hayPendientes = () => Object.keys(pendientes).length > 0;
   const estado = (texto, mal) => { const g = $("#guardado"); if (g.textContent !== texto) g.textContent = texto; g.classList.toggle("mal", !!mal); };
+  const SIN_RED = "Sin conexión. Lo que escribes se queda en este teléfono y se guarda solo cuando vuelva.";
+  const avisa = (texto) => { if (falla.textContent !== texto) falla.textContent = texto; falla.hidden = !texto; };
   const sinAcceso = (r) => r.status === 401 || r.status === 404;
   /* Trae lo guardado; devuelve false si el enlace ya no sirve. */
   async function leerServidor() {
@@ -76,7 +81,7 @@
   /* Lo personal se junta con lo que ya haya: lo que borró o desmarcó se manda en null, salvo donde no está viendo lo que tenía. */
   function completo(id, valor) {
     const p = VD_PREGUNTAS.find((x) => x.id === id);
-    return !p?.borra || !valor || typeof valor !== "object" || R._guardadas?.includes(id) ? valor : { ...(p.tipo === "varias" && { ops: null }), ...Object.fromEntries((p.campos || []).map((c) => [c.id, null])), ...valor };
+    return !p?.borra || !valor || typeof valor !== "object" || R._guardadas?.includes(id) ? valor : { ...(p.tipo === "varias" && { ops: null }), ...Object.fromEntries((p.campos || []).map((c) => [c.id, null])), comentario: null, ...valor };
   }
   /* Lo que borró donde no ve lo que ya había no se manda, para no quitar toda su respuesta. */
   const vacia = (id, p) => p.valor == null && !!R._guardadas?.includes(id);
@@ -91,6 +96,7 @@
   function cambio(id) {
     if (!pendientes[id] && igual(R[id] ?? null, servidor[id] ?? null)) return; // eligió otra vez lo mismo
     pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null], ...(pendientes[id]?.fallo && { fallo: true }) };
+    local.respaldar(); // aunque el teléfono cierre la página de golpe
     clearTimeout(espera); espera = setTimeout(guardar, 900);
   }
   /* Lo personal que no ha terminado se sigue abriendo en este teléfono aunque ya lo haya enviado. */
@@ -110,18 +116,18 @@
   }
   const fallaron = () => { for (const p of Object.values(pendientes)) p.fallo = true; local.respaldar(); };
   async function mandar(fin) {
-    const noSirvio = () => { fallaron(); estado("Este enlace ya no sirve. Pide otro.", true); return false; };
+    const noSirvio = () => { fallaron(); estado("Falta guardar", true); avisa("Este enlace ya no sirve. Pídele otro a Emi, lo que escribiste sigue en este teléfono."); return false; };
     let lista, r;
     try {
       if (dudoso) { if (!await leerServidor()) return noSirvio(); conciliar(pendientes, paso); }
       lista = { ...pendientes };
       r = await enviar(lista, { fin });
       if (sinAcceso(r)) return noSirvio();
-      if (r.status === 413) { fallaron(); estado("Escribiste más de lo que cabe. Acorta la última respuesta.", true); return false; }
+      if (r.status === 413) { fallaron(); estado("Falta guardar", true); avisa("Escribiste más de lo que cabe. Acorta la última respuesta."); return false; }
       if (!r.ok) throw new Error(String(r.status));
     } catch {
       dudoso = true; fallaron();
-      estado("Sin conexión, falta guardar", true);
+      estado("Falta guardar", true); avisa(SIN_RED);
       reintento = setTimeout(guardar, 8000);
       return false;
     }
@@ -133,7 +139,7 @@
       if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
     }
     local.quitar(Object.keys(lista)); if (hayPendientes()) local.respaldar();
-    if (quedan.length) estado(quedan.includes(paso) ? "Aquí no se puede borrar. Escribe encima." : "Lo que borraste sigue guardado.", true); else estado("Guardado");
+    estado("Guardado"); avisa(quedan.length ? (quedan.includes(paso) ? "Aquí no se puede borrar. Escribe encima." : "Lo que borraste sigue guardado.") : "");
     return true;
   }
   addEventListener("online", () => guardar());
@@ -145,7 +151,7 @@
   });
 
   /* ---------- Controles ---------- */
-  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 160 KB del servidor
+  const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 200 KB del servidor
   const limpio = (v) => (typeof v === "string" ? v.trim() : "");
   const nada = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
   /* Lo que ya viene escrito vale como respuesta cuando toca «Siguiente», no antes. */
@@ -160,30 +166,29 @@
     poner(p, Object.keys(v).length || p.puesto ? v : null); // si borró lo que ya venía, no regresa
   }
   let condicionales = [];    // [nodo, si se ve] de la pregunta a la vista
+  let cuentas = [];          // [nodo, qué dice ahora]: las cuentas que cambian mientras contesta
   let contar = () => {};
   let abrirFila = () => {};  // abre la fecha que tiene una duda
 
-  function escrito({ id, etiqueta, oculta, ayuda, tipo, signo, autocompletar, maximo, valor, alCambiar, descrito, libre }) {
+  function escrito({ id, etiqueta, oculta, ayuda, tipo, signo, autocompletar, maximo, valor, alCambiar, descrito, cuenta }) {
     const largo = tipo === "largo", moneda = { pesos: "$", euros: "€" }[tipo], cifra = moneda || tipo === "numero" || tipo === "horas";
     // Con comas se nota un cero de más.
     const bonito = (v) => (moneda && cantidad(v) ? dinero(cantidad(v)).slice(1) : v || "");
-    const datos = { id, value: valor === PREGUNTEN ? "" : bonito(valor), "aria-describedby": [ayuda && `${id}-ayuda`, descrito].filter(Boolean).join(" ") || null, autocomplete: autocompletar || "off", maxlength: maximo || (largo ? LARGO : cifra ? 20 : 120), disabled: libre && valor === PREGUNTEN, oninput: (e) => alCambiar(e.currentTarget.value) };
+    const datos = { id, value: bonito(valor), "aria-describedby": [ayuda && `${id}-ayuda`, cuenta?.id, descrito].filter(Boolean).join(" ") || null, autocomplete: autocompletar || "off", maxlength: maximo || (largo ? LARGO : cifra ? 20 : 120), oninput: (e) => alCambiar(e.currentTarget.value) };
     const c = largo ? h("textarea", { rows: 4, ...datos })
       : h("input", { type: tipo === "correo" ? "email" : tipo === "telefono" ? "tel" : "text", inputmode: cifra ? "decimal" : null, autocapitalize: tipo === "correo" ? "off" : null, onblur: moneda && ((e) => { e.currentTarget.value = bonito(e.currentTarget.value); }), ...datos });
     const caja = moneda || signo ? h("div", { class: `con-signo${signo ? " despues" : ""}` }, h("span", { "aria-hidden": "true" }, moneda || signo), c) : c;
-    // Al quitar «Que me pregunten» regresa lo que había escrito.
-    const salida = libre && h("label", { class: "toque" }, h("input", { type: "checkbox", class: "oculto", "aria-label": `${PREGUNTEN}, ${etiqueta}`, checked: valor === PREGUNTEN, onchange: (e) => { c.disabled = e.currentTarget.checked; alCambiar(e.currentTarget.checked ? PREGUNTEN : c.value); if (!c.disabled) c.focus(); } }), h("span", {}, PREGUNTEN));
-    return h("div", { class: "campo", "data-campo": id }, h("label", { for: id, class: oculta ? "oculto" : null }, etiqueta), ayuda && h("p", { class: "ayuda", id: `${id}-ayuda` }, ayuda), salida ? h("div", { class: "precio" }, caja, salida) : caja);
+    return h("div", { class: moneda || signo || tipo === "numero" ? "campo cifra" : "campo", "data-campo": id }, h("label", { for: id, class: oculta ? "oculto" : null }, etiqueta), ayuda && h("p", { class: "ayuda", id: `${id}-ayuda` }, ayuda), cuenta, caja);
   }
   /* Opciones cortas en renglón. «columnas» son las que caben en celular; en pantalla ancha van todas juntas. */
-  function toques({ id, etiqueta, ayuda, opciones, columnas, varias, sola, valor, alCambiar }) {
-    const caja = h("div", { class: "toques", style: columnas ? `--b: ${Math.ceil(100 / (columnas + 1)) + 1}%` : null });
+  function toques({ id, etiqueta, ayuda, opciones, columnas, varias, sola, valor, alCambiar, cuenta }) {
+    const caja = h("div", { class: columnas === 1 ? "toques lista" : "toques", style: columnas ? `--b: ${Math.ceil(100 / (columnas + 1)) + 1}%` : null });
     caja.append(...opciones.map((o) => {
       const [v, corta] = [].concat(o), seVe = corta || v;
       return h("label", { class: "toque" }, h("input", { type: varias ? "checkbox" : "radio", class: "oculto", name: id, value: v, checked: varias ? valor?.includes(v) : valor === v, onchange: (e) => alCambiar(varias ? marcadas(caja, e.currentTarget, sola) : v) }),
         h("span", { "aria-hidden": seVe !== v ? "true" : null }, seVe), seVe !== v && h("span", { class: "oculto" }, v));
     }));
-    return h("fieldset", { class: "campo", "data-campo": id, "aria-describedby": ayuda ? `${id}-ayuda` : null }, h("legend", {}, etiqueta), ayuda && h("p", { class: "ayuda", id: `${id}-ayuda` }, ayuda), caja);
+    return h("fieldset", { class: "campo", "data-campo": id, "aria-describedby": ayuda ? `${id}-ayuda` : null }, h("legend", {}, etiqueta), ayuda && h("p", { class: "ayuda", id: `${id}-ayuda` }, ayuda), caja, cuenta);
   }
   /* Lo marcado después de tocar una casilla: las de «sola» («Ninguna») quitan a las demás, y al revés. */
   function marcadas(caja, tocada, sola = []) {
@@ -194,7 +199,9 @@
   function campos(p) {
     return (p.campos || []).map((c) => {
       const comun = { ...c, ...(c.sin && { opciones: c.opciones.filter((o) => !c.sin(R, [].concat(o)[0])) }), id: `r-${c.id}`, valor: suya(p)[c.id], alCambiar: (v) => parte(p, c.id, v) };
-      const nodo = c.opciones ? toques({ ...comun, varias: c.tipo === "varias" }) : escrito({ ...comun, etiqueta: c.rotulo?.(R, c) || c.etiqueta });
+      const cuenta = c.vivo && h("p", { class: "ayuda cuenta", id: `r-${c.id}-cuenta` });
+      if (cuenta) cuentas.push([cuenta, () => c.vivo(R, suya(p), c)]);
+      const nodo = c.opciones ? toques({ ...comun, cuenta, varias: c.tipo === "varias" }) : escrito({ ...comun, cuenta, etiqueta: c.rotulo?.(R, c) || c.etiqueta });
       if (c.si) condicionales.push([nodo, () => camposDe(p, R, suya(p)).includes(c)]);
       return nodo;
     });
@@ -202,10 +209,20 @@
   /* Lo que vio, tal cual, y cuándo contestó. Repetir el mismo sí no cambia la fecha del primero. */
   function acepta(p, dato, boton) {
     const v = R[p.id];
-    if (v?.ok !== true || !igual(v.dato, dato)) poner(p, { ok: true, pregunta: p.pregunta, dato, boton, cuando: new Date().toISOString() });
+    if (v?.ok !== true || !igual(v.dato, dato)) poner(p, { ...conComentario(p), ok: true, pregunta: p.pregunta, dato, boton, cuando: new Date().toISOString() });
     avanzar();
   }
 
+  const conComentario = (p) => limpio(R[p.id]?.comentario) && { comentario: R[p.id].comentario };
+  /* Plegado y sin obligación. Donde ya se escribe libre no hace falta otra caja. */
+  function comentario(p) {
+    if (p.tipo === "texto") return null;
+    const v = R[p.id]?.comentario, publica = (typeof p.publica === "function" ? p.publica(R) : p.publica);
+    const caja = escrito({ id: "r-comentario", etiqueta: "Tu comentario", ayuda: publica && "Esto no se publica.", tipo: "largo", maximo: 400, valor: v, alCambiar: (x) => parte(p, "comentario", x) });
+    const abre = h("button", { type: "button", class: "enlace", onclick: () => { abre.hidden = true; caja.hidden = false; $("textarea", caja).focus({ preventScroll: true }); caja.scrollIntoView({ block: "center", behavior: "instant" }); } }, "Agregar un comentario");
+    $("textarea", caja).rows = 2; caja.hidden = !v; abre.hidden = !!v;
+    return h("div", { class: "comentario" }, abre, caja);
+  }
   const dibujar = {
     texto: (p) => escrito({ id: "r", etiqueta: p.pregunta, oculta: true, tipo: "largo", descrito: p.ayuda && "ayuda", valor: R[p.id], alCambiar: (v) => poner(p, v) }),
     confirma: (p) => {
@@ -219,20 +236,21 @@
         if (foco && ok === false) $("textarea", hueco).focus();
       };
       si.addEventListener("click", () => acepta(p, dato, bien));
-      no.addEventListener("click", () => { poner(p, { ...(limpio(R[p.id]?.texto) && { texto: R[p.id].texto }), ok: false, pregunta: p.pregunta, dato, boton: mal, cuando: new Date().toISOString() }); pinta(true); });
+      no.addEventListener("click", () => { poner(p, { ...conComentario(p), ...(limpio(R[p.id]?.texto) && { texto: R[p.id].texto }), ok: false, pregunta: p.pregunta, dato, boton: mal, cuando: new Date().toISOString() }); pinta(true); });
       pinta();
       return [cambioDespues(p), h("ul", { class: "conocido" }, dato.map((x) => h("li", {}, x))), p.enlace && h("p", {}, h("a", { class: "suelto", href: p.enlace[0], target: "_blank", rel: "noopener" }, p.enlace[1])),
-        h("div", { class: "par-botones", role: "group", "aria-label": "Tu respuesta" }, si, no), hueco];
+        comentario(p), h("div", { class: "par-botones", role: "group", "aria-label": "Tu respuesta" }, si, no), hueco];
     },
     /* Sus precios ya calculados. Cada grupo lleva a la pregunta de donde sale y al contestarla se vuelve aquí. */
     tabla: (p) => {
+      const botonDe = (g) => { const dice = g.filas.flat().includes("Falta contestar") ? "Contestar" : "Corregir"; return h("button", { type: "button", class: "enlace", "data-ir": g.ir, "aria-label": `${dice}, ${g.titulo}`, onclick: () => ir(g.ir, [...regreso, ["tabla", g.ir]]) }, dice); };
       const dato = p.muestra(R), [bien] = p.botones, listo = R[p.id]?.ok === true && igual(R[p.id].dato, dato);
       return [cambioDespues(p), h("div", { class: "tabla" }, tabla(R).map((g) => h("section", {},
-        h("div", { class: "tabla-titulo" }, h("h2", {}, g.titulo), g.ir && h("button", { type: "button", class: "enlace", "data-ir": g.ir, "aria-label": `Corregir, ${g.titulo}`, onclick: () => ir(g.ir, [...regreso, ["tabla", g.ir]]) }, "Corregir")),
+        h("div", { class: "tabla-titulo" }, h("h2", {}, g.titulo), g.ir && botonDe(g)),
         g.filas.filter((x) => !Array.isArray(x)).map((x) => h("p", { class: x === "Falta contestar" ? "falla" : null }, x)),
-        g.filas.some(Array.isArray) && h("dl", {}, g.filas.filter(Array.isArray).map(([que, vale]) => h("div", {}, h("dt", {}, que), h("dd", { class: vale === "Falta contestar" ? "falla" : null }, vale)))),
+        g.filas.some(Array.isArray) && h("dl", {}, g.filas.filter(Array.isArray).map(([que, vale]) => h("div", {}, h("dt", {}, que), h("dd", { class: { "Falta contestar": "falla", "No lo ofreces": "sin" }[vale] }, vale)))),
         g.nota && h("p", { class: "nota" }, g.nota)))),
-        h("button", { type: "button", class: "boton", "aria-pressed": String(listo), onclick: () => acepta(p, dato, bien) }, bien)];
+        comentario(p), h("button", { type: "button", class: "boton", "aria-pressed": String(listo), onclick: () => acepta(p, dato, bien) }, bien)];
     },
     una: (p) => h("div", { class: "opciones", role: "radiogroup", "aria-labelledby": "titulo" }, p.opciones.map((o) => { const mas = p.detalle?.(R, o); return h("label", {}, h("input", { type: "radio", name: "r", value: o, checked: R[p.id]?.op === o, onchange: () => parte(p, "op", o) }), h("span", {}, o, mas && h("small", {}, mas))); })),
     varias: (p) => {
@@ -305,19 +323,25 @@
 
   /* ---------- Pantallas ---------- */
   const actual = () => VD_PREGUNTAS.find((p) => p.id === paso);
-  const VOLVER = { revision: "Volver a la revisión", tabla: "Volver a tus precios" };
+  const VOLVER = { revision: "Volver a la revisión", partes: "Volver a tus respuestas", tabla: "Volver a tus precios" };
   function rotular() {
     const p = actual();
     if (!p) return;
     const lleva = contestada(p) || (!!p.puesto && R[p.id] == null); // lo que ya viene escrito se acepta al seguir
-    sigue.textContent = regreso.length ? VOLVER[regreso[regreso.length - 1][0]] : lleva ? "Siguiente" : p.obligatoria ? "Dejar para después" : "Saltar";
-    sigue.className = regreso.length || lleva ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
+    const a = VOLVER[regreso[regreso.length - 1]?.[0]];
+    sigue.textContent = a || (lleva ? "Siguiente" : p.obligatoria ? "Dejar para después" : "Saltar");
+    sigue.className = a || lleva ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
     for (const [nodo, seVe] of condicionales) nodo.hidden = !seVe();
+    for (const [nodo, dice] of cuentas) { nodo.textContent = dice() || ""; nodo.hidden = !nodo.textContent; }
     contar();
   }
+  const dibujo = (caja, d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", caja); s.setAttribute("aria-hidden", "true"); s.innerHTML = d; return s; };
+  const candado = () => dibujo("0 0 20 20", '<path fill="currentColor" d="M6 8V6a4 4 0 0 1 8 0v2h.5A1.5 1.5 0 0 1 16 9.500v7a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 4 16.500v-7A1.500 1.500 0 0 1 5.500 8H6Zm1.800 0h4.400V6a2.200 2.200 0 0 0-4.400 0v2Z"/>');
+  const logo = () => { const s = dibujo("0 0 800 440", '<use href="/assets/img/logo.svg#logo"/>'); s.classList.add("logo"); return s; };
   let listo = false, pintada = 0; // si ya se vio la primera pantalla, y cuándo se pintó la de ahora
-  function pantalla({ avance, pie }, ...hijos) {
-    $("#avance").hidden = !avance; $("#pasos").hidden = !pie; falla.hidden = true;
+  function pantalla({ avance, pie, entrada }, ...hijos) {
+    contenido.classList.toggle("entrada", !!entrada);
+    $("#avance").hidden = !avance; $("#pasos").hidden = !pie; atras.hidden = paso === "partes"; if (!dudoso) avisa("");
     contenido.replaceChildren(...hijos.flat(Infinity).filter(Boolean));
     contenido.setAttribute("aria-busy", "false");
     const t = $("h1", contenido); t.tabIndex = -1; t.id = "titulo";
@@ -328,57 +352,74 @@
   /* Un doble toque en «Siguiente» caía en la pregunta nueva y se la brincaba. Con teclado, detail es 0. */
   document.addEventListener("click", (e) => { if (e.detail && Date.now() - pintada < 400 && e.target.closest("main, .pasos")) { e.preventDefault(); e.stopPropagation(); } }, true);
 
+  /* Una raya por parte, llena según lo que ya contestó. Al tocar el nombre se ven todas. */
+  function avance(aqui) {
+    const l = lasSuyas(), partes = [...new Set(l.map((x) => x.parte))], hechas = l.filter(contestada).length, ciento = Math.round((100 * hechas) / l.length);
+    $("#donde").textContent = aqui || "Todas las partes"; $("#donde").setAttribute("aria-label", aqui ? `${aqui}, parte ${partes.indexOf(aqui) + 1} de ${partes.length}. Ver todas` : "Todas las partes"); $("#donde").disabled = !aqui;
+    $("#barra").replaceChildren(...partes.map((x) => { const s = l.filter((y) => y.parte === x); return h("i", { class: x === aqui ? "aqui" : null, style: `--va: ${Math.round((100 * s.filter(contestada).length) / s.length)}%` }); }));
+    $("#barra").setAttribute("aria-valuenow", ciento); $("#barra").setAttribute("aria-valuetext", `${ciento} %, ${hechas} de ${l.length}`);
+    $("#ciento").textContent = aqui ? `${ciento} %` : "";
+    if (!aqui) $("#donde").textContent = `${hechas} de ${l.length}, el ${ciento} %`;
+  }
+  /* Sus respuestas por partes, plegadas. Sirve a la mitad para brincar y al final para revisar. */
+  function porPartes(abierta) {
+    const l = lasSuyas();
+    return [...new Set(l.map((x) => x.parte))].map((parte) => {
+      const suyas = l.filter((x) => x.parte === parte), faltan = suyas.filter((x) => leFalta(x, R)).length;
+      return h("details", { class: "parte", open: parte === abierta }, h("summary", {}, h("h2", {}, parte), h("span", { class: faltan ? null : "lista" }, faltan ? `Falta${faltan > 1 ? "n" : ""} ${faltan}` : "Completa")),
+        suyas.map((x) => { const falta = leFalta(x, R), dice = guardada(x, R) ? "Ya está guardada." : VD_ENPALABRAS(x, R[x.id], R);
+          return h("button", { type: "button", class: "respuesta", "data-ir": x.id, onclick: () => ir(x.id, [[paso, x.id]]) }, h("strong", {}, x.pregunta), dice && h("span", { class: "dice" }, dice), (falta || !dice) && h("span", { class: falta && dice ? "falla" : "sin" }, falta || "Sin contestar")); }));
+    });
+  }
   function pintar() {
     const todas = lasSuyas(), p = actual();
-    condicionales = []; abrirFila = contar = () => {};
+    condicionales = []; cuentas = []; abrirFila = contar = () => {};
     if (paso === "inicio") {
       const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
-      return pantalla({}, h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
-        hechas ? h("p", {}, `Qué bueno que volviste. Llevas ${hechas} de ${todas.length}. Sigue donde te quedaste.`) : [
-          h("p", {}, "Queremos conocerte bien para que tu página conteste como lo harías tú. Con lo que nos cuentes, ella da tus precios, aparta tus fechas y prepara tus contratos. Tú te ocupas de tocar."),
-          h("p", {}, "Contesta como si lo platicaras. Casi todo es tocar una opción y, donde hay que escribir, puedes dictarle al teléfono. Si haces de todo, toma cerca de una hora. Se guarda solo y puedes hacerlo en ratos, con este mismo enlace y en este mismo teléfono.")],
-        R._borrado ? h("p", {}, "Lo personal que contestaste ya se borró.") : CONFIANZA.map((x) => h("p", {}, x)),
+      return pantalla({ entrada: true }, logo(), h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
+        hechas ? h("p", {}, `Llevas ${hechas} de ${todas.length}.`) : ["Con tus respuestas, tu página da precios, aparta fechas y cierra tratos por ti.", "Toma cerca de una hora y se guarda solo. Vuelve cuando quieras, en este mismo teléfono."].map((x) => h("p", {}, x)),
+        R._borrado ? h("p", {}, "Lo personal que contestaste ya se borró.") : h("p", { class: "con-candado" }, candado(), "Lo que lleva candado solo lo lee Claude y se borra."),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
           hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
     }
     if (paso === "fin") {
       const pide = porMandar(R), faltan = faltantes().length;
       const mensaje = `Hola, Emi. Ya contesté las preguntas de mi página. Te mando ${unir(pide.map((x) => x[1]))}.`;
-      return pantalla({}, h("h1", {}, faltan > 0 ? "Gracias, Vicente. Ya casi queda" : "Gracias, Vicente. Ya quedó"), h("div", { class: "pregunta" },
-        faltan > 0 && h("p", {}, faltan === 1 ? "Te faltó una pregunta que sí necesitamos. Con este mismo enlace la contestas cuando quieras." : `Te faltaron ${faltan} preguntas que sí necesitamos. Con este mismo enlace las contestas cuando quieras.`),
-        h("p", {}, `${R._borrado ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre con este enlace y se borra a más tardar el ${dias(borra)}.` : ""} Lo que escribamos de tu historia te lo enseñamos antes de publicarlo.`.trim()),
+      return pantalla({ entrada: true }, logo(), h("h1", {}, faltan > 0 ? "Ya casi, Vicente" : "Gracias, Vicente"), h("div", { class: "pregunta" },
         h("p", {}, "Ahora mándale esto a Emi por WhatsApp."),
         h("ul", { class: "conocido" }, pide.map((x) => h("li", {}, x[0]))),
-        h("p", {}, "De aquí en adelante, si alguien te busca por fuera, mándale el enlace de tu página. Si te cancelan o te cambian un día, avísale a Emi ese mismo día."),
-        h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan ? "Contestar lo que falta" : "Ver o cambiar mis respuestas"))));
+        h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan > 1 ? `Contestar las ${faltan} que faltan` : faltan ? "Contestar la que falta" : "Ver mis respuestas")),
+        h("p", { class: "nota" }, "Si alguien te busca por fuera, mándale tu página. Si te cambian o te cancelan un día, avísale a Emi ese mismo día."),
+        h("p", { class: "nota con-candado" }, candado(), R._borrado ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre y se borra a más tardar el ${dias(borra)}.` : "Lo personal ya no se abre con este enlace.")));
     }
-    if (paso === "revision") {
-      const faltan = faltantes(), hechas = todas.filter(contestada).length, partes = [...new Set(todas.map((x) => x.parte))];
-      $("#donde").textContent = "Revisión"; $("#barra").value = 1; sigue.textContent = terminado ? "Enviar los cambios" : "Enviar"; sigue.className = "boton";
-      const renglon = (x, dice, accion, de) => h("div", { class: "con-quitar" }, h("div", {}, h("p", {}, x.pregunta), h("p", { class: contestada(x) && de !== "falta" ? null : "sin" }, dice)), h("button", { type: "button", class: "enlace", "data-ir": de === "falta" ? null : x.id, "aria-label": `${accion}, ${x.pregunta}`, onclick: () => ir(x.id, [["revision", de === "falta" ? "" : x.id]]) }, accion));
-      const lista = (titulo, renglones) => renglones.length > 0 && h("section", {}, h("h2", {}, titulo), renglones);
-      return pantalla({ avance: true, pie: true }, h("h1", {}, "Revisa y envía"), h("p", { class: "nota" }, faltan.length ? `Contestaste ${hechas} de ${todas.length}. Puedes enviarlo así y terminar después.` : "Ya está todo lo que necesitamos. Puedes cambiar lo que quieras antes de enviarlo."),
-        todas.some((x) => x.borra && R[x.id] != null && contestada(x)) && h("p", { class: "nota" }, "Cuando lo envíes, lo personal ya no se vuelve a enseñar. Léelo ahora por si quieres cambiar algo."),
-        h("form", { id: "pregunta", class: "revision", novalidate: true, onsubmit: (e) => { e.preventDefault(); terminar(); } },
-          lista("Esto sí nos falta", faltan.map((x) => renglon(x, leFalta(x, R), contestada(x) ? "Completar" : "Contestar", "falta"))),
-          // Lo que no ha contestado y sí hace falta ya está arriba: aquí no se repite.
-          partes.map((parte) => lista(parte, todas.filter((x) => x.parte === parte && (contestada(x) || !x.obligatoria)).map((x) => renglon(x, guardada(x, R) ? "Ya está guardada y no se vuelve a enseñar." : VD_ENPALABRAS(x, R[x.id], R) || "Sin contestar", contestada(x) ? "Cambiar" : "Contestar"))))));
+    if (paso === "revision" || paso === "partes") {
+      const fin = paso === "revision", faltan = faltantes(); avance();
+      sigue.className = "boton"; sigue.textContent = !fin ? "Seguir donde iba" : faltan.length ? "Contestar lo que falta" : terminado ? "Enviar los cambios" : "Enviar";
+      if (R._paso !== "revision" && fin) { R._paso = "revision"; cambio("_paso"); }
+      const abierta = todas.find((x) => x.id === (fin ? "" : iba))?.parte || faltan[0]?.parte;
+      return pantalla({ avance: true, pie: true }, h("h1", {}, fin ? "Revisa y envía" : "Lo que llevas"), h("p", { class: "nota" }, fin && !faltan.length ? "Ya está todo. Toca una respuesta para cambiarla." : "Toca una respuesta para cambiarla."),
+        fin && todas.some((x) => x.borra && R[x.id] != null && contestada(x)) && h("p", { class: "nota con-candado" }, candado(), "Lo personal ya no se abre después de enviarlo."),
+        h("form", { id: "pregunta", class: "revision", novalidate: true, onsubmit: (e) => { e.preventDefault(); if (!fin) return ir(todas.some((x) => x.id === iba) ? iba : "revision"); if (!faltan.length) return terminar(); ir(faltan[0].id, [["faltan"]]); } }, porPartes(abierta),
+          fin && faltan.length > 0 && h("button", { type: "button", class: "enlace", onclick: terminar }, "Enviar así y terminar después")));
     }
     if (!p || !aplica(p, R)) return regreso.length ? volver() : ir(siguiente(p) || "revision", [], true); // dejó de aplicar: a la que sigue
     // El número es de su parte y la barra, de todo. Según lo que marca cambia cuántas le tocan, así que se cuenta otra vez con cada respuesta.
-    contar = () => { const l = lasSuyas(), deLaParte = l.filter((x) => x.parte === p.parte); $("#donde").textContent = `${p.parte}, ${deLaParte.indexOf(p) + 1} de ${deLaParte.length}`; $("#barra").value = (l.indexOf(p) + 1) / (l.length + 1); };
-    contar();
+    contar = () => { const suyas = lasSuyas().filter((x) => x.parte === p.parte); avance(p.parte); $("#cuenta").textContent = `${suyas.indexOf(p) + 1} de ${suyas.length}`; };
+    if (!regreso.length) iba = p.id;
     if (R._paso !== p.id) { R._paso = p.id; cambio("_paso"); }
     const ayuda = typeof p.ayuda === "function" ? p.ayuda(R) : p.ayuda, aviso = p.aviso && h("p", { class: "aviso-suave" }, p.aviso.texto);
     if (aviso) condicionales.push([aviso, () => p.aviso.si(R, suya(p))]);
-    pantalla({ avance: true, pie: true }, h("h1", {}, p.pregunta), marcaDe(p, R) && h("p", { class: "marca" }, marcaDe(p, R)), guardada(p, R) && h("p", { class: "aviso-suave" }, aMedias(p, R) ? "Esta la empezaste, pero aquí ya no se ve lo que llevabas. Contéstala completa, porque lo que pongas ahora toma el lugar de lo anterior." : "Esta ya la contestaste y está guardada, por eso sale vacía. Contéstala otra vez solo si quieres cambiar algo."), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
+    const nota = p.nota && h("p", { class: "nota" });
+    if (nota) cuentas.push([nota, () => p.nota(R, suya(p))]);
+    const explica = p.borra && h("p", { class: "aviso-suave", id: "explica", hidden: true }, CONFIANZA);
+    pantalla({ avance: true, pie: true }, h("div", { class: "cejilla" }, h("span", { id: "cuenta" }), p.borra ? h("button", { type: "button", "aria-label": "Personal", "aria-expanded": "false", "aria-controls": "explica", onclick: (e) => { explica.hidden = !explica.hidden; e.currentTarget.setAttribute("aria-expanded", String(!explica.hidden)); } }, candado()) : marcaDe(p, R) && h("span", { class: "publica" }, marcaDe(p, R))), explica, h("h1", {}, p.pregunta), guardada(p, R) && h("p", { class: "aviso-suave" }, aMedias(p, R) ? "La dejaste a medias y aquí ya no se ve. Contéstala completa." : "Ya está guardada, por eso sale vacía. Contéstala otra vez solo si quieres cambiarla."), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
       h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit(e) {
         e.preventDefault();
         if (R[p.id] == null && p.puesto) poner(p, p.puesto);
         if (hayDudas(p)) return;
         if (!leFalta(p, R)) quedaAMedias(p, false);
         avanzar();
-      } }, p.animo && h("p", { class: "aviso-suave" }, p.animo), p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt], i) => h("figure", {}, h("img", { src, alt, width: 300, height: 300 }), h("figcaption", {}, String(i + 1))))), p.arriba && h("ul", { class: "conocido" }, p.arriba(R).map((x) => h("li", {}, x))), dibujar[p.tipo](p), campos(p), p.nota && h("p", { class: "nota" }, p.nota), aviso && h("div", { "aria-live": "polite" }, aviso)));
+      } }, p.animo && h("p", { class: "aviso-suave" }, p.animo), p.fotos && h("div", { class: "fotos" }, p.fotos.map(([src, alt], i) => h("figure", {}, h("img", { src, alt, width: 300, height: 300 }), h("figcaption", {}, String(i + 1))))), p.arriba && h("ul", { class: "conocido" }, p.arriba(R).map((x) => h("li", {}, x))), dibujar[p.tipo](p), nota, campos(p), aviso && h("div", { "aria-live": "polite" }, aviso), !["confirma", "tabla"].includes(p.tipo) && comentario(p)));
     rotular();
   }
   async function terminar() {
@@ -409,13 +450,21 @@
   /* De vuelta a la revisión o a la tabla, en el renglón de donde salió. */
   function volver() {
     const [a, renglon] = regreso[regreso.length - 1];
+    if (a === "faltan") return ir("revision");
     ir(a, regreso.slice(0, -1));
     const b = renglon && $(`[data-ir="${renglon}"]`, contenido);
-    if (b) { b.scrollIntoView({ block: "center", behavior: "instant" }); b.focus({ preventScroll: true }); }
+    if (b) { const d = b.closest("details"); if (d) d.open = true; b.scrollIntoView({ block: "center", behavior: "instant" }); b.focus({ preventScroll: true }); }
   }
-  const avanzar = () => (regreso.length ? volver() : ir(siguiente(actual()) || "revision"));
+  /* Desde «Contestar lo que falta» va de una pendiente a otra y al final regresa a la revisión. */
+  function avanzar() {
+    if (regreso[0]?.[0] !== "faltan" || regreso.length > 1) return regreso.length ? volver() : ir(siguiente(actual()) || "revision");
+    const n = VD_PREGUNTAS.indexOf(actual()), otra = faltantes().find((x) => VD_PREGUNTAS.indexOf(x) > n);
+    return otra ? ir(otra.id, regreso) : ir("revision");
+  }
+  $("#donde").addEventListener("click", () => { if (!hayDudas(actual())) ir("partes"); });
   atras.addEventListener("click", () => {
     if (paso === "revision") return ir(lasSuyas().pop().id);
+    if (regreso[0]?.[0] === "faltan" && regreso.length < 2) return ir("revision");
     if (regreso.length) return volver();
     ir(siguiente(actual(), -1) || "inicio");
   });
@@ -434,7 +483,9 @@
     local.quitar((servidor._guardadas || []).filter((id) => !respaldo[id]?.fallo));
     conciliar(local.leer());
     guardar();
-    paso = terminado ? "fin" : "inicio";
+    // Si ya había empezado, se abre donde iba, sin pasar por la entrada.
+    const empezo = lasSuyas().some(contestada), aqui = lasSuyas().find((x) => x.id === R._paso);
+    paso = terminado ? "fin" : !empezo || R._borrado ? "inicio" : R._paso === "revision" ? "revision" : (aqui || lasSuyas().find((x) => !contestada(x)))?.id || "revision";
     history.replaceState({ paso, regreso }, "");
     pintar();
   }

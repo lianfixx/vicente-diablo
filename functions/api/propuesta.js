@@ -9,7 +9,7 @@ import { ritmo } from "../_ritmo.js";
 import { idiomaValido } from "../_stripe.js";
 import { avisar } from "../_avisos.js";
 import { limpiarPropuestas } from "../_propuesta.js";
-import { json, manejar, exigirMismoSitio, leerJSON, texto, parrafo, limpiarCorreo, correoValido, esObjeto, ahoraISO, aleatorio, fechaReal, fechaLarga, enSegundoPlano, Falla } from "../_util.js";
+import { json, manejar, exigirMismoSitio, leerJSON, texto, parrafo, limpiarCorreo, correoValido, esObjeto, ahoraISO, aleatorio, fechaReal, fechaLarga, hoyMexico, enSegundoPlano, Falla } from "../_util.js";
 
 const LUGAR = ["empresa", "ciudad", "cuando", "nombre"];
 /** Lo que no puede faltar según para qué es, además del correo. Lo que no esté en `CAMPOS` se busca en `DATOS`. */
@@ -18,7 +18,12 @@ const PIDE = {
   fiesta: ["ciudad", "nombre"], duda: ["nombre", "mas"], propina: ["presupuesto"],
 };
 /** Lo opcional y su tope. Una clave que no esté aquí no se guarda. */
-const DATOS = { formato: 120, duracion: 120, aforo: 120, sonido: 120, espacio: 120, hospedaje: 120, trato: 120, interes: 120, cancion: 120, uso: 120, presupuesto: 60, zona: 60, hora: 20, motivo: 60, contrato: 40 };
+const DATOS = {
+  desde: 10, hasta: 10, hora: 20, formato: 120, duracion: 120, aforo: 120, entrada: 60, espacio: 120, sonido: 120, hospedaje: 120, imagen: 60,
+  trato: 120, porciento: 6, presupuesto: 60, interes: 120, cancion: 120, uso: 120, puesto: 60, razon: 120, rfc: 20, regimen: 80, cp: 10, zona: 60, motivo: 60, contrato: 40,
+};
+const NEGOCIO = ["festival", "casino", "bar", "marca", "gobierno"];
+const ANIOS = 3; // con más anticipación que esto, la fecha está mal escrita
 /** Sin atender a la vez, en total y en un día: sin tope, un abuso desde muchas redes llenaría el panel y no dejaría de sonar el teléfono. */
 const MAXIMO = 150, MAXIMO_DIA = 60;
 const CAMPOS = ["para", "empresa", "ciudad", "cuando", "nombre", "correo", "telefono", "datos", "idioma"];
@@ -49,10 +54,17 @@ export const onRequestPost = manejar(async (contexto) => {
     correo: limpiarCorreo(d.correo), telefono: texto(d.telefono, 31), // uno más del máximo: recortarlo guardaría un número equivocado
     datos: JSON.stringify(opcionales), idioma: idiomaValido(d.idioma),
   };
+  // Las fechas de un negocio llegan del calendario: que existan, que falten por venir, que no sean de dentro de muchos años y que la última no sea antes que la primera.
+  const negocio = NEGOCIO.includes(para), { desde, hasta, porciento } = opcionales, hoy = hoyMexico(), tope = `${Number(hoy.slice(0, 4)) + ANIOS}${hoy.slice(4)}`;
+  const parece = (f) => /^\d{4,6}-\d\d-\d\d$/.test(f || ""), malas = negocio && [desde, parece(p.cuando) && p.cuando].some((f) => f && !(fechaReal(f) && f > hoy && f <= tope));
+  const sinFecha = negocio && hasta && !(fechaReal(hasta) && hasta <= tope && desde && hasta > desde), parte = porciento && !(/^\d{1,3}( ?%)?$/.test(porciento) && parseInt(porciento, 10) >= 1 && parseInt(porciento, 10) <= 100);
   const digitos = p.telefono.replace(/\D/g, "").length;
   const campos = [
     !para && "para",
     ...(PIDE[para] || LUGAR).filter((k) => (CAMPOS.includes(k) ? p[k].length < 2 : !opcionales[k])),
+    malas && "desde",
+    sinFecha && "hasta",
+    parte && "porciento",
     !(correoValido(p.correo) && p.correo.length <= 120) && "correo",
     p.telefono && !(digitos >= 8 && digitos <= 15 && p.telefono.length <= 30) && "telefono",
   ].filter(Boolean);

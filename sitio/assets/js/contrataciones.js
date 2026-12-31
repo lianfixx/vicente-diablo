@@ -1,5 +1,5 @@
 /*
- * Vicente Diablo · /contrataciones/. Cada púa cambia el título, el cielo, la foto, el video y lo que pide la carta.
+ * Vicente Diablo · /contrataciones/. Cada púa cambia el título, el cielo, la foto, el video y lo que pide la solicitud.
  * Lo que se manda se guarda en el panel (POST /api/propuesta). Las opciones viajan en español porque quien las lee es Vicente.
  */
 (function () {
@@ -19,6 +19,7 @@
     gobierno: { cielo: 5, video: MEXICO, alt: "foto.mexico", foto: dos("vicente-mexico-canta", 1600) },
     disquera: { cielo: 8, alt: "foto.retrato", foto: dos("vicente-retrato", 1200) }, // en lugar del video, su música
   };
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" });
   const elecciones = $$("input[name=para]"), quien = $("#p-quien");
   const para = () => elecciones.find((x) => x.checked).value;
   const elegir = (valor) => { const r = elecciones.find((x) => x.value === valor); if (r) r.checked = true; return Boolean(r); };
@@ -72,116 +73,205 @@
     vista = p;
   }
 
-  /* ---------- La carta ---------- */
+  /* ---------- La solicitud ---------- */
   const campo = (n) => document.getElementById(`p-${n}`);
-  const boton = $("#p-enviar"), falla = $("#p-falla"), listo = $("#p-listo"), encabezado = $("#carta-pie");
-  const DATOS = ["formato", "duracion", "aforo", "sonido", "espacio", "hospedaje", "trato", "interes", "cancion", "uso", "presupuesto"];
+  const boton = $("#p-enviar"), falla = $("#p-falla"), listo = $("#p-listo"), encabezado = $("#sol-pie"), resumen = $("#p-resumen");
+  const DATOS = ["formato", "duracion", "hora", "aforo", "entrada", "espacio", "sonido", "hospedaje", "imagen", "trato", "porciento", "interes", "cancion", "uso", "presupuesto", "puesto", "razon", "rfc", "regimen", "cp"];
   let enviando = false, clave = "";
-  const sirve = (n) => { const c = campo(n).closest("[data-para]"); return !c || c.dataset.para.split(" ").includes(para()); };
-  const valor = (n) => (sirve(n) ? campo(n).value.trim() : "");
-  const sinElegir = () => $$("select", forma).forEach((s) => s.classList.toggle("vacio", !s.value));
-  function pintarCarta() {
-    const p = para();
+  const elegido = (n) => $(`input[name=${n}]:checked`, forma)?.value || "";
+  const dias = () => $$("input[name=dia]:checked", forma).map((x) => x.value);
+  /** Se ve, así que cuenta. Lo que no se pide a quien contrata no se manda. (Ya mandada, el formulario completo se esconde y lo suyo sigue contando.) */
+  const sirve = (n) => { const tapa = campo(n).closest("[hidden]"); return !tapa || tapa === forma; };
+  const valor = (n) => (!sirve(n) ? "" : n === "formato" ? elegido("formato") : campo(n).value.trim());
+  const cantidad = () => { const v = valor("presupuesto").replace(/[\s$€]/g, "").replace(/[.,](?=\d{3}(?!\d))/g, "").replace(",", "."); return /^\d+(\.\d{1,2})?$/.test(v) ? Number(v) : NaN; };
+  const diaMas = (f, n) => { const d = new Date(`${f}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const manana = () => diaMas(hoy, 1), tope = `${Number(hoy.slice(0, 4)) + 3}${hoy.slice(4)}`; // más adelante, el año está mal escrito; el servidor usa el mismo
+  const larga = (f, l, conAnio = true) => { const d = new Date(`${f}T12:00:00Z`); return isNaN(d) ? f : new Intl.DateTimeFormat(l, { timeZone: "UTC", day: "numeric", month: "long", ...(conAnio && { year: "numeric" }) }).format(d); };
+  const lista = (partes, l) => { try { return new Intl.ListFormat(l).format(partes); } catch { return partes.join(", "); } };
+
+  /** El 4 de enero de 2027 fue lunes: de ahí salen los nombres de los días en cada idioma. */
+  const unDiaDe = (i) => `2027-01-${String(4 + i).padStart(2, "0")}`;
+
+  /** Lo que se ve depende de quién contrata, de cuántos días son y de cómo se paga. */
+  function acomodar() {
+    const p = para(), conFechas = p !== "disquera", modo = conFechas ? elegido("modo") : "sin", trato = campo("trato");
+    const ver = (n, si) => { const e = campo(n); (e.matches("fieldset, div") ? e : e.closest(".campo")).hidden = !si; };
     $$("main [data-para]").forEach((e) => { e.hidden = !e.dataset.para.split(" ").includes(p); });
-    const frase = (n, quienPide = p) => { $(`#p-${n}-d`).textContent = t(`carta.${n}.${quienPide}`); $(`#p-${n}-q`).textContent = t(`carta.${n}.que.${quienPide}`); };
-    frase("empresa"); frase("cuando"); frase("uso", p === "disquera" ? p : "marca");
-    campo("cuando").setAttribute("aria-required", String(p !== "disquera"));
-    // En dos columnas, lo último ocupa el lugar que quede.
-    campo("mas").parentElement.classList.toggle("entero", $$(".mas .hueco:not([hidden])").length % 2 === 1);
-    boton.textContent = enviando ? t("carta.enviando") : segun("frase.boton"); boton.setAttribute("aria-busy", String(enviando));
-    sinElegir();
+    // Una disquera no pide un día: su «para cuándo» va con la propuesta y el grupo de fechas no hace falta.
+    const plazo = campo("cuando").closest(".campo");
+    if (conFechas) campo("hora").closest(".campo").before(plazo); else campo("uso").closest(".campo").after(plazo);
+    campo("modo").closest(".grupo").hidden = !conFechas;
+    ver("desde", modo !== "sin"); ver("hasta", /varios|semana/.test(modo)); ver("dias", modo === "semana"); ver("cuando", modo === "sin");
+    ver("porciento", /orcentaje/.test(trato.value) && sirve("trato"));
+    ver("fiscal", campo("factura").checked);
+    // Los campos van en filas parejas: con tres, tres columnas; si sobra uno, ocupa la fila.
+    $$(".datos", forma).forEach((g) => {
+      const suyos = [...g.children].filter((e) => e.matches(".campo:not(.campo-ancho)") && !e.hidden);
+      g.dataset.n = suyos.length; suyos.forEach((e, i) => e.classList.toggle("ultimo", suyos.length % 2 === 1 && i === suyos.length - 1));
+    });
+    ocupado();
+  }
+  function pintarSolicitud() {
+    const p = para(), modo = p === "disquera" ? "sin" : elegido("modo");
+    acomodar();
+    const texto = (n, claveTexto) => { $(`#p-${n}-d`).textContent = t(claveTexto); };
+    texto("empresa", `sol.empresa.${p}`); texto("desde", modo === "uno" ? "sol.desde.uno" : "sol.desde"); texto("cuando", p === "disquera" ? "sol.cuando.disquera" : "sol.cuando");
+    const pide = (n, falta) => { campo(n).setAttribute("aria-required", String(falta)); $(".opcional", campo(n).closest(".campo")).hidden = falta; };
+    pide("hasta", modo === "varios"); pide("cuando", p !== "disquera");
+    $("#sol-t").textContent = segun("sol.titulo"); $("#g-evento").textContent = segun("sol.evento");
+    $$("input[name=dia]", forma).forEach((x, i) => { const f = unDiaDe(i), nombre = x.nextElementSibling; nombre.textContent = enPalabras(f, { weekday: "short" }).replace(".", ""); x.setAttribute("aria-label", enPalabras(f, { weekday: "long" })); });
+    ["desde", "hasta"].forEach((n) => { campo(n).max = tope; });
+    const de = campo("desde").value; campo("desde").min = manana(); campo("hasta").min = de.length === 10 && de >= manana() && de < tope ? diaMas(de, 1) : manana();
+    $("#p-listo-p").textContent = t("sol.listo.p", { correo: valor("correo") }); $("#p-listo-r").textContent = enUnRenglon(); // la confirmación también cambia de idioma
+    boton.textContent = enviando ? t("sol.enviando") : segun("frase.boton"); boton.setAttribute("aria-busy", String(enviando));
+    resumir();
+  }
+  /** Los días ya vendidos o cerrados salen de la agenda. Se avisa; la solicitud se puede mandar igual. */
+  function ocupado() {
+    const suyo = sirve("desde") && elegido("modo") === "uno" && estado.ocupadas.includes(campo("desde").value);
+    $("#p-ocupado").hidden = !suyo;
   }
 
-  /** Un correo largo se aprieta para que se lea completo: la letra del sitio tiene anchos más angostos. */
-  function ajustar(e) {
-    e.style.fontStretch = "";
-    for (const ancho of ["85%", "72%", "62%"]) { if (e.scrollWidth <= e.clientWidth) break; e.style.fontStretch = ancho; }
+  /** Cuándo es, en palabras. Con `l` en español va a Vicente; en el idioma de la página, al resumen. */
+  function cuando(l, frase) {
+    if (para() === "disquera" || elegido("modo") === "sin") return valor("cuando");
+    // El año se dice una vez si es el mismo.
+    const inicio = valor("desde"), fin = valor("hasta"), de = inicio && larga(inicio, l, inicio.slice(0, 4) !== fin.slice(0, 4)), a = fin && larga(fin, l);
+    if (!de || elegido("modo") === "uno") return de;
+    const tramo = a ? frase("sol.del", { a: de, b: a }) : frase("sol.desdeel", { a: de });
+    if (elegido("modo") !== "semana") return tramo;
+    const nombres = $$("input[name=dia]", forma).map((x, i) => x.checked && new Intl.DateTimeFormat(l, { timeZone: "UTC", weekday: "long" }).format(new Date(`${unDiaDe(i)}T12:00:00Z`))).filter(Boolean);
+    return [lista(nombres, l), tramo].filter(Boolean).join(", ");
   }
-  const renglones = $$("input:not([type=checkbox])", forma);
-  renglones.forEach((e) => e.addEventListener("input", () => ajustar(e)));
-  addEventListener("resize", () => renglones.forEach(ajustar));
+  const enEspanol = (claveTexto, v) => Object.entries(v).reduce((s, [k, x]) => s.replace(`{${k}}`, x), window.VD_TEXTOS_MAS.es[claveTexto]);
+  const visto = (n) => { if (!sirve(n) || !valor(n)) return ""; const e = campo(n); return n === "formato" ? $("input[name=formato]:checked", forma).nextElementSibling.textContent : e.options ? e.selectedOptions[0].textContent : e.value.trim(); };
+  /** Lo pedido en un renglón, para revisarlo antes de mandarlo. Aparece cuando ya hay algo que revisar. */
+  function enUnRenglon() {
+    const dinero = cantidad(), partes = [[visto("empresa"), visto("ciudad")].filter(Boolean).join(", "), visto("interes"), visto("cancion"), cuando(VD.local, t), visto("hora"), valor("formato") !== "Que él proponga" && visto("formato"), visto("duracion"), visto("aforo") && `${$("#p-aforo-d").textContent}, ${visto("aforo").toLowerCase()}`, [visto("trato"), valor("porciento") && `${valor("porciento")} %`].filter(Boolean).join(", "), dinero > 0 && VD.dinero(Math.round(dinero * 100), campo("moneda").value.toLowerCase())];
+    return partes.filter(Boolean).map((x) => x[0].toUpperCase() + x.slice(1)).join(". ").replace(/\.?$/, ".");
+  }
+  function resumir() {
+    resumen.hidden = !(valor("empresa") && (valor("ciudad") || valor("interes")) && (cuando(VD.local, t) || para() === "disquera"));
+    if (!resumen.hidden) $("p", resumen).textContent = enUnRenglon();
+  }
 
   /* ---------- Lo que falta ---------- */
-  const corto = (n) => () => valor(n).length < 2;
+  const corto = (n) => () => sirve(n) && valor(n).length < 2, fechaMala = (n) => sirve(n) && (campo(n).validity.badInput || !valor(n)), fuera = (n) => valor(n).length > 10 || valor(n) > tope;
   const mal = {
-    interes: () => !valor("interes"), empresa: corto("empresa"), ciudad: corto("ciudad"), cuando: corto("cuando"), nombre: corto("nombre"),
+    empresa: corto("empresa"), interes: () => sirve("interes") && !valor("interes"), ciudad: corto("ciudad"),
+    dias: () => sirve("dias") && !dias().length,
+    desde: () => fechaMala("desde") || (sirve("desde") && (valor("desde") < manana() || fuera("desde"))),
+    hasta: () => sirve("hasta") && (elegido("modo") === "varios" || campo("hasta").value || campo("hasta").validity.badInput ? fechaMala("hasta") || valor("hasta") <= valor("desde") || fuera("hasta") : false),
+    cuando: () => para() !== "disquera" && corto("cuando")(), hora: () => sirve("hora") && campo("hora").validity.badInput,
+    porciento: () => sirve("porciento") && !(/^\d{1,3}$/.test(valor("porciento")) && Number(valor("porciento")) >= 1 && Number(valor("porciento")) <= 100),
+    presupuesto: () => Boolean(valor("presupuesto")) && !(cantidad() > 0), nombre: corto("nombre"),
     correo: () => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(valor("correo")),
     telefono: () => { const v = valor("telefono"), n = v.replace(/\D/g, "").length; return Boolean(v) && (n < 8 || n > 15); },
   };
-  const revisar = () => (para() === "disquera" ? ["interes", "empresa", "nombre", "correo", "telefono"] : ["empresa", "ciudad", "cuando", "nombre", "correo", "telefono"]);
+  const REVISA = Object.keys(mal);
   function marcar(n, esta) {
-    const p = $(`#p-${n}-f`);
-    campo(n).setAttribute("aria-invalid", String(esta)); p.hidden = !esta; p.textContent = esta ? t(`carta.falta.${n}`) : "";
+    const p = $(`#p-${n}-f`), e = campo(n);
+    (n === "dias" ? $$("input", e) : [e]).forEach((x) => x.setAttribute("aria-invalid", String(esta)));
+    p.hidden = !esta; p.textContent = esta ? t(`sol.falta.${n}`) : "";
   }
-  function ir(n) { const cajon = campo(n).closest("details"); if (cajon) cajon.open = true; campo(n).focus(); }
+  const enFalta = (n) => !$(`#p-${n}-f`).hidden;
+  const ir = (n) => (n === "dias" ? $("input", campo(n)) : campo(n)).focus();
   function decir(texto) { falla.dataset.clave = texto; falla.hidden = !texto; falla.textContent = texto ? t(texto) : ""; }
-  Object.keys(mal).forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
-  forma.addEventListener("change", sinElegir);
+  forma.addEventListener("input", (e) => {
+    if (e.target.name === "para" || e.target === quien) return;
+    REVISA.forEach((n) => { if (enFalta(n)) marcar(n, mal[n]()); });
+    resumir(); guardar();
+  });
+  forma.addEventListener("change", (e) => {
+    if (["modo", "trato", "factura", "desde"].includes(e.target.name)) { pintarSolicitud(); REVISA.forEach((n) => { if (enFalta(n) && !mal[n]()) marcar(n, false); }); }
+    guardar();
+  });
 
   /* ---------- Elegir ---------- */
   // Lo que se elige queda en la dirección: al recargar, al volver o al copiarla abre igual, y no como venía en el enlace.
   const direccion = () => history.replaceState(history.state, "", `${location.pathname}?para=${para()}${location.hash}`);
-  const cambiar = () => { direccion(); if (!listo.hidden) otra(); Object.keys(mal).forEach((n) => marcar(n, false)); decir(""); pintarPortada(); pintarCarta(); };
+  const cambiar = () => { direccion(); if (!listo.hidden) otra(); REVISA.forEach((n) => marcar(n, false)); decir(""); pintarPortada(); pintarSolicitud(); };
   elecciones.forEach((r) => {
     r.addEventListener("change", cambiar);
-    // Enter sobre una púa lleva a la carta; sin esto, el navegador intentaría mandarla vacía.
-    r.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); alaCarta(true); } });
+    // Enter sobre una púa lleva a la solicitud; sin esto, el navegador intentaría mandarla vacía.
+    r.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); alaSolicitud(true); } });
     // La foto se pide en cuanto alguien se acerca a la púa: al tocarla ya está.
     r.parentElement.addEventListener("pointerenter", () => traerFoto(r.value), { once: true });
   });
   quien.addEventListener("change", () => { if (elegir(quien.value)) cambiar(); });
   addEventListener("load", () => setTimeout(() => Object.keys(QUIEN).forEach(traerFoto), 1200));
 
-  /** Lleva a la carta. En computadora deja el cursor en el primer renglón que se escribe; en el teléfono no, para que no salte el teclado. */
-  function alaCarta(conTeclado = false) {
+  /** Lleva a la solicitud. En computadora deja el cursor en lo primero que se escribe; en el teléfono no, para que no salte el teclado. */
+  function alaSolicitud(conTeclado = false) {
     if (!listo.hidden) otra();
     $("#propuesta").scrollIntoView({ block: "start" });
     if (conTeclado || (anchas.matches && conRaton.matches)) campo("empresa").focus({ preventScroll: true });
   }
-  $("#proponer").addEventListener("click", (e) => { e.preventDefault(); alaCarta(e.detail === 0); });
+  $("#proponer").addEventListener("click", (e) => { e.preventDefault(); alaSolicitud(e.detail === 0); });
+
+  /* ---------- Lo escrito no se pierde ---------- */
+  // Vive en esta pestaña y se borra al mandarla o al cerrarla.
+  const LLAVE = "vd-solicitud", escribibles = () => $$("input, select, textarea", forma).filter((e) => e.name && e.name !== "para" && e.name !== "sitio" || e.id === "p-moneda");
+  const nombreDe = (e) => (/radio|checkbox/.test(e.type) ? `${e.name}=${e.value}` : e.id);
+  function guardar() { try { sessionStorage.setItem(LLAVE, JSON.stringify(Object.fromEntries(escribibles().map((e) => [nombreDe(e), /radio|checkbox/.test(e.type) ? e.checked : e.value])))); } catch { /* sin almacenamiento */ } }
+  const olvidar = () => { try { sessionStorage.removeItem(LLAVE); } catch { /* sin almacenamiento */ } };
+  let monedaTocada = false;
+  try {
+    const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
+    if (g) { escribibles().forEach((e) => { const v = g[nombreDe(e)]; if (v === undefined) return; if (/radio|checkbox/.test(e.type)) e.checked = v === true; else e.value = v; }); monedaTocada = true; }
+  } catch { /* nada guardado */ }
+  // Con una cantidad ya escrita, cambiar de idioma no la convierte en otra moneda.
+  ["moneda", "presupuesto"].forEach((n) => campo(n).addEventListener("input", () => { monedaTocada = true; }));
 
   /* ---------- Mandar ---------- */
-  /** Una clave por propuesta: si la respuesta no llega y se manda otra vez, no se guarda dos veces. */
+  /** Una clave por solicitud: si la respuesta no llega y se manda otra vez, no se guarda dos veces. */
   const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   forma.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (enviando) return;
     decir("");
-    const faltan = revisar().filter((n) => mal[n]());
-    revisar().forEach((n) => marcar(n, faltan.includes(n)));
+    const faltan = REVISA.filter((n) => mal[n]());
+    REVISA.forEach((n) => marcar(n, faltan.includes(n)));
     if (faltan.length) { ir(faltan[0]); return; }
-    enviando = true; clave = clave || nuevaClave(); pintarCarta();
+    enviando = true; clave = clave || nuevaClave(); pintarSolicitud();
+    const unDia = sirve("desde") && elegido("modo") === "uno", datos = Object.fromEntries(DATOS.map((n) => [n, valor(n)]).filter(([, v]) => v));
+    if (datos.presupuesto) datos.presupuesto = `${cantidad().toLocaleString("es-MX", { minimumFractionDigits: cantidad() % 1 ? 2 : 0 })} ${campo("moneda").value}`;
+    if (datos.porciento) datos.porciento += " %";
+    if (sirve("desde") && !unDia) Object.assign(datos, { desde: valor("desde"), ...(valor("hasta") && { hasta: valor("hasta") }) });
     try {
       await VD.enviar("/api/propuesta", {
-        para: para(), empresa: valor("empresa"), ciudad: valor("ciudad"), cuando: valor("cuando"), nombre: valor("nombre"), correo: valor("correo"), telefono: valor("telefono"),
-        datos: { ...Object.fromEntries(DATOS.map((n) => [n, valor(n)]).filter(([, v]) => v)), factura: sirve("factura") && campo("factura").checked, mas: valor("mas") },
+        para: para(), empresa: valor("empresa"), ciudad: valor("ciudad"), nombre: valor("nombre"), correo: valor("correo"), telefono: valor("telefono"),
+        cuando: unDia ? valor("desde") : cuando("es-MX", enEspanol).replace(/^./, (x) => x.toUpperCase()),
+        datos: { ...datos, factura: campo("factura").checked, mas: valor("mas") },
         idioma: VD.idioma, sitio: $("#p-sitio").value, clave,
       });
-      enviando = false; clave = ""; pintarCarta();
+      enviando = false; clave = ""; olvidar();
+      pintarSolicitud();
       forma.hidden = encabezado.hidden = true; listo.hidden = false; $("#propuesta").scrollIntoView({ block: "start" }); $("h2", listo).focus({ preventScroll: true });
     } catch (error) {
-      enviando = false; pintarCarta();
-      const campos = (error.cuerpo?.campos || []).filter((n) => mal[n]);
+      enviando = false; pintarSolicitud();
+      const campos = (error.cuerpo?.campos || []).filter((n) => mal[n] && sirve(n));
       if (error.codigo === "datos" && campos.length) { campos.forEach((n) => marcar(n, true)); ir(campos[0]); return; }
-      decir(error.codigo === "ritmo" ? "carta.error.ritmo" : "carta.error"); falla.scrollIntoView({ block: "center" });
+      decir(error.codigo === "ritmo" ? "sol.error.ritmo" : "sol.error"); falla.scrollIntoView({ block: "center" });
     }
   });
   function otra() {
     listo.hidden = true; forma.hidden = encabezado.hidden = false;
-    // Quien escribe es la misma persona: se quedan su nombre y sus datos de contacto.
-    ["empresa", "ciudad", "cuando", "mas", ...DATOS].forEach((n) => { if (campo(n).options) campo(n).selectedIndex = 0; else campo(n).value = ""; });
-    campo("factura").checked = false; pintarCarta(); renglones.forEach(ajustar);
+    // Quien escribe es la misma persona: se quedan su nombre, sus datos de contacto y los de su factura.
+    const suyos = ["nombre", "puesto", "correo", "telefono", "razon", "rfc", "regimen", "cp", "moneda"].map((n) => campo(n));
+    escribibles().forEach((e) => { if (suyos.includes(e)) return; if (e.options) e.selectedIndex = 0; else if (e.type === "checkbox") e.checked = false; else if (e.type === "radio") e.checked = /^(uno|Que él proponga)$/.test(e.value); else e.value = ""; });
+    pintarSolicitud();
   }
   $("#p-otra").addEventListener("click", () => { otra(); $("#propuesta").scrollIntoView({ block: "start" }); campo("empresa").focus({ preventScroll: true }); });
 
   /* ---------- Dónde lo han programado ---------- */
   // Las fechas del panel se suman sin repetir las que ya están. «Boletos» se quita cuando la fecha pasó.
-  const lista = $("#donde-lista"), hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" });
-  const escritas = $$("[data-fecha]", lista).map((e) => { if (e.dataset.fecha < hoy) $("u", e)?.remove(); return e.dataset.fecha; });
+  const lugares = $("#donde-lista");
+  const escritas = $$("[data-fecha]", lugares).map((e) => { if (e.dataset.fecha < hoy) $("u", e)?.remove(); return e.dataset.fecha; });
   const crear = (etiqueta, texto) => Object.assign(document.createElement(etiqueta), { textContent: texto || "" });
   function pintarFechas() {
-    $$(".del-panel", lista).forEach((e) => e.remove());
-    lista.prepend(...estado.conciertos.filter((c) => !escritas.includes(c.fecha)).map((c) => {
+    $$(".del-panel", lugares).forEach((e) => e.remove());
+    lugares.prepend(...estado.conciertos.filter((c) => !escritas.includes(c.fecha)).map((c) => {
       const li = crear("li"), conEnlace = /^https:\/\//.test(c.enlace || ""), a = crear(conEnlace ? "a" : "div"), datos = crear("span");
       li.className = "del-panel"; datos.append(crear("span", enPalabras(c.fecha, { day: "numeric", month: "long", year: "numeric" })));
       if (conEnlace) { a.href = c.enlace; a.target = "_blank"; a.rel = "noopener"; if (c.fecha >= hoy) datos.append(crear("u", t("fechas.enlace"))); }
@@ -193,8 +283,9 @@
   if (location.search) direccion();
   document.fonts?.ready.then(medir);
   pintores.push(() => {
-    pintarPortada(); pintarCarta(); pintarFechas();
+    if (!monedaTocada) campo("moneda").value = VD.moneda.toUpperCase();
+    pintarPortada(); pintarSolicitud(); pintarFechas();
     if (!falla.hidden) decir(falla.dataset.clave);
-    Object.keys(mal).forEach((n) => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, true); });
+    REVISA.forEach((n) => { if (enFalta(n)) marcar(n, true); });
   });
 })();

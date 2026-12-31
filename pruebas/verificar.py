@@ -42,7 +42,7 @@ def enlaces():
         texto = pagina.read_text(encoding="utf-8")
         rel = pagina.relative_to(RAIZ)
         for ref in re.findall(r'(?:href|src)="([^"]+)"', texto):
-            if re.match(r"(https?:|mailto:|tel:|#|data:)", ref):
+            if re.match(r"(https?:|mailto:|tel:|#|data:|/api/)", ref):  # /api/ lo contestan las funciones
                 continue
             total += 1
             ruta = ref.split("#")[0].split("?")[0]

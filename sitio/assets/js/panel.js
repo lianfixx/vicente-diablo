@@ -413,11 +413,10 @@
     const q = D.cuestionario, r = q?.respuestas || {};
     return [
       !q?.terminado ? "Vicente no ha mandado el cuestionario." : ["trato", "trato_cancelas", "tabla", "permiso"].some((k) => r[k]?.ok !== true) && "Vicente no ha aceptado todo lo del cuestionario.",
-      q?.terminado && r.sin_preguntar?.op !== "Sí, confírmenla" && "Vicente pidió que se espere su respuesta antes de confirmar una fecha, y con los cobros encendidos se aparta sola.",
       // La reserva en línea no conoce estas reglas suyas: mientras tanto, se dicen y se cuidan a mano.
       Object.values(r.aviso || {}).includes("1 mes") && "Vicente pide un mes de aviso para algunos formatos, y en línea se puede apartar con 15 días.",
-      r.ocupado?.semana?.length > 0 && !r.ocupado.semana.includes("Ninguno") && `Vicente no toca en ${VD_REGLAS.unir(r.ocupado.semana.map((x) => x.toLowerCase()))}. Bloquea esos días en la agenda.`,
-      r.ocupado?.fijas?.trim() && "Vicente ya toca cada semana en algún lugar. Bloquea esos días en la agenda.",
+      r.ritmo?.semana?.length > 0 && !r.ritmo.semana.includes("Ninguno") && `Vicente no toca en ${VD_REGLAS.unir(r.ritmo.semana.map((x) => x.toLowerCase()))}. Bloquea esos días en la agenda.`,
+      r.ritmo?.fijas?.length > 0 && !r.ritmo.fijas.includes("Ninguno") && "Vicente ya toca cada semana en algún lugar. Bloquea esos días en la agenda.",
       r.fechas_altas?.ops?.length > 0 && !r.fechas_altas.ops.includes("Ninguna") && "En las fechas en que Vicente cobra más, en línea se aparta al precio normal. Bloquéalas en la agenda y contéstalas tú.",
       !D.ajustes.domicilio && "Falta poner el domicilio de Vicente, que la ley pide mostrar antes de que alguien pague. Va en Ajustes.",
       !D.ajustes.telefono && "Falta un teléfono para aclaraciones, que la ley también pide. Pon uno de trabajo, no el personal de Vicente. Va en Ajustes.",
@@ -718,14 +717,18 @@
 
   /* ---------- Solicitudes: precios para fiestas, propuestas de negocios, dudas y propinas pendientes ---------- */
   const PARA = { fiesta: "Fiesta particular", festival: "Festival o foro", casino: "Casino u hotel", bar: "Bar o antro", marca: "Marca o empresa", gobierno: "Gobierno o causa", disquera: "Disquera o editora", duda: "Duda o aclaración", propina: "Propina" };
-  const CFDI = "La necesita. Antes de que pague, pídele RFC, nombre o razón social, régimen fiscal y código postal. El recibo de Stripe no es una factura fiscal.";
-  const PIDE = { motivo: "Motivo", interes: "Interés", cancion: "Canción", uso: "Uso", zona: "Zona", hora: "Hora", formato: "Formato", duracion: "Tiempo", aforo: "Cupo", sonido: "Sonido", espacio: "Espacio", hospedaje: "Hospedaje", trato: "Trato", presupuesto: "Ofrece" };
+  /** Lo que hace falta para la factura: lo que ya mandó no se le vuelve a pedir. */
+  const FISCAL = { rfc: "RFC", razon: "nombre o razón social", regimen: "régimen fiscal", cp: "código postal" };
+  const cfdi = (d) => { const falta = Object.keys(FISCAL).filter((k) => !d[k]).map((k) => FISCAL[k]); return `La necesita${falta.length ? `. Antes de que pague, pídele ${enLista(falta)}` : " y ya mandó sus datos"}. El recibo de Stripe no es una factura fiscal.`; };
+  const PIDE = { motivo: "Motivo", interes: "Interés", cancion: "Canción", uso: "Uso", zona: "Zona", desde: "Primer día", hasta: "Último día", hora: "Hora", formato: "Formato", duracion: "Tiempo", aforo: "Público", entrada: "Entrada", espacio: "Escenario", sonido: "Sonido y luces", hospedaje: "Viaje y hospedaje", imagen: "Uso de imagen", trato: "Pago", porciento: "Porcentaje", presupuesto: "Ofrece", razon: "Razón social", rfc: "RFC", regimen: "Régimen fiscal", cp: "Código postal" };
+  /** Lo que escribió, renglón por renglón y con las fechas en palabras. */
+  const loPedido = (d, sin = []) => Object.entries(PIDE).filter(([k]) => d[k] && !sin.includes(k)).map(([k, nombre]) => [nombre, esFecha(d[k]) ? mayuscula(fechaCorta(d[k])) : d[k]]);
   /* [saludo, asunto] según lo que pidió. {de} es la empresa o, en una fiesta, el lugar. */
   const GRACIAS = {
-    es: { negocio: ["Hola, {nombre}. Recibimos tu solicitud de cotización de Vicente Diablo para {de}. Gracias por escribir. ¿Cuándo te queda bien platicarla?", "Tu solicitud de cotización de Vicente Diablo"], disquera: ["Hola, {nombre}. Recibimos tu propuesta de {de} para Vicente Diablo. Gracias por escribir. ¿Cuándo te queda bien platicarla?", "Tu propuesta para Vicente Diablo"], fiesta: ["Hola, {nombre}. Recibimos tu solicitud para llevar a Vicente Diablo a {de}. Gracias por escribir.", "Vicente Diablo en tu fiesta"], duda: ["Hola, {nombre}. Recibimos tu mensaje sobre Vicente Diablo. Gracias por escribir.", "Tu mensaje sobre Vicente Diablo"], propina: ["Hola. Ya puedes dejarle tu propina a Vicente Diablo aquí {enlace}", "Tu propina para Vicente Diablo"] },
-    en: { negocio: ["Hello, {nombre}. We received your request for a Vicente Diablo quote for {de}. Thank you for writing. When would be a good time to talk about it?", "Your quote request for Vicente Diablo"], disquera: ["Hello, {nombre}. We received your proposal from {de} for Vicente Diablo. Thank you for writing. When would be a good time to talk about it?", "Your proposal for Vicente Diablo"], fiesta: ["Hello, {nombre}. We received your request to have Vicente Diablo play in {de}. Thank you for writing.", "Vicente Diablo at your party"], duda: ["Hello, {nombre}. We received your message about Vicente Diablo. Thank you for writing.", "Your message about Vicente Diablo"], propina: ["Hello. You can now leave Vicente Diablo your tip here {enlace}", "Your tip for Vicente Diablo"] },
-    nl: { negocio: ["Hallo {nombre}. We hebben je aanvraag voor een offerte van Vicente Diablo voor {de} ontvangen. Bedankt voor je bericht. Wanneer komt het je uit om erover te praten?", "Je offerteaanvraag voor Vicente Diablo"], disquera: ["Hallo {nombre}. We hebben je voorstel van {de} voor Vicente Diablo ontvangen. Bedankt voor je bericht. Wanneer komt het je uit om erover te praten?", "Je voorstel voor Vicente Diablo"], fiesta: ["Hallo {nombre}. We hebben je aanvraag voor een optreden van Vicente Diablo in {de} ontvangen. Bedankt voor je bericht.", "Vicente Diablo op je feest"], duda: ["Hallo {nombre}. We hebben je bericht over Vicente Diablo ontvangen. Bedankt voor je bericht.", "Je bericht over Vicente Diablo"], propina: ["Hallo. Je kunt Vicente Diablo nu hier je fooi geven {enlace}", "Je fooi voor Vicente Diablo"] },
-    fr: { negocio: ["Bonjour {nombre}. Nous avons bien reçu votre demande de devis de Vicente Diablo pour {de}. Merci de nous avoir écrit. Quand pouvons-nous en parler ?", "Votre demande de devis pour Vicente Diablo"], disquera: ["Bonjour {nombre}. Nous avons bien reçu votre proposition de {de} pour Vicente Diablo. Merci de nous avoir écrit. Quand pouvons-nous en parler ?", "Votre proposition pour Vicente Diablo"], fiesta: ["Bonjour {nombre}. Nous avons bien reçu ta demande pour faire venir Vicente Diablo à {de}. Merci de nous avoir écrit.", "Vicente Diablo à ta fête"], duda: ["Bonjour {nombre}. Nous avons bien reçu ton message au sujet de Vicente Diablo. Merci de nous avoir écrit.", "Ton message au sujet de Vicente Diablo"], propina: ["Bonjour. Tu peux maintenant laisser ton pourboire à Vicente Diablo ici {enlace}", "Ton pourboire pour Vicente Diablo"] },
+    es: { negocio: ["Hola, {nombre}. Recibimos tu solicitud de cotización de Vicente Diablo para {de}. Gracias por escribir. Te mandamos la cotización con el enlace para apartar la fecha.", "Tu solicitud de cotización de Vicente Diablo"], disquera: ["Hola, {nombre}. Recibimos tu propuesta de {de} para Vicente Diablo. Gracias por escribir. La revisamos y te contestamos por este medio.", "Tu propuesta para Vicente Diablo"], fiesta: ["Hola, {nombre}. Recibimos tu solicitud para llevar a Vicente Diablo a {de}. Gracias por escribir.", "Vicente Diablo en tu fiesta"], duda: ["Hola, {nombre}. Recibimos tu mensaje sobre Vicente Diablo. Gracias por escribir.", "Tu mensaje sobre Vicente Diablo"], propina: ["Hola. Ya puedes dejarle tu propina a Vicente Diablo aquí {enlace}", "Tu propina para Vicente Diablo"] },
+    en: { negocio: ["Hello, {nombre}. We received your request for a Vicente Diablo quote for {de}. Thank you for writing. We will send you the quote with a link to book the date.", "Your quote request for Vicente Diablo"], disquera: ["Hello, {nombre}. We received your proposal from {de} for Vicente Diablo. Thank you for writing. We will review it and reply here.", "Your proposal for Vicente Diablo"], fiesta: ["Hello, {nombre}. We received your request to have Vicente Diablo play in {de}. Thank you for writing.", "Vicente Diablo at your party"], duda: ["Hello, {nombre}. We received your message about Vicente Diablo. Thank you for writing.", "Your message about Vicente Diablo"], propina: ["Hello. You can now leave Vicente Diablo your tip here {enlace}", "Your tip for Vicente Diablo"] },
+    nl: { negocio: ["Hallo {nombre}. We hebben je aanvraag voor een offerte van Vicente Diablo voor {de} ontvangen. Bedankt voor je bericht. We sturen je de offerte met een link om de datum vast te leggen.", "Je offerteaanvraag voor Vicente Diablo"], disquera: ["Hallo {nombre}. We hebben je voorstel van {de} voor Vicente Diablo ontvangen. Bedankt voor je bericht. We bekijken het en antwoorden je hier.", "Je voorstel voor Vicente Diablo"], fiesta: ["Hallo {nombre}. We hebben je aanvraag voor een optreden van Vicente Diablo in {de} ontvangen. Bedankt voor je bericht.", "Vicente Diablo op je feest"], duda: ["Hallo {nombre}. We hebben je bericht over Vicente Diablo ontvangen. Bedankt voor je bericht.", "Je bericht over Vicente Diablo"], propina: ["Hallo. Je kunt Vicente Diablo nu hier je fooi geven {enlace}", "Je fooi voor Vicente Diablo"] },
+    fr: { negocio: ["Bonjour {nombre}. Nous avons bien reçu votre demande de devis de Vicente Diablo pour {de}. Merci de nous avoir écrit. Nous vous enverrons le devis avec un lien pour réserver la date.", "Votre demande de devis pour Vicente Diablo"], disquera: ["Bonjour {nombre}. Nous avons bien reçu votre proposition de {de} pour Vicente Diablo. Merci de nous avoir écrit. Nous l’étudions et vous répondons ici.", "Votre proposition pour Vicente Diablo"], fiesta: ["Bonjour {nombre}. Nous avons bien reçu ta demande pour faire venir Vicente Diablo à {de}. Merci de nous avoir écrit.", "Vicente Diablo à ta fête"], duda: ["Bonjour {nombre}. Nous avons bien reçu ton message au sujet de Vicente Diablo. Merci de nous avoir écrit.", "Ton message au sujet de Vicente Diablo"], propina: ["Bonjour. Tu peux maintenant laisser ton pourboire à Vicente Diablo ici {enlace}", "Ton pourboire pour Vicente Diablo"] },
   };
   const propuestas = () => D.propuestas || [];
   const deDonde = (p) => [p.empresa, p.ciudad].filter(Boolean).join(", ");
@@ -741,6 +744,21 @@
     texto: atendida ? `La solicitud de ${deQuien(p)} quedó como atendida.` : `La solicitud de ${deQuien(p)} volvió a quedar sin atender.`,
     extra: atendida ? () => h("button", { type: "button", class: "enlace", onclick: (e) => marcar(p, false, e.currentTarget) }, "Deshacer") : null,
   }));
+  /* Lo que ya se sabe de la solicitud entra a la cotización, en el idioma de quien la va a leer. El precio siempre se escribe a mano. */
+  const INCLUYE = {
+    es: { solo: "Vicente Diablo solo", duo: "Vicente Diablo a dúo", trio: "Vicente Diablo en trío", banda: "Vicente Diablo con banda", tiempo: ["45 minutos", "1 hora", "1 hora y media", "2 horas", "3 horas"] },
+    en: { solo: "Vicente Diablo solo", duo: "Vicente Diablo as a duo", trio: "Vicente Diablo as a trio", banda: "Vicente Diablo with his band", tiempo: ["45 minutes", "1 hour", "1 hour and a half", "2 hours", "3 hours"] },
+    nl: { solo: "Vicente Diablo solo", duo: "Vicente Diablo als duo", trio: "Vicente Diablo als trio", banda: "Vicente Diablo met band", tiempo: ["45 minuten", "1 uur", "anderhalf uur", "2 uur", "3 uur"] },
+    fr: { solo: "Vicente Diablo en solo", duo: "Vicente Diablo en duo", trio: "Vicente Diablo en trio", banda: "Vicente Diablo avec son groupe", tiempo: ["45 minutes", "1 heure", "1 heure et demie", "2 heures", "3 heures"] },
+  };
+  function borradorDe(p) {
+    const d = p.datos || {}, l = INCLUYE[p.idioma] || INCLUYE.es, formato = ["solo", "duo", "trio", "banda"].find((f) => new RegExp(`\\b${f}$`).test(String(d.formato || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()));
+    const fecha = [p.cuando, d.desde].find(esFecha), tiempo = l.tiempo[INCLUYE.es.tiempo.indexOf(d.duracion)], moneda = /\b(MXN|USD|EUR)$/.exec(d.presupuesto || "")?.[1].toLowerCase();
+    return {
+      de: p.id, ajeno: true, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: [p.empresa, d.espacio, p.ciudad].filter(Boolean).join(", ").slice(0, 160), idioma: p.idioma,
+      ...(fecha && { fecha }), ...(/^\d\d:\d\d$/.test(d.hora || "") && { hora: d.hora }), ...(moneda && { moneda }), ...(formato && { detalle: `${[l[formato], tiempo].filter(Boolean).join(", ")}.` }),
+    };
+  }
   function fichaPropuesta(p) {
     const par = (a, b) => b && h("div", {}, h("dt", {}, a), h("dd", {}, b)), d = p.datos || {}, contrato = d.contrato && D.cotizaciones.find((c) => c.id === d.contrato);
     const cobrable = !["duda", "propina"].includes(p.para);
@@ -750,9 +768,9 @@
     return h("li", {}, h("details", { open: abierta === p.id, id: `c-${p.id}`, ontoggle: (e) => { if (e.currentTarget.open) abierta = p.id; else if (abierta === p.id) abierta = ""; } },
       h("summary", { "data-foco": p.id }, h("span", { class: "quien" }, deQuien(p)), h("span", { class: "donde" }, [p.ciudad, cuandoDe(p), d.motivo, p.para === "propina" && d.presupuesto].filter(Boolean).join(". ")), h("span", { class: "como" }, PARA[p.para] || "")),
       h("dl", { class: "ficha" },
-        Object.entries(PIDE).map(([k, nombre]) => par(nombre, d[k])), d.factura && par("Factura", CFDI), par(p.para === "duda" ? "Escribió" : "Agrega", d.mas),
+        loPedido(d).map(([a, b]) => par(a, b)), d.factura && par("Factura", cfdi(d)), par(p.para === "duda" ? "Escribió" : "Agrega", d.mas),
         d.contrato && par("Contratación", contrato ? h("a", { href: `#contratos/${contrato.id}` }, `${contrato.nombre}, ${fechaCorta(contrato.fecha)}`) : "La que trae no está en tus contratos."),
-        par(p.para === "duda" ? "Nombre" : "Escribe", p.nombre), par("Correo", p.correo),
+        par(p.para === "duda" ? "Nombre" : "Escribe", [p.nombre, d.puesto].filter(Boolean).join(", ")), par("Correo", p.correo),
         par("Teléfono", p.telefono && h("a", { href: `tel:${numeroWhatsapp(p.telefono) ? `+${numeroWhatsapp(p.telefono)}` : p.telefono.replace(/\D/g, "")}` }, p.telefono)),
         par("Llegó", mayuscula(elDia(p.creado))), p.atendida && par("Atendida", mayuscula(elDia(p.atendida)))),
       p.para === "propina" && h("p", { class: "nota" }, cobrosApagados() ? "Quiso dejarla con los cobros apagados. Escríbele cuando los enciendas." : "Quiso dejarla con los cobros apagados. Ya puedes mandarle el enlace."),
@@ -761,7 +779,7 @@
       h("div", { class: "acciones" },
         p.telefono && h("a", { class: "boton", href: whatsapp(hola, p.telefono), ...afuera }, "WhatsApp"),
         h("a", { class: p.telefono ? "boton-claro" : "boton", href: conCorreo(p.correo, asunto, hola) }, "Correo"),
-        cobrable && h("a", { class: "boton-claro", href: "#contratos/nueva", onclick: () => { if (borrador.de !== p.id) borrador = { de: p.id, ajeno: true, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: deDonde(p), idioma: p.idioma, ...(esFecha(p.cuando) && { fecha: p.cuando }), ...(/^\d\d:\d\d$/.test(d.hora || "") && { hora: d.hora }) }; } }, "Hacer cotización"),
+        cobrable && h("a", { class: "boton-claro", href: "#contratos/nueva", onclick: () => { if (borrador.de !== p.id) borrador = borradorDe(p); } }, "Hacer cotización"),
         h("button", { type: "button", class: "enlace", "data-foco": `a-${p.id}`, onclick: (e) => marcar(p, !p.atendida, e.currentTarget) }, p.atendida ? "Regresar a sin atender" : "Atendida"),
         h("button", { type: "button", class: "enlace peligro", "data-foco": `b-${p.id}`, onclick: (e) => borrarPropuesta(p, e.currentTarget) }, "Borrar"))));
   }
@@ -789,7 +807,7 @@
     // Viene de una solicitud: lo que pidieron queda a la vista mientras se le pone precio.
     const pedida = propuestas().find((p) => p.id === b.de), dato = (a, x) => x && h("div", {}, h("dt", {}, a), h("dd", {}, x));
     const f = h("form", { novalidate: true, class: "formulario" }, sinCobro(),
-      pedida && h("details", { class: "mas pedida", open: true }, h("summary", {}, `Lo que pidió ${deQuien(pedida)}`), h("dl", { class: "ficha" }, dato("Cuándo", cuandoDe(pedida)), Object.entries(PIDE).map(([k, nombre]) => dato(nombre, pedida.datos?.[k])), pedida.datos?.factura && dato("Factura", CFDI), dato("Agrega", pedida.datos?.mas))),
+      pedida && h("details", { class: "mas pedida", open: true }, h("summary", {}, `Lo que pidió ${deQuien(pedida)}`), h("dl", { class: "ficha" }, dato("Cuándo", cuandoDe(pedida)), loPedido(pedida.datos || {}, ["desde", "hasta"]).map(([a, x]) => dato(a, x)), pedida.datos?.factura && dato("Factura", cfdi(pedida.datos)), dato("Agrega", pedida.datos?.mas))),
       campo({ id: "nombre", etiqueta: "Cliente", ayuda: "Como quieres que lo lea en su cotización.", maxlength: 80, autocomplete: "off", value: b.nombre || "" }),
       h("div", { class: "par" },
         campo({ id: "fecha", etiqueta: "Fecha", type: "date", min: masDias(D.hoy, 1), value: b.fecha || "" }),
