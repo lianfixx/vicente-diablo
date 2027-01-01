@@ -321,9 +321,9 @@ def contrataciones():
 
     def botones(n, valores, q="", tipo="radio", nombre=""):
         """Pocas opciones y cortas: todas a la vista, un toque."""
-        falla = f'<p class="falla" id="p-{n}-f" hidden></p>' if tipo == "checkbox" else ""
+        falla, describe = (f'<p class="falla" id="p-{n}-f" hidden></p>', f' aria-describedby="p-{n}-f"') if tipo == "checkbox" else ("", "")
         opciones = "".join(f'<label><input type="{tipo}" name="{nombre or n}" value="{html.escape(v)}"{" checked" if tipo == "radio" and not i else ""}><span{f" data-t={chr(34)}{k}{chr(34)}" if k else ""}>{"" if k else v}</span></label>' for i, (v, k) in enumerate(valores))
-        return f'<fieldset class="campo campo-ancho opciones" id="p-{n}"{para(q)}{f' aria-describedby="p-{n}-f"' if falla else ""}><legend data-t="sol.{n}"></legend><div class="zonas">{opciones}</div>{falla}</fieldset>'
+        return f'<fieldset class="campo campo-ancho opciones" id="p-{n}"{para(q)}{describe}><legend data-t="sol.{n}"></legend><div class="zonas">{opciones}</div>{falla}</fieldset>'
 
     def grupo(n, *campos, q=""):
         return f'<fieldset class="grupo"{para(q)}><legend id="g-{n}" data-t="sol.{n}"></legend><div class="datos">\n' + "\n".join(campos) + "\n</div></fieldset>"

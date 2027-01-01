@@ -173,6 +173,8 @@ await grupo("lo mínimo se manda, y antes dice con qué sale mejor el precio", a
   await v.manda(); es("vacío, pide cinco cosas", [v.faltan, v.doc.activeElement.id, v.red.envios.length], [["empresa", "ciudad", "desde", "nombre", "correo"], "p-empresa", 0]);
   await v.pon(LLENO);
   es("dice qué falta", v.dice("exacto"), "Con el público, el tiempo, el sonido y el viaje te damos un precio más exacto.");
+  const dicho = {}; for (const l of ["en", "nl", "fr", "es"]) { await v.idioma(l); dicho[l] = v.dice("exacto"); }
+  es("en los cuatro idiomas", [dicho.en, dicho.nl, dicho.fr], ["Fill in audience, length, sound, and travel and we’ll give you a more exact price.", "Vul publiek, duur, geluid en reis in, dan krijg je een preciezere prijs.", "Indiquez le public, la durée, le son et le voyage pour recevoir un prix plus précis."]);
   await v.pon({ sonido: "Los ponen ellos", hospedaje: "Los cubren ellos" }); es("y se va acortando", v.dice("exacto"), "Con el público y el tiempo te damos un precio más exacto.");
   await v.pon({ aforo: "De 101 a 300", duracion: "1 hora" }); es("hasta quitarse", v.dice("exacto"), "");
   await v.pon({ aforo: "", duracion: "", sonido: "", hospedaje: "" }); await v.manda();
