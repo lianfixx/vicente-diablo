@@ -250,7 +250,7 @@ await grupo("tres como máximo", async () => {
 await grupo("las largas se leen antes de contestar", async () => {
   const { v } = await abrir({ larga: true });
   await v.toca("Empezar"); await v.ve("trato");
-  es("el botón baja a la respuesta en vez de saltarla", v.boton, "Volver a tus respuestas");
+  es("también cuando se abre desde sus respuestas", v.boton, "Seguir leyendo");
   await v.atras(); await v.sigue(); await v.recorre({}, "historia");
   es("mientras no se ve la respuesta", v.boton, "Seguir leyendo");
   await v.sigue();

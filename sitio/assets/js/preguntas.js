@@ -525,7 +525,8 @@
     if (p.tipo === "filas" && v.filas.some(FALTA_FECHA)) partes.unshift("completar una fecha");
     // «Falta decir» una sola vez, aunque falten varias cosas.
     const [dice, otras] = [partes.filter((x) => x.startsWith("decir ")), partes.filter((x) => !x.startsWith("decir "))];
-    return partes.length ? `Falta ${unir([...otras, ...dice.map((x, i) => (i ? x.slice(6) : x))])}.` : "";
+    const varias = !dice.length && otras.length > 1 && !otras.some((x) => /^[a-záéíóú]+[aei]r /.test(x));
+    return partes.length ? `Falta${varias ? "n" : ""} ${unir([...otras, ...dice.map((x, i) => (i ? x.slice(6) : x))])}.` : "";
   }
 
   /* ---------- Dudas: se preguntan una vez y no impiden seguir ---------- */

@@ -13,7 +13,8 @@
 - No se hizo: cobrar en línea después del evento. Si piden pagar a 15, 30 o 60 días o la mitad después, el panel lo avisa junto al anticipo, porque el sitio cobra el saldo antes del evento.
 - Archivos: `datos/0005_varios_dias.sql`, `functions/`, `sitio/`, `herramientas/generar.py`, `DESIGN.md`, `README.md`, `pruebas/`.
 - Verificación: `pruebas/servidor.mjs` (1,187), `pruebas/preguntas.mjs` (172), `pruebas/cuestionario.mjs` (42), `pruebas/verificar.py` y dos pruebas nuevas que corren la página real contra las funciones reales, `pruebas/contrataciones.mjs` (82) y `pruebas/contratar.mjs` (79). Una segunda revisión del dinero y las fechas, con pagos, cambios y cancelaciones al azar y a la vez, no encontró dos clientes con el mismo día ni devoluciones de más; lo que sí encontró está corregido. `pruebas/navegador.js` se actualizó y no se corrió: en este equipo no hay navegador.
-- Pendiente: mirar las pantallas en el sitio de prueba, en teléfono y computadora; correr `pruebas/navegador.js`.
+- Visto en el sitio de prueba, a 500, 768 y 1440 de ancho: el cuestionario, los dos formularios, una solicitud de negocio enviada y su confirmación. De ahí salieron estos arreglos del cuestionario: en la lista de respuestas ya se ven completos los precios y lo que falta; un acuerdo abierto desde esa lista también dice «Seguir leyendo» hasta llegar a la respuesta; «Faltan» en plural. En la portada, las palmas caben debajo del título también en tableta.
+- Pendiente: mirar el panel en el sitio de prueba con un dispositivo que ya tenga acceso; correr `pruebas/navegador.js`.
 
 ## 2027-01-01 · Cuestionario terminado: no se pierde nada, cuentas claras y todos los precios a la vista
 - Agente: Claude Code

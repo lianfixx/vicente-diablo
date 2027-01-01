@@ -407,9 +407,9 @@
     if (!p) return;
     const lleva = contestada(p) || (!!p.puesto && R[p.id] == null); // lo que ya viene escrito se acepta al seguir
     const a = VOLVER[regreso[regreso.length - 1]?.[0]];
-    const leyendo = porLeer && !lleva && !a;
+    const leyendo = porLeer && !lleva, conBotones = /confirma|tabla/.test(p.tipo) && !lleva; // ahí contestan los botones de la pregunta, no el de la barra
     sigue.textContent = leyendo ? "Seguir leyendo" : a || (lleva ? "Siguiente" : p.obligatoria ? "Dejar para después" : "Saltar");
-    sigue.className = a || lleva || leyendo ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
+    sigue.className = (a && !conBotones) || lleva || leyendo ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
     for (const [nodo, seVe] of condicionales) nodo.hidden = !seVe();
     for (const [nodo, dice] of cuentas) { nodo.textContent = pegado(dice() || ""); nodo.hidden = !nodo.textContent; }
     contar();
