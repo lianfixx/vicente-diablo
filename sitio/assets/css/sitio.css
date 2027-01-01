@@ -562,7 +562,7 @@ html { scroll-padding-bottom: 6rem; }
   .dock { width: max-content; max-width: calc(100vw - 1rem); }
   .redes ul { grid-template-columns: minmax(0, 1fr); }
   .puas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ruta-cola { display: none; } /* en una sola columna la línea cruzaría los párrafos */
+  .ruta-cola { visibility: hidden; } /* en una sola columna la línea cruzaría los párrafos; viaje.js la sigue midiendo */
   .parada { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
   .parada > :is(.senal, div, img) { grid-column: 1; grid-row: auto; }
   .parada p, .redes a { overflow-wrap: anywhere; }
