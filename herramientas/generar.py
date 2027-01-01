@@ -275,6 +275,14 @@ def gracias():
     destino.write_text(rellenar(pagina("/gracias/", "Gracias · Vicente Diablo", "Confirmación de pago.", cuerpo, indexar=False, roja=True)), encoding="utf-8")
 
 
+# Régimen fiscal y uso del CFDI, con la clave del SAT (catálogos c_RegimenFiscal y c_UsoCFDI): los que puede tener un negocio que contrata un show.
+REGIMENES = ("601 General de Ley Personas Morales", "603 Personas Morales con Fines no Lucrativos", "626 Régimen Simplificado de Confianza",
+             "612 Personas Físicas con Actividades Empresariales y Profesionales", "606 Arrendamiento", "620 Sociedades Cooperativas de Producción",
+             "621 Incorporación Fiscal", "622 Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras", "623 Opcional para Grupos de Sociedades",
+             "624 Coordinados", "625 Plataformas Tecnológicas")
+USOS = ("G03 Gastos en general", "G01 Adquisición de mercancías", "S01 Sin efectos fiscales")
+
+
 def contrataciones():
     """La página para festivales, casinos, bares, empresas, gobiernos y disqueras. Cada dato sale de fuentes públicas (enlazadas aquí y en CHANGELOG.md)."""
     afuera = 'target="_blank" rel="noopener"'
@@ -297,17 +305,25 @@ def contrataciones():
         describe = f' aria-describedby="p-{n}-f"' if obligatorio or revisa else ""
         return campo(n, f'<input id="p-{n}" name="{n}" type="{tipo}"{f" maxlength={chr(34)}{largo}{chr(34)}" if largo else ""} {extra}{requerido}{describe}>', **mas)
 
-    def elegir(n, valores, obligatorio=False, **mas):
+    def elegir(n, valores, obligatorio=False, vacio="sol.sin", **mas):
         """Lo que se manda va en español, porque lo lee Vicente; lo que se ve, en el idioma de la página."""
         requerido = f' aria-required="true" aria-describedby="p-{n}-f"' if obligatorio else ""
-        opciones = "".join(f'<option value="{html.escape(v)}" data-t="{k}"></option>' for v, k in (("", "sol.elegir" if obligatorio else "sol.sin"), *((v, f"sol.{n}.{i}") for i, v in enumerate(valores, 1))))
+        opciones = "".join(f'<option value="{html.escape(v)}" data-t="{k}"></option>' for v, k in (("", "sol.elegir" if obligatorio else vacio), *((v, f"sol.{n}.{i}") for i, v in enumerate(valores, 1))))
         return campo(n, f'<select id="p-{n}" name="{n}"{requerido}>{opciones}</select>', **mas)
+
+    def catalogo(n, valores, **mas):
+        """Una lista del SAT, con la clave primero. No se traduce: así la busca quien tiene su constancia."""
+        opciones = "".join(f'<option lang="es">{v}</option>' for v in valores)
+        return campo(n, f'<select id="p-{n}" name="{n}"><option value="" data-t="sol.sin"></option>{opciones}</select>', opcional=True, **mas)
+
+    def casilla(n):
+        return f'<label class="casilla campo-ancho" id="p-{n}-c"><input type="checkbox" id="p-{n}" name="{n}"><span data-t="sol.{n}"></span></label>'
 
     def botones(n, valores, q="", tipo="radio", nombre=""):
         """Pocas opciones y cortas: todas a la vista, un toque."""
-        falla = f'<p class="falla" id="p-{n}-f" hidden></p>'
+        falla, describe = (f'<p class="falla" id="p-{n}-f" hidden></p>', f' aria-describedby="p-{n}-f"') if tipo == "checkbox" else ("", "")
         opciones = "".join(f'<label><input type="{tipo}" name="{nombre or n}" value="{html.escape(v)}"{" checked" if tipo == "radio" and not i else ""}><span{f" data-t={chr(34)}{k}{chr(34)}" if k else ""}>{"" if k else v}</span></label>' for i, (v, k) in enumerate(valores))
-        return f'<fieldset class="campo campo-ancho opciones" id="p-{n}"{para(q)}><legend data-t="sol.{n}"></legend><div class="zonas">{opciones}</div>{falla}</fieldset>'
+        return f'<fieldset class="campo campo-ancho opciones" id="p-{n}"{para(q)}{describe}><legend data-t="sol.{n}"></legend><div class="zonas">{opciones}</div>{falla}</fieldset>'
 
     def grupo(n, *campos, q=""):
         return f'<fieldset class="grupo"{para(q)}><legend id="g-{n}" data-t="sol.{n}"></legend><div class="datos">\n' + "\n".join(campos) + "\n</div></fieldset>"
@@ -332,24 +348,29 @@ def contrataciones():
               escribir("hasta", obligatorio=True, tipo="date", opcional="a veces"),
               escribir("cuando", 60, obligatorio=True, opcional="a veces"),
               escribir("hora", tipo="time", revisa=True, q=todos, opcional=True),
-              '<p class="nota campo-ancho" id="p-ocupado" role="status" data-t="sol.ocupado" hidden></p>'),
+              '<p class="nota campo-ancho" id="p-ocupado" role="status" hidden></p>'),
         grupo("show",
               botones("formato", (("Que él proponga", "sol.formato.0"), ("Solo", "sol.formato.1"), ("Dúo", "sol.formato.2"), ("Trío", "sol.formato.3"), ("Banda", "sol.formato.4"))),
-              elegir("duracion", ("45 minutos", "1 hora", "1 hora y media", "2 horas", "3 horas", "Más de 3 horas")),
+              elegir("duracion", ("30 minutos", "45 minutos", "1 hora", "1 hora y media", "2 horas", "3 horas", "Más de 3 horas")),
               elegir("sonido", ("Los ponen ellos", "Ponen una parte", "Que los lleve Vicente")),
               elegir("hospedaje", ("Los cubren ellos", "Cubren una parte", "Que vayan en el precio")),
-              elegir("imagen", ("Solo en el evento", "En redes de la marca", "En anuncios pagados"), q="marca"), q=todos),
+              elegir("imagen", ("Sin grabar", "Fragmentos en redes", "Todo el show, grabado o en vivo", "En anuncios pagados")),
+              elegir("exclusividad", ("Dos semanas", "Un mes", "Tres meses"), vacio="sol.exclusividad.0", q="festival casino"), q=todos),
         grupo("pago",
-              elegir("trato", ("Cantidad fija", "Porcentaje de la entrada", "Cantidad fija y porcentaje"), q="festival bar"),
-              escribir("porciento", 3, 'inputmode="numeric" autocomplete="off"', True),
+              elegir("trato", ("Cantidad fija", "Porcentaje de la entrada", "Cantidad fija y porcentaje", "Porcentaje de la venta"), q="festival bar"),
+              elegir("plazo", ("Todo antes", "Mitad antes y mitad ese día", "Mitad antes y mitad después", "A 15 días", "A 30 días", "A 60 días"), q=todos),
+              escribir("porciento", 5, 'inputmode="numeric" autocomplete="off"', True, clase=" sola"),
+              escribir("boleto", 14, 'inputmode="decimal" autocomplete="off"', revisa=True, opcional=True),
               escribir("presupuesto", 14, 'inputmode="decimal" autocomplete="off"', revisa=True, opcional=True),
               campo("moneda", f'<select id="p-moneda">{monedas}</select>'),
-              '<label class="casilla campo-ancho"><input type="checkbox" id="p-factura" name="factura"><span data-t="sol.factura"></span></label>',
+              casilla("orden"),
+              casilla("factura"),
               '<div class="datos campo-ancho" id="p-fiscal" hidden>',
               escribir("razon", 120, 'autocomplete="organization"', opcional=True),
-              escribir("rfc", 20, 'autocomplete="off" autocapitalize="characters" spellcheck="false"', opcional=True),
-              escribir("regimen", 80, opcional=True),
-              escribir("cp", 10, 'autocomplete="postal-code"', opcional=True) + "</div>"),
+              escribir("rfc", 20, 'autocomplete="off" autocapitalize="characters" spellcheck="false"', revisa=True, opcional=True),
+              catalogo("regimen", REGIMENES, clase=" campo-ancho"),
+              escribir("cp", 10, 'autocomplete="postal-code"', revisa=True, opcional=True),
+              catalogo("cfdi", USOS) + "</div>"),
         grupo("contacto",
               escribir("nombre", 80, 'autocomplete="name"', True),
               escribir("puesto", 60, 'autocomplete="organization-title"', opcional=True),
@@ -397,17 +418,17 @@ def contrataciones():
 <section class="tramo"{para(todos)} aria-labelledby="donde-t"><h2 id="donde-t" data-t="neg.donde"></h2><ul id="donde-lista">{donde}</ul></section>
 <section class="tramo"{para("disquera")} aria-labelledby="discos-t"><div><h2 id="discos-t" data-t="neg.discos"></h2><p class="enlaces"><a href="{spotify}" {afuera}>Spotify</a> <a href="https://music.apple.com/mx/artist/vicente-diablo/1616558530" {afuera}>Apple Music</a></p></div><ul id="discos-lista">{discos}</ul></section>
 <section class="tramo solicitud" id="propuesta" aria-labelledby="sol-t">
-<div id="sol-pie"><h2 id="sol-t" data-t="sol.titulo"></h2><ul{para(todos)}><li data-t="sol.paso.1"></li><li data-t="sol.paso.2"></li><li data-t="sol.paso.3"></li></ul><p class="enlaces"><a href="/#contratar" data-t="sol.fiesta"></a></p></div>
+<div id="sol-pie"><h2 id="sol-t" data-t="sol.titulo"></h2><ul{para(todos)}><li data-t="sol.paso.1"></li><li data-t="sol.paso.2"></li><li data-t="sol.paso.3"></li></ul><p class="enlaces"{para(todos)}><a href="/#contratar" data-t="sol.fiesta"></a></p></div>
 <form id="propuesta-forma" method="dialog" novalidate>
 <noscript><p data-t="sol.sinjs"></p></noscript>
 {solicitud}
 <div class="trampa" aria-hidden="true"><label for="p-sitio">Sitio web</label><input id="p-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
-<div class="resumen" id="p-resumen" hidden><h3 data-t="sol.resumen"></h3><p></p></div>
+<div class="resumen" id="p-resumen" hidden><h3 id="p-resumen-t" data-t="sol.resumen"></h3><dl></dl><p class="nota" id="p-exacto" hidden></p></div>
 <p class="falla" id="p-falla" role="alert" hidden></p>
 <button class="boton-dar" id="p-enviar" type="submit" data-t="frase.boton"></button>
 <p class="nota"><span data-t="sol.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
 </form>
-<div class="listo" id="p-listo" hidden><h2 tabindex="-1" data-t="sol.listo.t"></h2><p id="p-listo-p"></p><p class="nota" id="p-listo-r"></p><button class="boton-claro" id="p-otra" type="button" data-t="sol.listo.otra"></button></div>
+<div class="listo" id="p-listo" hidden><h2 tabindex="-1" data-t="sol.listo.t"></h2><p id="p-listo-p"></p><p{para(todos)} data-t="sol.listo.sigue"></p><dl class="resumen" id="p-listo-r"></dl><button class="boton-claro" id="p-otra" type="button" data-t="sol.listo.otra"></button></div>
 </section>"""
     destino = SITIO / "contrataciones" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)

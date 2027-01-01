@@ -606,7 +606,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     const mandar = () => p.click("#p-enviar"), mal = () => p.locator("#propuesta-forma [aria-invalid=true]").count(), enFoco = () => p.evaluate(() => document.activeElement.id);
     // Cada púa cambia el título, el color, la foto, el video y la carta.
     const vistas = new Set();
-    for (const [quien, titulo, cielo, video] of [["casino", "en tu casino", "6", "G_RwJUJnFCU"], ["bar", "en tu bar", "7", "jdfA8uPL8L0"], ["marca", "con tu marca", "5", "jdfA8uPL8L0"], ["gobierno", "en tu ciudad", "5", "G_RwJUJnFCU"], ["disquera", "en tu catálogo", "8", ""], ["festival", "en tu festival", "5", "jdfA8uPL8L0"]]) {
+    for (const [quien, titulo, cielo, video] of [["casino", "en tu escenario", "6", "G_RwJUJnFCU"], ["bar", "en tu bar", "7", "jdfA8uPL8L0"], ["marca", "con tu marca", "5", "jdfA8uPL8L0"], ["gobierno", "en tu ciudad", "5", "G_RwJUJnFCU"], ["disquera", "en tu catálogo", "8", ""], ["festival", "en tu festival", "5", "jdfA8uPL8L0"]]) {
       await opcion(p, "para", quien); await p.waitForFunction((q) => document.querySelector("#sol").dataset.foto === q && document.querySelectorAll("#palabra > span").length === 1, quien);
       const v = await p.evaluate(() => { const f = document.querySelector("#sol img.se-ve"); return { titulo: document.querySelector("#palabra").textContent, cielo: document.documentElement.dataset.nivel, foto: f.currentSrc, alt: f.alt, video: document.querySelector("#ver").hidden ? "" : document.querySelector("#ver").dataset.video, oir: !document.querySelector("#oir").hidden, carta: document.querySelector("#p-quien").value, boton: document.querySelector("#proponer").textContent, manda: document.querySelector("#p-enviar").textContent }; });
       vistas.add(v.foto);
@@ -618,24 +618,30 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await p.evaluate(() => scrollTo(0, 0)); await p.click("#proponer"); ok(await enFoco() === "p-empresa", "el botón de arriba lleva al primer renglón");
     await mandar(); ok(await mal() === 5 && !enviadas.length && await enFoco() === "p-empresa", "vacía, pide los cinco datos que faltan y lleva al primero");
     const seVen = async (quien) => { await opcion(p, "para", quien); return p.evaluate(() => [...new Set([...document.querySelectorAll("#propuesta-forma :is(input, select, textarea)[name]")].filter((e) => e.checkVisibility() && !e.closest(".trampa")).map((e) => e.name))].sort().join()); };
-    const comunes = ["correo", "empresa", "factura", "mas", "nombre", "presupuesto", "puesto", "telefono"], tocar = ["aforo", "ciudad", "desde", "duracion", "espacio", "formato", "hora", "hospedaje", "modo", "sonido"];
-    for (const [quien, suyos] of Object.entries({ festival: [...tocar, "entrada", "trato"], casino: tocar, bar: [...tocar, "entrada", "trato"], marca: [...tocar, "entrada", "imagen"], gobierno: [...tocar, "entrada"], disquera: ["cancion", "cuando", "interes", "uso"] })) {
+    const comunes = ["correo", "empresa", "factura", "mas", "nombre", "presupuesto", "puesto", "telefono"], tocar = ["aforo", "ciudad", "desde", "duracion", "espacio", "formato", "hora", "hospedaje", "imagen", "modo", "plazo", "sonido"];
+    for (const [quien, suyos] of Object.entries({ festival: [...tocar, "entrada", "exclusividad", "trato"], casino: [...tocar, "exclusividad", "orden"], bar: [...tocar, "entrada", "trato"], marca: [...tocar, "entrada", "orden"], gobierno: [...tocar, "entrada", "orden"], disquera: ["cancion", "cuando", "interes"] })) {
       const ve = await seVen(quien); ok(ve === [...comunes, ...suyos].sort().join(), `${quien}: pregunta solo lo suyo ${ve}`);
     }
     ok(await p.isVisible("#discos-lista") && !await p.isVisible("#donde-lista") && await p.locator("#discos-lista img").count() === 4, "una disquera ve sus discos y no la lista de lugares");
     await mandar(); ok(await mal() === 4 && !await p.isVisible("#p-cuando-f") && await p.isVisible("#p-interes-f"), "a una disquera no le pide ciudad ni fecha");
+    ok(!await p.isVisible("#p-uso") && !await p.isVisible("[data-t='sol.fiesta']") && await p.selectOption("#p-interes", "Usar una canción") && await p.isVisible("#p-uso"), "medio, país y plazo solo al usar o editar una canción");
     await opcion(p, "para", "bar"); ok(await mal() === 0 && await p.isVisible("#donde-lista"), "al cambiar de púa se quitan los avisos");
     // Cuándo: un día, varios, cada semana o por definir.
     const dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
     await p.fill("#p-empresa", "Bar Uno"); await p.fill("#p-ciudad", "Mérida, México"); await p.fill("#p-nombre", "Ana Ruiz"); await p.fill("#p-correo", "ana@example.com");
     await p.fill("#p-desde", dia(-3)); await mandar(); ok(await mal() === 1 && await p.isVisible("#p-desde-f") && !enviadas.length, "un día que ya pasó no se acepta");
+    await p.fill("#p-desde", dia(2000)); ok(/\b20\d\d\. Revisa el año/.test(await p.textContent("#p-desde-f")), "uno de dentro de muchos años dice hasta cuándo se recibe");
     await opcion(p, "modo", "varios"); await p.fill("#p-desde", dia(40)); await p.fill("#p-hasta", dia(39)); await mandar(); ok(await p.isVisible("#p-hasta-f"), "la última fecha no va antes que la primera");
     await p.fill("#p-hasta", dia(42)); ok(await mal() === 0, "al corregirla se quita el aviso");
-    await opcion(p, "modo", "semana"); await mandar(); ok(await mal() >= 1 && await p.isVisible("#p-dias-f") && !enviadas.length, "cada semana pide qué días");
+    await opcion(p, "modo", "semana"); await p.fill("#p-hasta", dia(60)); await mandar(); ok(await mal() >= 1 && await p.isVisible("#p-dias-f") && !enviadas.length, "cada semana pide qué días");
     await p.check('#p-dias [value="jueves"]', { force: true }); await p.check('#p-dias [value="viernes"]', { force: true }); ok(/jueves y viernes/i.test(await p.textContent("#p-resumen")), "el resumen dice los días en palabras");
+    ok(/Con el público, el tiempo, el sonido y el viaje te damos un precio más exacto/.test(await p.textContent("#p-exacto")), "y con qué sale un precio más exacto");
     // El pago y la factura abren solo lo que hace falta.
-    await p.selectOption("#p-trato", "Porcentaje de la entrada"); ok(await p.isVisible("#p-porciento"), "con porcentaje pregunta cuánto"); await p.fill("#p-porciento", "140"); await mandar(); ok(await p.isVisible("#p-porciento-f") && !enviadas.length, "y no acepta más de 100"); await p.fill("#p-porciento", "30");
-    ok(!await p.isVisible("#p-rfc"), "los datos de factura no estorban"); await p.check("#p-factura"); ok(await p.isVisible("#p-rfc") && await p.isVisible("#p-razon") && await p.isVisible("#p-regimen") && await p.isVisible("#p-cp"), "y salen al pedir factura"); await p.fill("#p-rfc", "BUN010101AA1");
+    await p.selectOption("#p-trato", "Porcentaje de la entrada"); ok(await p.isVisible("#p-porciento") && await p.isVisible("#p-boleto"), "con porcentaje pregunta cuánto y el precio del boleto"); await p.fill("#p-porciento", "140"); await mandar(); ok(await p.isVisible("#p-porciento-f") && !enviadas.length, "y no acepta más de 100");
+    await p.selectOption("#p-entrada", "Libre"); ok(!await p.isVisible("#p-porciento") && !await p.isVisible("#p-boleto") && await p.locator("#p-trato option").count() === 3, "con entrada libre no se ofrece un porcentaje de la entrada");
+    await p.selectOption("#p-entrada", "Con boleto"); await p.selectOption("#p-trato", "Porcentaje de la entrada"); await p.fill("#p-porciento", "30%"); await p.fill("#p-boleto", "250"); await p.selectOption("#p-plazo", "A 30 días");
+    ok(!await p.isVisible("#p-rfc"), "los datos de factura no estorban"); await p.check("#p-factura"); ok(await p.isVisible("#p-rfc") && await p.isVisible("#p-razon") && await p.isVisible("#p-regimen") && await p.isVisible("#p-cp"), "y salen al pedir factura");
+    await p.fill("#p-rfc", "xx"); await p.fill("#p-cp", "abc"); await mandar(); ok(await p.isVisible("#p-rfc-f") && await p.isVisible("#p-cp-f") && !enviadas.length, "un RFC y un código postal que no lo son se señalan"); await p.fill("#p-rfc", "BUN010101AA1"); await p.fill("#p-cp", "97000"); await p.selectOption("#p-regimen", { index: 1 }); await p.selectOption("#p-cfdi", { index: 1 });
     await p.fill("#p-presupuesto", "12,500"); await p.selectOption("#p-moneda", "MXN"); await p.fill("#p-hora", "21:30"); await opcion(p, "formato", "Dúo"); await p.selectOption("#p-sonido", { index: 1 });
     // Si se sale o recarga, sigue como iba.
     await p.reload({ waitUntil: "networkidle" }); ok(await p.inputValue("#p-empresa") === "Bar Uno" && await p.inputValue("#p-rfc") === "BUN010101AA1" && await p.isChecked('#p-dias [value="jueves"]') && await p.isChecked('#p-modo [value="semana"]'), "al recargar, lo escrito sigue ahí");
@@ -646,8 +652,9 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     respuesta = { status: 200, json: { ok: true } }; await p.dblclick("#p-enviar"); await p.waitForSelector("#p-listo:not([hidden])");
     const e = enviadas.at(-1), mandadas = enviadas.length;
     ok(e.para === "bar" && e.empresa === "Bar Uno" && e.datos.sonido === "Los ponen ellos" && e.datos.factura === true && e.sitio === "" && /^[0-9a-f]{32}$/.test(e.clave) && enviadas.every((x) => x.clave === e.clave), `manda lo escrito, y reintentar no la duplica (${mandadas})`);
-    ok(/^Jueves y viernes, del /.test(e.cuando) && e.datos.desde === dia(40) && e.datos.hasta === dia(42) && e.datos.hora === "21:30" && e.datos.formato === "Dúo" && e.datos.porciento === "30 %" && e.datos.presupuesto === "12,500 MXN" && e.datos.rfc === "BUN010101AA1", `las fechas, el pago y la factura llegan completos (${e.cuando})`);
+    ok(/^Jueves y viernes, del /.test(e.cuando) && e.datos.desde === dia(40) && e.datos.hasta === dia(60) && e.datos.dias === "jueves, viernes" && e.datos.hora === "21:30" && e.datos.formato === "Dúo" && e.datos.porciento === "30 %" && e.datos.boleto === "250 MXN" && e.datos.plazo === "A 30 días" && e.datos.presupuesto === "12,500 MXN" && e.datos.moneda === "MXN" && e.datos.rfc === "BUN010101AA1" && /^601 /.test(e.datos.regimen) && /^G03 /.test(e.datos.cfdi), `las fechas, el pago y la factura llegan completos (${e.cuando})`);
     ok(await p.evaluate(() => document.activeElement.tagName) === "H2" && /ana@ejemplo\.com/.test(await p.textContent("#p-listo")) && /Bar Uno, Mérida/.test(await p.textContent("#p-listo")), "confirma que llegó, a qué correo se contesta y qué pidió");
+    ok(await p.locator("#p-listo-r dt").count() > 6 && await p.evaluate(() => document.querySelector("#p-listo-r").textContent === document.querySelector("#p-resumen dl").textContent), "con la misma lista que se revisó antes de mandarla");
     await p.click("#p-otra"); ok(await p.isVisible("#propuesta-forma") && await p.inputValue("#p-empresa") === "" && await p.inputValue("#p-correo") === "ana@ejemplo.com", "se puede mandar otra sin volver a escribir los datos de contacto");
     ok(!p.errores.filter((x) => !/422|ERR_FAILED/.test(x)).length, `sin errores ${p.errores.join(" | ")}`); await cerrar(p);
     const k = await nueva();
@@ -657,6 +664,20 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       await idioma(k, l);
       for (const width of [320, 390, 768, 1024, 1440, 2560]) { await k.setViewportSize({ width, height: 900 }); ok(await k.evaluate(() => [...document.querySelectorAll("main [data-t]")].every((e) => e.textContent.trim()) && document.documentElement.scrollWidth <= innerWidth), `en ${l} a ${width}: todos los textos y nada se sale`); }
     }
+    // Ninguna opción se corta dentro de su lista, las que van en par miden lo mismo y con la letra al doble nada se sale ni se encima.
+    const cortadas = await (async () => { const malas = []; for (const l of ["en", "nl", "fr", "es"]) { await idioma(k, l); for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) { await k.setViewportSize({ width, height: 900 }); for (const q of ["festival", "bar", "marca", "disquera"]) { await opcion(k, "para", q); if (q === "bar") await k.selectOption("#p-trato", "Porcentaje de la venta"); malas.push(...await k.evaluate(([l, width, q]) => { const c = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("#propuesta-forma select")].filter((e) => e.checkVisibility()).flatMap((e) => { const s = getComputedStyle(e), cabe = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); c.font = s.font; return [...e.options].filter((o) => c.measureText(o.textContent).width > cabe + 1).map((o) => `${l} ${width} ${q}, ${o.textContent}`); }); }, [l, width, q])); } } } return malas; })();
+    ok(!cortadas.length, `cada opción se lee entera ${[...new Set(cortadas)].slice(0, 6).join(" | ")}`);
+    await k.setViewportSize({ width: 390, height: 900 }); await opcion(k, "para", "festival"); await opcion(k, "modo", "semana");
+    const anchos = (s) => k.locator(s).evaluateAll((l) => [new Set(l.map((e) => Math.round(e.offsetWidth))).size, Math.min(...l.map((e) => e.offsetHeight)), Math.min(...l.map((e) => e.offsetWidth))]);
+    for (const [s, menor] of [["#p-modo label", 100], ["#p-formato label:not(:first-child)", 100], ["#p-dias label", 44]]) { const [cuantos, alto, ancho] = await anchos(s); ok(cuantos === 1 && alto >= 44 && ancho >= menor, `${s}: todas iguales y de 44 px o más (${cuantos}, ${ancho}×${alto})`); }
+    ok(await k.evaluate(() => new Set(["#sol-t", "#sol-pie ul", "#sol-pie .enlaces", "#propuesta-forma"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().left))).size === 1), "el título, los pasos, el enlace y el formulario empiezan en la misma línea");
+    const letra = await k.context().newCDPSession(k), encimadas = [];
+    for (const [tamano, width] of [[32, 390], [32, 320], [24, 390], [21, 320], [16, 320]]) {
+      await letra.send("Page.setFontSizes", { fontSizes: { standard: tamano, fixed: 13 } }); await k.setViewportSize({ width, height: 844 });
+      for (const l of ["en", "nl", "fr", "es"]) { await idioma(k, l); encimadas.push(...await k.evaluate(([l, tamano, width]) => { const malas = [], r = document.createRange(); document.querySelectorAll(".eleccion .pua").forEach((e) => { r.selectNodeContents(e); const t = r.getBoundingClientRect(), c = e.getBoundingClientRect(); if (t.left < c.left || t.right > c.right || t.bottom > c.bottom) malas.push(`${l} ${tamano}/${width}, púa ${e.textContent.replace("\n", " ")}`); }); if (document.documentElement.scrollWidth > innerWidth) malas.push(`${l} ${tamano}/${width}, se sale de lado`); return malas; }, [l, tamano, width])); }
+    }
+    ok(!encimadas.length, `con letra más grande, las púas se leen y nada se sale ${encimadas.slice(0, 6).join(" | ")}`);
+    await letra.send("Page.setFontSizes", { fontSizes: { standard: 16, fixed: 13 } });
     await k.setViewportSize({ width: 1440, height: 900 });
     await k.click("#ver"); await k.waitForSelector("#video[open] iframe"); await k.click("#video-cerrar"); await k.waitForTimeout(200);
     ok(!(await k.locator("#video iframe").count()), "el video se abre y se cierra");
