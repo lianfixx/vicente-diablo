@@ -9,6 +9,7 @@
  */
 import { leerCotizacion, cerrarSesion, anularFactura, revisarSaldo, confirmarAnticipo, debeSaldo } from "../../_cotizacion.js";
 import { alCancelar, metaDe, faltaDevolver, QUIENES, ULTIMA_HORA } from "../../_cancelacion.js";
+import { FILA } from "../../_dias.js";
 import { stripe, ErrorStripe } from "../../_stripe.js";
 import { json, manejar, leerJSON, hoyMexico, sumarDias, enSegundoPlano, Falla } from "../../_util.js";
 
@@ -46,7 +47,7 @@ export const onRequestPost = manejar(async (contexto) => {
     await limpiar(c);
     const antes = await env.DB.prepare(
       `UPDATE cotizaciones SET estado = 'cancelada', por_cobrar = CASE WHEN saldo_pagado IS NULL THEN ?1 ELSE por_cobrar END${toca ? ", cancelo = ?3, por_devolver = ?4, compensar = ?5" : ""}
-       WHERE id = ?2 AND saldo_pagado IS ?6 RETURNING *`,
+       WHERE id = ?2 AND saldo_pagado IS ?6 RETURNING ${FILA}`,
     ).bind(cobrar ? 1 : 0, c.id, ...(toca ? [quien, metaDe(c, toca), toca.compensar] : [null, null, null]), c.saldo_pagado).first();
     if (!antes) throw new Falla("estado", 409); // pagó el saldo en ese instante: que quien cancela lo vea primero
     // Si mientras tanto llegó un pago o se creó la factura, también se atiende.
@@ -55,7 +56,7 @@ export const onRequestPost = manejar(async (contexto) => {
       factura: antes.factura !== c.factura ? antes.factura : null,
     });
     // Pagó entre que se leyó y se canceló: se le regresa como a cualquiera.
-    fin = c.pago || !antes.pago ? antes : await env.DB.prepare("UPDATE cotizaciones SET cancelo = ?, por_devolver = ? WHERE id = ? RETURNING *")
+    fin = c.pago || !antes.pago ? antes : await env.DB.prepare(`UPDATE cotizaciones SET cancelo = ?, por_devolver = ? WHERE id = ? RETURNING ${FILA}`)
       .bind(quien, metaDe(antes, alCancelar(antes, quien)), c.id).first();
     // El anticipo se pagó y nadie lo ha registrado: queda en «conflicto», a la vista, hasta que se devuelva o se le ponga otra fecha.
     if (cobrada && !antes.pago) await confirmarAnticipo(env, cobrada, new URL(request.url).origin, fondo);

@@ -15,6 +15,11 @@ main > .bajada { margin-top: .75rem; }
 .datos dt { color: var(--gris); }
 .datos dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .datos .fecha dd { font-weight: 650; }
+/* Con muchos días, la lista completa va plegada */
+.datos details { font-weight: 400; white-space: normal; }
+.datos summary { padding-block: .6rem; cursor: pointer; color: var(--mar); }
+.datos ul { margin: 0; padding: 0 0 .4rem; list-style: none; }
+.datos li { padding-block: .15rem; }
 
 /* Total, hoy y saldo */
 .cuenta { margin: 1rem 0 0; padding: .7rem 1.2rem; border-radius: 1.2rem; background: var(--sal); }
@@ -24,7 +29,7 @@ main > .bajada { margin-top: .75rem; }
 .cuenta .hoy:last-child { border-bottom: 0; }
 .cuenta .hoy dd { font-family: var(--titular); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--rojo); }
 
-.vale { margin-top: .75rem; }
+.vale, .pesos { margin-top: .75rem; }
 .cambiar { margin-top: .4rem; }
 .cambiar a { display: inline-block; padding-block: .45rem; color: var(--tinta); font-weight: 650; }
 form { display: grid; gap: 1.1rem; margin-top: 1.5rem; }

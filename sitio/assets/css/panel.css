@@ -104,6 +104,12 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .ficha dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .contratos > li > details > .nota { margin-bottom: 1.1rem; }
 .contratos .mas { margin-top: .5rem; }
+/* Los días de una contratación de varios: un renglón cada uno, en dos columnas donde quepan. */
+.dias-elegidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 1.5rem; margin-bottom: .75rem; }
+.dias-elegidos li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 2.75rem; border-top: 1px solid var(--linea); }
+.dias-elegidos span { min-width: 0; overflow-wrap: anywhere; }
+.dias-elegidos .mal { color: var(--error); }
+.dias-elegidos .enlace { flex: none; }
 .lista-ya { display: grid; gap: 1rem; width: 100%; max-width: 40rem; }
 
 /* ---------- Propuestas, agenda del cuestionario y avisos ---------- */

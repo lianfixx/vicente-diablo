@@ -1,10 +1,11 @@
 /*
  * POST /api/panel/pagado {id, que: "anticipo" | "saldo", estado, fecha} · anota un pago que no entró por el sitio: transferencia,
- * depósito o efectivo. El anticipo aparta la fecha igual que uno en línea, y la página de pago se cierra para que nadie pague dos veces.
+ * depósito o efectivo. El anticipo aparta los días igual que uno en línea, y la página de pago se cierra para que nadie pague dos veces.
  * El saldo deja el contrato pagado y, si había factura, también queda pagada en Stripe. `estado` y `fecha` son los que se veían en el
  * panel: si mientras tanto cambiaron, responde 409. No se avisa al teléfono: quien lo anota ya lo sabe.
  */
 import { leerCotizacion, apartar, cerrarSesion, cerrarPaginas, confirmarAnticipo, revisarSaldo, saldarFuera, debeSaldo, FUERA } from "../../_cotizacion.js";
+import { ultimoDia } from "../../_dias.js";
 import { stripe, ErrorStripe } from "../../_stripe.js";
 import { json, manejar, leerJSON, hoyMexico, enSegundoPlano, Falla } from "../../_util.js";
 
@@ -32,6 +33,6 @@ export const onRequestPost = manejar(async (contexto) => {
     throw new Falla("stripe", 502, { detalle: e.message.slice(0, 300) });
   }
   if (!(await apartar(env, c, null, `${FUERA}${c.id}`, null))) throw new Falla("fecha_ocupada", 409);
-  fondo(cerrarPaginas(env, c.fecha));
+  fondo(cerrarPaginas(env, c.fecha, ultimoDia(c)));
   return json({ ok: true });
 });

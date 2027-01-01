@@ -9,7 +9,9 @@ import { stripe } from "../_stripe.js";
 import { leerCotizacion, confirmarAnticipo, revisarSaldo, debeSaldo, vencimiento, pagoFuera } from "../_cotizacion.js";
 import { cobrado, faltaDevolver } from "../_cancelacion.js";
 import { diaOcupado } from "../_agenda.js";
-import { impedimento, valeHasta } from "../_tarifas.js";
+import { impedimento, valeHasta, tarifasVigentes, precioEn } from "../_tarifas.js";
+import { fechasDe, diasCortos, diasLargos } from "../_dias.js";
+import { fiscalDe, faltaFiscal } from "../_fiscal.js";
 import { abrirAnticipo, cerrarAnterior, conStripe } from "../_pago.js";
 import { json, manejar, leerJSON, limpiarCorreo, correoValido, hoyMexico, enSegundoPlano, Falla } from "../_util.js";
 
@@ -31,11 +33,18 @@ export const onRequestGet = manejar(async (contexto) => {
       }
     } catch (e) { console.error(e?.message); }
   }
-  const saldo = c.total - c.anticipo;
+  const saldo = c.total - c.anticipo, fechas = fechasDe(c), fiscal = fiscalDe(c);
+  // Como en la portada: si el evento es en México y se paga en otra moneda, también se dice el total en pesos de hoy.
+  const enPesos = c.estado === "pendiente" && !motivo && c.origen === "sitio" && c.region !== "europa" && c.moneda !== "mxn";
   return json({
-    nombre: c.nombre, fecha: c.fecha, hora: c.hora, lugar: c.lugar, detalle: c.detalle,
+    nombre: c.nombre, fecha: c.fecha, fechas, hora: c.hora, lugar: c.lugar, detalle: c.detalle,
     moneda: c.moneda, total: c.total, anticipo: c.anticipo, saldo, idioma: c.idioma, estado: c.estado, origen: c.origen,
     vence: saldo > 0 ? c.factura_vence || vencimiento(c.fecha) : null,
+    // Con varios días, cómo se dicen: en su renglón y dentro de una frase.
+    ...(fechas.length > 1 ? { cuando: diasLargos(fechas, c.idioma), dicho: diasCortos(fechas, c.idioma) } : {}),
+    total_mxn: enPesos ? precioEn(tarifasVigentes(env, ajustes), c.region, c.formato, "mxn") : null,
+    // Pidió factura: qué datos faltan, sin decir los que ya dio. Este enlace lo puede abrir cualquiera que lo tenga.
+    factura: fiscal && { falta: faltaFiscal(fiscal, c.idioma) },
     // Último día para pagar el anticipo; solo en las del panel que siguen pendientes.
     vale: valeHasta(c),
     // La dirección de Stripe caduca: /api/saldo lleva a la vigente.

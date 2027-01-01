@@ -759,7 +759,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await v.route("**/api/cotizacion**", (r) => r.fulfill({ json: cot }));
     await v.ir("/cotizacion/?c=x");
     ok(await v.isVisible(".vale") && await v.isVisible("form") && !(await v.isVisible(".cambiar")), "la que hizo Vicente dice hasta cuándo vale el precio");
-    for (const [idioma, dice] of [["es", /ya venció[^]*pagar hasta el [^]*No se te cobró nada/], ["en", /has expired[^]*paid until [^]*haven’t been charged/], ["nl", /is verlopen[^]*tot en met [^]*niets afgeschreven/], ["fr", /a expiré[^]*jusqu’au [^]*Rien ne t’a été débité/]]) {
+    for (const [idioma, dice] of [["es", /ya venció[^]*pagar hasta el [^]*No se te cobró nada/], ["en", /has expired[^]*paid until [^]*haven’t been charged/], ["nl", /is verlopen[^]*tot en met [^]*niets afgeschreven/], ["fr", /a expiré[^]*jusqu’au [^]*Rien ne vous a été débité/]]) {
       cot = { ...deVicente, idioma, vale: dia(-1), caducada: true, abierto: false };
       await v.ir("/cotizacion/?c=x");
       ok(dice.test(await v.innerText(".estado")) && !(await v.isVisible("form")) && await v.isVisible(".estado a[href^='/contacto/']"), `vencida, en ${idioma}: dice por qué, no cobra y ofrece escribir`);
@@ -774,6 +774,30 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       ok(await y.isVisible('.estado a[href^="/contacto/"]') && await y.locator('.estado a[href="/api/saldo?c=x"]').count() === Number(paga), `${estadoCot}${factura ? " con saldo por pagar" : ""}: se puede escribir${paga ? " y pagar el saldo" : ""}`);
     }
     await cerrar(y);
+    // Varios días: un renglón que los resume, la lista plegada y los plazos desde el primero. Abierta tampoco se sale.
+    const muchos = Array.from({ length: 12 }, (_, i) => dia(60 + 7 * i)), temporada = { ...deVicente, fecha: muchos[0], fechas: muchos, cuando: "Los viernes, del 5 de marzo al 21 de mayo de 2027, 12 presentaciones", dicho: "5 de marzo de 2027 y 11 días más", factura: { falta: ["rfc", "regimen"] } };
+    const m = await nueva({ viewport: { width: 320, height: 800 } }); let variosDias = temporada;
+    await m.route("**/api/cotizacion**", (r) => r.fulfill({ json: variosDias }));
+    await m.ir("/cotizacion/?c=x");
+    ok(/12 presentaciones/.test(await m.innerText(".datos .fecha dd")) && !(await m.isVisible(".datos li")) && /hasta el primer día/.test(await m.innerText("form")), "varios días: se resumen, y la lista va plegada");
+    await m.click(".datos summary");
+    ok(await m.locator(".datos li").count() === 12 && await m.isVisible(".datos li") && await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".datos summary").getBoundingClientRect().height >= 44), "al abrirla salen todos, cabe y se toca bien");
+    ok(/falta tu RFC y el régimen fiscal/.test(await m.innerText("form")) && !/Si necesitas factura/.test(await m.innerText("form")), "a quien pidió factura le dice qué falta");
+    variosDias = { ...temporada, total: 450000, anticipo: 450000, saldo: 0, vence: null, factura: { falta: [] } };
+    await m.ir("/cotizacion/?c=x");
+    ok(/con 30 días o menos no se devuelve nada/.test(await m.innerText("form")) && !/pierdes el anticipo/.test(await m.innerText("form")) && /ya tenemos tus datos/.test(await m.innerText("form")), "si hoy se paga todo, no habla de perder el anticipo");
+    await cerrar(m);
+    // Reserva del sitio: el total también en pesos y, si ese día o ese precio ya no están, se vuelve a elegir ahí mismo.
+    const s = await nueva({ viewport: { width: 390, height: 844 } }); let delSitio = { ...base, idioma: "en", moneda: "usd", total: 53000, anticipo: 26500, saldo: 26500, total_mxn: 950000 };
+    await s.route("**/api/cotizacion**", (r) => r.fulfill({ json: delSitio }));
+    await s.ir("/cotizacion/?c=x");
+    ok((await s.innerText(".pesos")) === "That’s MX$9,500 if you pay in pesos.", "en dólares dice también el total en pesos");
+    for (const [cambio, boton] of [[{ ocupada: true }, "Pick another day"], [{ abierto: false, caducada: true }, "See today’s price"]]) {
+      delSitio = { ...base, idioma: "en", ...cambio };
+      await s.ir("/cotizacion/?c=x");
+      ok((await s.innerText(".estado a.boton")) === boton && await s.getAttribute(".estado a.boton", "href") === "/#contratar" && await s.isVisible(".estado a[href^='/contacto/']"), `${boton}: vuelve al calendario, y también puede escribir`);
+    }
+    await cerrar(s);
     const n = await nueva(); // iOS 15.0 y Chrome 92 no tienen Object.hasOwn
     await n.addInitScript(() => { delete Object.hasOwn; });
     await n.route("**/api/cotizacion**", (r) => r.fulfill({ json: { ...base, idioma: "fr", fecha: "2099-05-01" } }));

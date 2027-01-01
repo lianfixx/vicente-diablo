@@ -19,6 +19,7 @@ import { stripe, esDelSitio, idDe } from "./_stripe.js";
 import { registrarPropina } from "./_propina.js";
 import { borrarPersonal } from "./_cuestionario.js";
 import { confirmarAnticipo, consultarSaldo, facturarSaldo } from "./_cotizacion.js";
+import { FILA } from "./_dias.js";
 import { contar, noticias } from "./_noticias.js";
 import { SITIO, hoyMexico, sumarDias } from "./_util.js";
 
@@ -64,7 +65,7 @@ async function tomarDia(env, ajustes, hoy) {
  */
 async function recordar(env, origen, fondo, hoy) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM cotizaciones WHERE estado = 'apartada' AND ${SIGUE_PAGADO} AND saldo_pagado IS NULL AND factura IS NOT NULL AND factura_url <> ''
+    `SELECT ${FILA} FROM cotizaciones WHERE estado = 'apartada' AND ${SIGUE_PAGADO} AND saldo_pagado IS NULL AND factura IS NOT NULL AND factura_url <> ''
        AND factura_vence BETWEEN ? AND ? ORDER BY factura_vence LIMIT 100`,
   ).bind(hoy, sumarDias(hoy, Math.max(...RECUERDOS))).all();
   const tocan = results.map((c) => ({ c, faltan: dias(hoy, c.factura_vence) }))
@@ -113,7 +114,7 @@ async function conciliar(env, origen, fondo) {
 /** Pregunta por las facturas vencidas. Solo avisa de las que Stripe confirma que siguen sin pagar. */
 async function vencidos(env, origen, fondo, hoy) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM cotizaciones WHERE ((estado = 'apartada' AND ${SIGUE_PAGADO}) OR (estado = 'cancelada' AND por_cobrar = 1)) AND saldo_pagado IS NULL
+    `SELECT ${FILA} FROM cotizaciones WHERE ((estado = 'apartada' AND ${SIGUE_PAGADO}) OR (estado = 'cancelada' AND por_cobrar = 1)) AND saldo_pagado IS NULL
        AND factura IS NOT NULL AND factura_vence < ? ORDER BY factura_vence DESC LIMIT ?`,
   ).bind(hoy, POR_VUELTA).all();
   const revisadas = await Promise.all(results.map((c) => consultarSaldo(env, c, fondo).catch(anotar)));
@@ -124,7 +125,7 @@ async function vencidos(env, origen, fondo, hoy) {
 /** Facturas que fallaron y Stripe ya no va a reintentar. Hacer una gasta hasta ocho llamadas: van de una en una y al final. */
 async function facturar(env, origen, fondo) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM cotizaciones WHERE factura_fallo IS NOT NULL AND factura_url IS NULL AND saldo_pagado IS NULL AND cliente IS NOT NULL
+    `SELECT ${FILA} FROM cotizaciones WHERE factura_fallo IS NOT NULL AND factura_url IS NULL AND saldo_pagado IS NULL AND cliente IS NOT NULL
        AND ((estado = 'apartada' AND ${SIGUE_PAGADO}) OR (estado = 'cancelada' AND por_cobrar = 1)) ORDER BY fecha LIMIT 3`,
   ).all();
   for (const c of results) await facturarSaldo(env, c, origen, fondo).catch(anotar);

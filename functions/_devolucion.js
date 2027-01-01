@@ -7,13 +7,15 @@
 import { stripe, esDelSitio, idDe } from "./_stripe.js";
 import { registrarPropina } from "./_propina.js";
 import { contar, noticias } from "./_noticias.js";
+import { REGRESADO, SALDO_PAGADO } from "./_cancelacion.js";
+import { FILA } from "./_dias.js";
 import { ahoraISO, hoyMexico } from "./_util.js";
 
 /** Lo que se pagó con ese PaymentIntent, según D1: la tabla, su fila y con qué empiezan sus columnas. */
 async function guardado(env, pago) {
   const [propina, cotizacion] = (await env.DB.batch([
     env.DB.prepare("SELECT * FROM propinas WHERE pago = ?").bind(pago),
-    env.DB.prepare("SELECT * FROM cotizaciones WHERE pago = ?1 OR saldo_pago = ?1").bind(pago),
+    env.DB.prepare(`SELECT ${FILA} FROM cotizaciones WHERE pago = ?1 OR saldo_pago = ?1`).bind(pago),
   ])).map((r) => r.results[0]);
   if (propina) return { tabla: "propinas", x: propina, de: "" };
   return cotizacion ? { tabla: "cotizaciones", x: cotizacion, de: cotizacion.pago === pago ? "" : "saldo_" } : null;
@@ -53,15 +55,25 @@ async function deQuien(env, pago, fondo) {
   throw new Error("La devolución o reclamación llegó antes que su pago");
 }
 
+const filaDe = (tabla) => (tabla === "cotizaciones" ? FILA : "*");
+/**
+ * Quien pagó y se quedó sin fecha, o pagó dos veces, ya tiene de vuelta todo lo que le toca: no queda nada por resolver. Cuentan los
+ * dos pagos. De uno que ya se había cancelado, lo que se fijó ese día más el saldo que entró después.
+ */
+const cerrarConflicto = (env, id) => env.DB.prepare(
+  `UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ? AND estado = 'conflicto'
+     AND ${REGRESADO} >= (CASE cancelo WHEN '' THEN anticipo ELSE por_devolver END) + ${SALDO_PAGADO} RETURNING id`,
+).bind(id);
+
 /** `charge.refunded`. `amount_refunded` es lo devuelto en total, así que un aviso repetido o atrasado no cambia nada. */
 export async function anotarDevolucion(env, cargo, fondo) {
   const suyo = await deQuien(env, idDe(cargo.payment_intent), fondo);
   if (!suyo) return;
   const { tabla, x, de } = suyo;
-  // Quien pagó y se quedó sin fecha, o pagó dos veces, ya tiene su dinero: no queda nada por resolver.
-  const cerrar = tabla === "cotizaciones" ? ", estado = CASE WHEN estado = 'conflicto' AND ?1 >= anticipo THEN 'cancelada' ELSE estado END" : "";
-  const fila = await env.DB.prepare(`UPDATE ${tabla} SET ${de}devuelto = ?1, devuelto_el = ?2${cerrar} WHERE id = ?3 AND ${de}devuelto < ?1 RETURNING *`)
-    .bind(cargo.amount_refunded, ahoraISO(), x.id).first();
+  const [{ results: [fila] }] = await env.DB.batch([
+    env.DB.prepare(`UPDATE ${tabla} SET ${de}devuelto = ?1, devuelto_el = ?2 WHERE id = ?3 AND ${de}devuelto < ?1 RETURNING ${filaDe(tabla)}`).bind(cargo.amount_refunded, ahoraISO(), x.id),
+    ...(tabla === "cotizaciones" ? [cerrarConflicto(env, x.id)] : []),
+  ]);
   if (fila) contar(env, fondo, noticias.devolucion(cargo.amount_refunded, cargo.currency, fila));
 }
 
@@ -83,9 +95,12 @@ export async function anotarDisputa(env, disputa, fondo) {
   if (!otra && !avanza(estado, disputa.status)) return;
   const limite = disputa.evidence_details?.due_by;
   const vence = /needs_response$/.test(disputa.status) && limite ? hoyMexico(new Date(limite * 1000)) : null;
-  const fila = await env.DB.prepare(
-    `UPDATE ${tabla} SET ${de}disputa = ?1, ${de}disputa_estado = ?2, ${de}disputa_vence = ?3${disputa.status === "lost" && tabla === "cotizaciones" && !de ? ", estado = CASE WHEN estado = 'conflicto' THEN 'cancelada' ELSE estado END" : ""} WHERE id = ?4 AND ${de}disputa IS ?5 AND ${de}disputa_estado IS ?6 RETURNING *`,
-  ).bind(disputa.id, disputa.status, vence, x.id, id, estado).first();
+  const [{ results: [fila] }] = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE ${tabla} SET ${de}disputa = ?1, ${de}disputa_estado = ?2, ${de}disputa_vence = ?3 WHERE id = ?4 AND ${de}disputa IS ?5 AND ${de}disputa_estado IS ?6 RETURNING ${filaDe(tabla)}`,
+    ).bind(disputa.id, disputa.status, vence, x.id, id, estado),
+    ...(disputa.status === "lost" && tabla === "cotizaciones" ? [cerrarConflicto(env, x.id)] : []),
+  ]);
   // Otro aviso la cambió en medio: Stripe reintenta y se decide con lo nuevo.
   if (!fila) throw new Error("La reclamación cambió mientras se guardaba");
   // Mientras el banco revisa lo que se contestó no hay nada que hacer: eso no se avisa.
