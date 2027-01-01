@@ -112,6 +112,7 @@ def pagina(ruta, titulo, descripcion, cuerpo, indexar=True, roja=False, clase=""
 R = "Vicente García Torres"
 DOM = "Puerto Escondido, Oaxaca, México"
 # Todo se pide y se contesta por la página: no se publica el teléfono personal de Vicente. El de trabajo sale del panel.
+OPCIONAL = ' <span class="opcional" data-t="opcional"></span>'
 CONTACTO = '<a href="/contacto/">Dudas y aclaraciones</a>'
 LLAMAR = '<span data-con-telefono hidden> o llama al <a data-telefono href="tel:"></a></span>'
 
@@ -261,7 +262,7 @@ def gracias():
 <form id="mensaje" novalidate hidden>
 <h2 data-t="gracias.mensaje.t">¿Quieres decirle algo a Vicente?</h2>
 <div class="campo"><label for="m-texto" data-t="gracias.mensaje.texto">Tu mensaje</label><textarea id="m-texto" maxlength="280" rows="3" aria-describedby="m-falla m-privado"></textarea></div>
-<div class="campo"><label for="m-nombre" data-t="gracias.mensaje.nombre">Tu nombre (opcional)</label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
+<div class="campo"><label for="m-nombre"><span data-t="gracias.mensaje.nombre">Tu nombre</span> <span class="opcional" data-t="opcional"></span></label><input id="m-nombre" type="text" maxlength="60" autocomplete="given-name"></div>
 <p class="falla" id="m-falla" role="alert" hidden></p>
 <button class="boton" type="submit" data-t="gracias.mensaje.enviar">Mandar mensaje</button>
 <p class="nota" id="m-privado"><span data-t="gracias.mensaje.nota">Solo lo leen él y quien le ayuda con el sitio. No se publica. Si quieres que se borre, pídelo en Dudas y aclaraciones.</span> <a href="/legal/privacidad/" data-t="pie.privacidad">Privacidad</a></p>
@@ -475,7 +476,7 @@ def portada(lengua):
 def contacto():
     """Dudas, aclaraciones y datos personales: el medio para reclamar que pide la ley, sin publicar teléfonos personales."""
     motivos = "".join(f'<option value="{html.escape(TEXTOS["es"][f"duda.motivo.{i}"])}" data-t="duda.motivo.{i}"></option>' for i in range(1, 7))
-    campo = lambda n, control, clave, ancho=False: f'<div class="campo{" campo-ancho" if ancho else ""}"><label for="d-{n}" data-t="{clave}"></label>{control}<p class="falla" id="d-{n}-f" hidden></p></div>'
+    campo = lambda n, control, clave, ancho=False, opcional="": f'<div class="campo{" campo-ancho" if ancho else ""}"><label for="d-{n}"><span data-t="{clave}"></span>{opcional}</label>{control}<p class="falla" id="d-{n}-f" hidden></p></div>'
     cuerpo = f"""<section class="duda" aria-labelledby="duda-titulo">
 <h1 id="duda-titulo" data-t="pie.dudas"></h1>
 <p class="entrada" data-t="duda.bajada"></p>
@@ -487,14 +488,14 @@ def contacto():
 {campo("mensaje", '<textarea id="d-mensaje" name="mensaje" rows="5" maxlength="1500" aria-required="true" aria-describedby="d-mensaje-f"></textarea>', "duda.mensaje", True)}
 {campo("nombre", '<input id="d-nombre" name="nombre" type="text" maxlength="80" autocomplete="name" aria-required="true" aria-describedby="d-nombre-f">', "contratar.nombre")}
 {campo("correo", '<input id="d-correo" name="correo" type="email" maxlength="120" autocomplete="email" spellcheck="false" aria-required="true" aria-describedby="d-correo-f">', "contratar.correo")}
-{campo("telefono", '<input id="d-telefono" name="telefono" type="tel" maxlength="30" autocomplete="tel" aria-describedby="d-telefono-f">', "contratar.telefono.pide", True)}
+{campo("telefono", '<input id="d-telefono" name="telefono" type="tel" maxlength="30" autocomplete="tel" aria-describedby="d-telefono-f">', "contratar.telefono", True, OPCIONAL)}
 <div class="campo campo-ancho trampa" aria-hidden="true"><label for="d-sitio">Sitio web</label><input id="d-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
 </div>
 <p class="falla" id="d-falla" role="alert" hidden></p>
 <button class="boton" id="d-enviar" type="submit" data-t="duda.enviar"></button>
 <p class="nota"><span data-t="duda.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
 </form>
-<div class="recibida" id="d-listo" hidden><h2 tabindex="-1" data-t="contratar.listo.t"></h2><p class="entrada" data-t="contratar.listo.p"></p><p class="acciones"><a class="boton-claro" href="/" data-t="volver"></a></p></div>
+<div class="recibida" id="d-listo" hidden><h2 tabindex="-1" data-t="contratar.listo.t"></h2><p class="entrada" id="d-listo-p"></p><p class="acciones"><a class="boton-claro" href="/" data-t="volver"></a></p></div>
 </section>"""
     destino = SITIO / "contacto" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)

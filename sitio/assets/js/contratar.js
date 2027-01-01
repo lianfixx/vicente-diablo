@@ -15,10 +15,12 @@
   const FORMATOS = ["solo", "duo", "trio", "banda"];
   const ZONA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
   const CAMPOS = ["lugar", "hora", "nombre", "correo", "telefono", "acepto"], PEDIR = CAMPOS.slice(0, -1);
+  const FISCAL = ["razon", "rfc", "regimen", "cp", "cfdi"]; // los mismos datos que pide /contrataciones/
   const campo = (n) => document.getElementById(`r-${n}`);
-  const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas"), sinDia = $("#r-dia");
+  const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas"), sinDia = $("#r-dia"), enEuropa = $("#r-temporada");
   const cuerpo = $("#calendario tbody"), semana = $("#calendario thead tr"), listo = $("#r-listo"), cotizar = $("#r-cotizar button");
-  let fecha = "", mes = "", enviando = false, zonaTocada = false, clave = "", foco = "", pidiendo = false; // pidiendo: se puede pagar aquí, pero prefiere una cotización
+  // pidiendo: se puede pagar aquí, pero prefiere una cotización. mesTocado: ya movió el calendario, y ese mes se respeta.
+  let fecha = "", mes = "", mesTocado = false, enviando = false, zonaTocada = false, clave = "", foco = "", pidiendo = false;
 
   /* ---------- Fechas: todo en AAAA-MM-DD, sin horas ni zonas que muevan el día ---------- */
   // La Ciudad de México está en UTC-6 todo el año. (Intl con «en-CA» da otro orden en algunos navegadores de 2023.)
@@ -31,9 +33,9 @@
   const elegido = (n) => $(`input[name=${n}]:checked`, forma).value;
   /** La misma regla que aplica el servidor (functions/_agenda.js): lo ocupado, sus días de viaje y la temporada en Europa. */
   function ocupada(f) {
-    const zona = elegido("region"), viaje = estado.reserva?.viaje?.[zona] || 0, enEuropa = estado.temporada.includes(f);
-    if (estado.ocupadas.includes(f) || (enEuropa && /^(costa|mexico)$/.test(zona))) return true;
-    if (zona === "europa" && !enEuropa && FORMATOS.some((x) => estado.reserva?.precios?.europa?.[x])) return true;
+    const zona = elegido("region"), viaje = estado.reserva?.viaje?.[zona] || 0, estaAlla = estado.temporada.includes(f);
+    if (estado.ocupadas.includes(f) || (estaAlla && /^(costa|mexico)$/.test(zona))) return true;
+    if (zona === "europa" && !estaAlla && FORMATOS.some((x) => estado.reserva?.precios?.europa?.[x])) return true;
     for (let i = -viaje; i <= viaje; i += 1) if (i && estado.comprometidas.includes(sumar(f, i))) return true;
     return false;
   }
@@ -42,15 +44,41 @@
   const precio = (formato) => estado.reserva?.precios?.[elegido("region")]?.[formato]?.[VD.moneda] ?? null;
   /** Sin precio en ninguna zona, las horas y los músicos que guarda el panel son relleno: no se publican. */
   const conPrecio = (formato) => Object.values(estado.reserva?.precios || {}).some((zona) => zona[formato]);
-  const pronto = () => fecha && fecha < sumar(hoy(), estado.reserva?.minimoDias || 15);
+  const minimo = () => sumar(hoy(), estado.reserva?.minimoDias || 15);
+  const pronto = () => fecha && fecha < minimo();
   /** Se puede pagar aquí si hay precio para esa zona y ese formato, y el día no está encima. */
   const sePuedePagar = () => Boolean(precio(elegido("formato"))) && !pronto();
   const enLinea = () => sePuedePagar() && !pidiendo;
 
   /* ---------- Calendario ---------- */
+  const tieneLibres = (m) => { for (let f = `${m}-01`; f.slice(0, 7) === m; f = sumar(f, 1)) if (libre(f)) return true; return false; };
+  /** Abre en un mes con días libres para esa zona: en Europa, en cuanto Vicente está allá y no en un mes todo tachado. */
+  function mesDeInicio() {
+    const m = (fecha || minimo()).slice(0, 7);
+    if (tieneLibres(m)) return m;
+    for (let f = sumar(hoy(), 1); enPlazo(f); f = sumar(f, 1)) if (libre(f)) return f.slice(0, 7);
+    return m;
+  }
+  /** De qué día a qué día está en Europa. Un día que ya vendió allá no parte la temporada en dos. */
+  function temporada() {
+    const tramos = [];
+    estado.temporada.forEach((f) => {
+      const ultimo = tramos[tramos.length - 1];
+      let sigue = ultimo && sumar(ultimo[1], 1);
+      while (sigue && sigue < f && estado.ocupadas.includes(sigue)) sigue = sumar(sigue, 1);
+      if (sigue === f) ultimo[1] = f; else tramos.push([f, f]);
+    });
+    const larga = { day: "numeric", month: "long", year: "numeric" }, partes = tramos.map(([a, b]) => {
+      if (a === b) return t("contratar.tramo.1", { a: enPalabras(a, larga) });
+      // «Del 5 al 25 de mayo»: el mes se dice una vez. En inglés va antes del número y se repite.
+      const dia = Number(a.slice(8)), uno = a.slice(0, 7) === b.slice(0, 7) && VD.idioma !== "en";
+      return t("contratar.tramo", { a: uno ? (dia === 1 && VD.idioma === "fr" ? "1er" : dia) : enPalabras(a, { ...larga, year: a.slice(0, 4) === b.slice(0, 4) ? undefined : "numeric" }), b: enPalabras(b, larga) });
+    });
+    try { return new Intl.ListFormat(VD.local).format(partes); } catch { return partes.join(", "); }
+  }
   function pintarCalendario() {
     const min = hoy().slice(0, 7), max = limiteDias().slice(0, 7);
-    mes = mes && mes >= min && mes <= max ? mes : fecha.slice(0, 7) || sumar(hoy(), estado.reserva?.minimoDias || 15).slice(0, 7);
+    mes = mesTocado && mes >= min && mes <= max ? mes : mesDeInicio();
     // Con `aria-disabled` y no `disabled`: al llegar a la orilla, el teclado no pierde su lugar.
     $("#mes-antes").setAttribute("aria-disabled", String(mes <= min)); $("#mes-despues").setAttribute("aria-disabled", String(mes >= max));
     poner($("#mes-nombre"), enPalabras(`${mes}-15`, { month: "long", year: "numeric" }));
@@ -86,13 +114,13 @@
   }
   function irA(f) {
     if (f < hoy()) f = hoy(); if (f > limiteDias()) f = limiteDias();
-    foco = f; mes = f.slice(0, 7); pintarCalendario();
+    foco = f; mes = f.slice(0, 7); mesTocado = true; pintarCalendario();
     $(`[data-fecha="${f}"]`, cuerpo)?.focus();
   }
   cuerpo.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.getAttribute("aria-disabled")) { noEsta(b.matches(".ocupado")); return; }
-    fecha = foco = b.dataset.fecha; zonaTocada = true; decir(""); noEsta(false); pintar();
+    if (b.getAttribute("aria-disabled")) { decirDia(b.matches(".ocupado") ? "contratar.dia.no" : ""); return; }
+    fecha = foco = b.dataset.fecha; zonaTocada = mesTocado = true; decir(""); decirDia(""); pintar(); guardar();
     $(`[data-fecha="${fecha}"]`, cuerpo)?.focus({ preventScroll: true });
   });
   cuerpo.addEventListener("keydown", (e) => {
@@ -101,14 +129,16 @@
     if (salto) { e.preventDefault(); irA(sumar(f, salto)); }
     if (e.key === "PageUp" || e.key === "PageDown") { e.preventDefault(); irA(`${mesMas(f.slice(0, 7), e.key === "PageUp" ? -1 : 1)}-01`); }
   });
-  const pasarMes = (n) => { mes = mesMas(mes, n); foco = ""; pintarCalendario(); };
+  const pasarMes = (n) => { mes = mesMas(mes, n); mesTocado = true; foco = ""; pintarCalendario(); };
   [["#mes-antes", -1], ["#mes-despues", 1]].forEach(([id, n]) => $(id).addEventListener("click", (e) => { if (e.currentTarget.getAttribute("aria-disabled") !== "true") pasarMes(n); }));
 
   /* ---------- Pantalla ---------- */
-  /** Un día tachado no se puede elegir, y se dice por qué junto al calendario. */
-  const noEsta = (si) => { sinDia.textContent = si ? t("contratar.dia.no") : ""; sinDia.hidden = !si; };
+  /** Lo que falta o no se puede del día se dice junto al calendario, que es donde se corrige. */
+  const decirDia = (claveTexto) => { sinDia.textContent = claveTexto ? t(claveTexto) : ""; sinDia.dataset.clave = claveTexto; sinDia.hidden = !claveTexto; };
+  /** Lo pedido en un renglón: es lo que se repite al confirmar. */
+  const enUnRenglon = () => `${[t(`formato.${elegido("formato")}`), campo("lugar").value.trim(), fecha && enPalabras(fecha, { day: "numeric", month: "long", year: "numeric" }), campo("hora").value, campo("factura").checked && t("contratar.confactura")].filter(Boolean).join(", ")}.`;
   function pintar() {
-    if (fecha && !libre(fecha)) { if (ocupada(fecha)) noEsta(true); fecha = ""; }
+    if (fecha && !libre(fecha)) { if (ocupada(fecha)) decirDia("contratar.dia.no"); fecha = ""; }
     pintarCalendario();
     const r = estado.reserva, region = elegido("region"), formato = elegido("formato"), total = precio(formato), linea = enLinea();
     const hayPrecios = FORMATOS.some(precio); // si en esta zona no hay ninguno, basta con decirlo una vez abajo
@@ -117,13 +147,15 @@
       $(`[data-detalle=${f}]`).textContent = d && conPrecio(f) ? t(f === "banda" && d.musicos > 1 ? "formato.detalle" : "formato.detalle.1", { horas: d.horas.toLocaleString(VD.local), musicos: d.musicos }) : "";
       $(`[data-precio=${f}]`).textContent = c ? dinero(c, VD.moneda) : hayPrecios ? t("formato.no") : "";
     });
-    $("#contratar-bajada").textContent = t(linea || !estado.leido ? "contratar.bajada" : "contratar.bajada.pide");
-    cuentas.hidden = !linea;
-    aviso.textContent = linea ? "" : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : r ? t("contratar.sin") : "";
+    enEuropa.hidden = region !== "europa" || !estado.temporada.length; enEuropa.textContent = enEuropa.hidden ? "" : t("contratar.temporada", { fechas: temporada() });
+    $("#contratar-bajada").textContent = t(sePuedePagar() || !estado.leido ? "contratar.bajada" : "contratar.bajada.pide");
+    // Si el precio está publicado se queda a la vista aunque se pida una cotización: es la referencia.
+    cuentas.hidden = !total; $("#trato-titulo").textContent = t(linea ? "contratar.trato" : "contratar.referencia");
+    aviso.textContent = linea ? "" : region === "otro" ? t("contratar.otro") : pronto() ? t("contratar.pronto") : total ? t("contratar.cotiza") : r ? t("contratar.sin") : "";
     aviso.hidden = !aviso.textContent;
     $("#r-cotizar").hidden = !sePuedePagar(); cotizar.textContent = t(pidiendo ? "contratar.enlinea" : "contratar.cotizar");
-    if (linea) {
-      const mitad = Math.round(total * r.anticipo / 100);
+    const mitad = total ? Math.round(total * r.anticipo / 100) : 0;
+    if (total) {
       $("#trato-resumen").textContent = [t(`formato.${formato}`), t(`zona.${region}`), fecha && enPalabras(fecha, { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(", ");
       $("#trato-total").textContent = dinero(total, VD.moneda); poner($("#trato-hoy"), dinero(mitad, VD.moneda)); $("#trato-resto").textContent = dinero(total - mitad, VD.moneda);
       // En México el precio también se dice en pesos: es la moneda en que cobra un banco de aquí.
@@ -131,15 +163,18 @@
       $("#trato-pesos").textContent = pesos ? t("contratar.pesos", { monto: dinero(pesos, "mxn") }) : ""; $("#trato-pesos").hidden = !pesos;
       $("#trato-sonido").textContent = t(`contratar.sonido.${r.sonido}`);
       $("#trato-prueba").hidden = !r.prueba;
-      boton.textContent = enviando ? t("donar.abriendo") : fecha ? t("contratar.boton", { monto: dinero(mitad, VD.moneda) }) : t("contratar.boton.fecha");
-    } else boton.textContent = t(enviando ? "contratar.mandando" : "contratar.boton.pide");
+    }
+    if (linea) boton.textContent = enviando ? t("donar.abriendo") : fecha ? t("contratar.boton", { monto: dinero(mitad, VD.moneda) }) : t("contratar.boton.fecha");
+    else boton.textContent = t(enviando ? "contratar.mandando" : total ? "contratar.boton.cotiza" : "contratar.boton.pide");
     $$("[data-pago]", forma).forEach((e) => { e.hidden = !linea; });
     $$("[data-pide]", forma).forEach((e) => { e.hidden = linea; });
-    $("label[for=r-telefono]", forma).textContent = t(linea ? "contratar.telefono" : "contratar.telefono.pide"); campo("telefono").setAttribute("aria-required", String(linea));
+    $("#r-fiscal").hidden = linea || !campo("factura").checked;
+    campo("telefono").setAttribute("aria-required", String(linea));
     boton.classList.toggle("quieto", linea && !fecha);
     boton.setAttribute("aria-busy", String(enviando));
     $("#r-quien").textContent = [t("contratar.quien", { domicilio: estado.domicilio || "Puerto Escondido, Oaxaca, México" }), estado.telefono && t("contratar.quien.tel", { telefono: estado.telefono })].filter(Boolean).join(" ");
     $("#r-nota").textContent = t(linea ? "contratar.nota" : "contratar.nota.pide");
+    $("#r-listo-r").textContent = enUnRenglon(); $("#r-listo-p").textContent = t("contratar.listo.p", { correo: campo("correo").value.trim() }); // la confirmación también cambia de idioma
   }
   function decir(claveTexto) {
     falla.textContent = claveTexto ? t(claveTexto) : ""; falla.dataset.clave = claveTexto; falla.hidden = !claveTexto;
@@ -165,44 +200,60 @@
   };
   CAMPOS.forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
   // Con algo ya elegido o escrito, cambiar de idioma no mueve la zona ni, con ella, el precio.
-  forma.addEventListener("input", () => { zonaTocada = true; });
+  forma.addEventListener("input", () => { zonaTocada = true; guardar(); });
   forma.addEventListener("change", (e) => {
-    if (["region", "formato"].includes(e.target.name)) { decir(""); noEsta(false); pintar(); }
+    if (e.target.name === "region") mesTocado = mesTocado && tieneLibres(mes);
+    if (["region", "formato"].includes(e.target.name)) { decir(""); decirDia(""); pintar(); }
+    if (e.target.name === "factura") pintar();
+    guardar();
   });
 
   /** Una clave por intento: si se pulsa dos veces o se vuelve de Stripe, el servidor reconoce que es la misma reserva. */
   const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   /** Quien quiere factura o algo distinto cambia el pago por una cotización, y puede volver. */
-  cotizar.addEventListener("click", () => { pidiendo = !pidiendo; decir(""); CAMPOS.forEach((n) => marcar(n, false)); pintar(); campo("lugar").focus({ preventScroll: true }); $(".datos", forma).scrollIntoView({ block: "center" }); });
+  cotizar.addEventListener("click", () => { pidiendo = !pidiendo; decir(""); decirDia(""); CAMPOS.forEach((n) => marcar(n, false)); pintar(); guardar(); campo("lugar").focus({ preventScroll: true }); $(".datos", forma).closest(".paso").scrollIntoView({ block: "start" }); });
 
-  /** Pide el precio: las opciones viajan en español porque quien las lee es Vicente. */
+  /** Pide el precio o una cotización: las opciones viajan en español porque quien las lee es Vicente. */
   const EN_ESPANOL = { costa: "Costa de Oaxaca", mexico: "Otra parte de México", europa: "Europa", otro: "Otro país", solo: "Vicente solo", duo: "A dúo", trio: "En trío", banda: "Con banda" };
   async function pedir() {
     enviando = true; pintar(); clave = clave || nuevaClave();
+    const fiscal = campo("factura").checked ? Object.fromEntries(FISCAL.map((n) => [n, campo(n).value.trim()]).filter(([, v]) => v)) : {};
     try {
       await VD.enviar("/api/propuesta", {
         para: "fiesta", ciudad: campo("lugar").value.trim(), cuando: fecha, nombre: campo("nombre").value.trim(), correo: campo("correo").value.trim(), telefono: telefono(),
-        datos: { zona: EN_ESPANOL[elegido("region")], formato: EN_ESPANOL[elegido("formato")], hora: campo("hora").value, factura: campo("factura").checked, mas: campo("mas").value.trim() },
+        datos: { zona: EN_ESPANOL[elegido("region")], formato: EN_ESPANOL[elegido("formato")], hora: campo("hora").value, ...(!cuentas.hidden && { moneda: VD.moneda.toUpperCase() }), factura: campo("factura").checked, ...fiscal, mas: campo("mas").value.trim() },
         idioma: VD.idioma, sitio: $("#r-sitio").value, clave,
       });
-      enviando = false; clave = ""; pintar();
+      enviando = false; clave = ""; olvidar(); pintar();
       forma.hidden = true; listo.hidden = false; $("h3", listo).focus({ preventScroll: true }); listo.scrollIntoView({ block: "center" });
     } catch (error) {
       enviando = false; pintar();
       const campos = (error.cuerpo?.campos || []).map((n) => (n === "ciudad" ? "lugar" : n)).filter((n) => PEDIR.includes(n));
       if (error.codigo === "datos" && campos.length) { campos.forEach((n) => marcar(n, true)); campo(campos[0]).focus(); return; }
-      decir(error.codigo === "ritmo" ? "contratar.error.ritmo" : "contratar.error.pide"); falla.scrollIntoView({ block: "center" });
+      decir({ ritmo: "contratar.error.ritmo", lleno: "contratar.error.buzon" }[error.codigo] || "contratar.error.pide"); falla.scrollIntoView({ block: "center" });
     }
   }
-  $("button", listo).addEventListener("click", () => { listo.hidden = true; forma.hidden = false; fecha = ""; campo("mas").value = ""; pintar(); $(".cuando").scrollIntoView({ block: "center" }); $("[tabindex='0']", cuerpo)?.focus({ preventScroll: true }); });
+  $("button", listo).addEventListener("click", () => { listo.hidden = true; forma.hidden = false; fecha = ""; mesTocado = false; campo("mas").value = ""; pintar(); $(".cuando").scrollIntoView({ block: "center" }); $("[tabindex='0']", cuerpo)?.focus({ preventScroll: true }); });
+
+  /**
+   * Vicente cambió el precio o lo que incluye mientras la página estaba abierta. Se vuelve a leer todo, porque también cambió en las
+   * otras monedas; si esa lectura falla o llega vieja, manda lo que contestó el servidor y las demás monedas se quitan.
+   */
+  async function precioNuevo(c, region, formato) {
+    await VD.leerEstado();
+    const r = estado.reserva, zona = r?.precios?.[region];
+    if (!zona || !Number.isInteger(c.total)) return;
+    if (zona[formato]?.[VD.moneda] !== c.total) zona[formato] = { [VD.moneda]: c.total };
+    Object.assign(r.formatos[formato], { horas: c.horas, musicos: c.musicos }); r.sonido = c.sonido;
+  }
 
   forma.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (enviando) return;
     decir("");
     if (!fecha && enLinea()) { // solo hace falta el día para pagar aquí: el precio se puede pedir sin tenerlo
-      decir("contratar.falta.fecha");
-      $(".cuando").scrollIntoView({ block: "center" });
+      decirDia("contratar.falta.fecha");
+      sinDia.scrollIntoView({ block: "end" }); // el aviso abajo y el calendario completo arriba de él
       $("[tabindex='0']", cuerpo)?.focus({ preventScroll: true });
       return;
     }
@@ -223,15 +274,13 @@
       });
       guardar(); location.assign(url);
     } catch (error) {
-      enviando = false; VD.descubrir();
       const { codigo, cuerpo: c = {} } = error;
-      if (codigo === "precio") {
-        // Vicente cambió el precio o lo que incluye mientras la página estaba abierta: se muestra lo nuevo y se vuelve a pedir el pago.
-        if (Number.isInteger(c.total)) { estado.reserva.precios[elegido("region")][formato][VD.moneda] = c.total; Object.assign(estado.reserva.formatos[formato], { horas: c.horas, musicos: c.musicos }); estado.reserva.sonido = c.sonido; }
-        decir("contratar.error.precio");
-      } else if (["ritmo", "pagada"].includes(codigo)) decir(`contratar.error.${codigo}`);
+      if (codigo === "precio") await precioNuevo(c, elegido("region"), formato);
+      enviando = false; VD.descubrir();
+      if (codigo === "precio") decir("contratar.error.precio"); // se muestra lo nuevo y se vuelve a pedir el pago
+      else if (["ritmo", "pagada"].includes(codigo)) { if (codigo === "pagada") olvidar(); decir(`contratar.error.${codigo}`); }
       else if (codigo === "lleno") { pidiendo = true; decir("contratar.error.lleno"); } // con lo que ya escribió, solo le falta mandarlo
-      else if (codigo === "fecha_fuera") estado.reserva.hoy = sumar(fecha, 1 - estado.reserva.minimoDias); // la página quedó abierta de un día para otro: ese día ya se pide
+      else if (codigo === "fecha_fuera") { estado.reserva.hoy = sumar(fecha, 1 - estado.reserva.minimoDias); decir("contratar.pronto"); } // la página quedó abierta de un día para otro: ese día ya se pide
       else if (codigo === "fecha_ocupada") { estado.ocupadas = [...estado.ocupadas, fecha]; fecha = ""; decir("contratar.error.ocupada"); }
       else if (codigo === "cerrado") { estado.reserva = null; clave = ""; decir("contratar.error.lleno"); }
       else if (codigo === "datos" && c.campos?.includes("formato")) { estado.reserva.precios[elegido("region")][formato] = null; decir("contratar.error.precio"); } // Vicente dejó de ofrecerlo
@@ -243,15 +292,21 @@
   });
   addEventListener("pageshow", (e) => { if (e.persisted) { enviando = false; pintar(); } });
 
-  /* Al volver de Stripe el navegador puede cargar la página de nuevo: se conserva lo elegido y la clave, para no abrir otra reserva. */
-  const LLAVE = "vd-reserva";
+  /*
+   * Lo escrito no se pierde al recargar ni al volver de Stripe o de /cotizacion/. Vive en esta pestaña y se borra al mandarlo, al
+   * quedar pagado (app.js, en /gracias/) o al cerrarla. Lleva la clave, para no abrir otra reserva; no lleva la casilla de aceptar.
+   */
+  const LLAVE = "vd-reserva", ESCRITOS = ["lugar", "hora", "nombre", "correo", "telefono", "mas", ...FISCAL];
   function guardar() {
-    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, region: elegido("region"), formato: elegido("formato"), lugar: campo("lugar").value })); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, fecha, region: elegido("region"), formato: elegido("formato"), pidiendo, factura: campo("factura").checked, ...Object.fromEntries(ESCRITOS.map((n) => [n, campo(n).value])) })); } catch { /* sin almacenamiento */ }
   }
+  function olvidar() { try { sessionStorage.removeItem(LLAVE); } catch { /* sin almacenamiento */ } }
   try {
     const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
-    if (g && /^\d{4}-\d\d-\d\d$/.test(g.fecha)) {
-      ({ clave, fecha } = g); zonaTocada = true; campo("lugar").value = g.lugar;
+    if (g) {
+      zonaTocada = true; clave = g.clave || ""; pidiendo = g.pidiendo === true; campo("factura").checked = g.factura === true;
+      if (/^\d{4}-\d\d-\d\d$/.test(g.fecha)) fecha = g.fecha;
+      ESCRITOS.forEach((n) => { if (typeof g[n] === "string") campo(n).value = g[n]; });
       ["region", "formato"].forEach((n) => { const x = $$(`input[name=${n}]`, forma).find((r) => r.value === g[n]); if (x) x.checked = true; });
     }
   } catch { /* nada guardado */ }
@@ -262,7 +317,7 @@
     idiomaPintado = VD.idioma;
     pintar();
     if (!falla.hidden) decir(falla.dataset.clave);
-    if (!sinDia.hidden) noEsta(true);
+    if (!sinDia.hidden) decirDia(sinDia.dataset.clave);
     CAMPOS.forEach((n) => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, true); });
   });
 })();

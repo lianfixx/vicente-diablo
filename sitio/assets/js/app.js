@@ -115,11 +115,14 @@
   };
   /** Corta una petición que tarda. (AbortSignal.timeout no existe en iPhone con iOS 15.) */
   const limite = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
-  async function consultar(intento = 0) {
+  async function leerEstado() {
     try {
       const r = await fetch("/api/estado", { signal: limite(6000) });
       if (r.ok) { const d = await r.json(); Object.assign(estado, d, { propina: { ...estado.propina, ...d.propina }, leido: true }); }
     } catch { /* Sin respuesta se sigue ofreciendo el pago; si está cerrado, /api/propina lo dice. */ }
+  }
+  async function consultar(intento = 0) {
+    await leerEstado();
     // Mientras no haya dato no hay enlace: uno vacío se anuncia y no lleva a ningún lado.
     const enlazar = (e, texto, href) => { const a = e.matches("a") ? e : document.createElement("a"); a.textContent = texto; a.href = href; if (a !== e) e.replaceChildren(a); e.hidden = false; };
     const correo = $("#pie-correo");
@@ -163,8 +166,12 @@
     v.style.setProperty("--r", "0px"); setTimeout(() => v.remove(), quieto.matches ? 0 : 650);
   }
 
+  /** La ciudad de un concierto en el idioma de la página, la haya guardado el panel en el que sea. Las que no están en la lista (`ciudad.*` en textos.js) salen como vienen. */
+  const llana = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const ciudad = (nombre) => { const k = Object.keys(T.es).find((c) => c.startsWith("ciudad.") && Object.values(T).some((l) => llana(l[c]) === llana(nombre))); return k ? t(k) : nombre; };
+
   const VD = window.VD = { consulta,
-    $, $$, t, dinero, simbolo, enPalabras, estado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [], colaDelDiablo,
+    $, $$, t, dinero, simbolo, enPalabras, ciudad, estado, leerEstado, enviar, pintores, quieto, cubrir, descubrir, alCambiarMoneda: [], colaDelDiablo,
     get idioma() { return idioma; }, get local() { return LOCAL[idioma]; }, get moneda() { return moneda; },
   };
 
@@ -231,7 +238,7 @@
         enviando = false; apuntado = true; pintarMonto(); nota.tabIndex = -1; nota.focus({ preventScroll: true });
       } catch (error) {
         enviando = false; pintarMonto();
-        avisar(error.codigo === "ritmo" ? "contratar.error.ritmo" : error.codigo === "datos" ? "contratar.falta.correo" : "donar.espera.error");
+        avisar({ ritmo: "contratar.error.ritmo", lleno: "contratar.error.buzon", datos: "contratar.falta.correo" }[error.codigo] || "donar.espera.error");
       }
     }
     correoD.addEventListener("input", () => { if (falla.dataset.clave === "contratar.falta.correo") avisar(""); });

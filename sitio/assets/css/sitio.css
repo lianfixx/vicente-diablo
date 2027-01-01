@@ -101,7 +101,7 @@ h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.05; }
 .cuernos { position: absolute; right: .015em; top: .005em; width: .5em; height: auto; overflow: hidden; color: var(--rojo); pointer-events: none; scale: 0; transform-origin: 50% 100%; transition: scale .5s var(--rebote); }
 .con-cuernos .cuernos { scale: 1; }
 .moneda { position: relative; align-self: center; margin-left: .35rem; font-family: "Archivo", system-ui, sans-serif; font-size: 1rem; }
-.moneda select { appearance: none; min-height: 2.75rem; padding: .4rem 2.1rem .4rem .95rem; border: 1.5px solid var(--borde); border-radius: 99px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%231F0B12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .85rem center / .7rem; color: var(--tinta); font-weight: 700; cursor: pointer; }
+.moneda select { appearance: none; min-height: 2.75rem; padding: .4rem 2.1rem .4rem .95rem; border: 1.5px solid var(--borde); border-radius: 99px; background: #fff var(--flecha) no-repeat right .85rem center / .7rem; color: var(--tinta); font-weight: 700; cursor: pointer; }
 .moneda select:hover { border-color: var(--tinta); }
 .cola { width: 100%; max-width: 24rem; height: 1.9rem; margin-top: -.5rem; overflow: visible; fill: var(--rojo); }
 
@@ -279,6 +279,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .trato > * { padding: 1.3rem 1.2rem 1.2rem; }
 .trato:not(:has(> :not([hidden]))) { display: none; }
 .trato-aviso { font-weight: 600; font-size: 1.125rem; line-height: 1.4; }
+.trato-aviso:not([hidden]) + #trato-cuentas { padding-top: 0; }
 #trato-resumen { margin-top: .4rem; }
 .trato dl { margin: .8rem 0 1rem; }
 .trato dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding-block: .4rem; }
@@ -293,6 +294,8 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .casilla { display: grid; grid-template-columns: 1.6rem 1fr; gap: .8rem; align-items: start; padding-block: .6rem; cursor: pointer; }
 .casilla input { width: 1.6rem; height: 1.6rem; margin: 0; }
 .trampa { position: absolute; left: -200vw; }
+.campo :is(input, select, textarea) { scroll-margin-top: 3rem; } /* al señalar lo que falta, que también se vea su nombre y no lo tape el menú */
+.hoja .datos .datos { margin-bottom: 0; } /* los datos de la factura van dentro de los demás */
 #r-pagar { width: 100%; text-wrap: balance; min-height: 3.8rem; border-radius: 1rem; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.45rem; }
 #r-pagar.quieto { background: var(--sal); color: var(--tinta); }
 .paso > .datos { margin-top: 1.1rem; }
@@ -345,6 +348,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .roja .boton-claro { box-shadow: inset 0 0 0 1.5px #fff; color: #fff; background: none; }
 .roja .boton-claro:hover { background: rgb(255 255 255 / .16); }
 .roja main :focus-visible, .roja .cabecera :focus-visible { outline-color: #fff; }
+.roja .idiomas :focus-visible { outline-color: var(--tinta); } /* los idiomas van sobre una cápsula clara */
 .gracias { position: relative; z-index: 1; max-width: 36rem; }
 .gracias form { display: grid; gap: 1.1rem; margin-top: 2.2rem; padding: clamp(1.3rem, 4vw, 2.2rem); border-radius: 1.6rem; background: #fff; color: var(--tinta); }
 .gracias form :focus-visible { outline-color: var(--mar); }
@@ -355,6 +359,11 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 
 /* ---------- Tamaños ---------- */
 @media (max-width: 25rem) { .calendario { width: calc(100% + 1.6rem); margin-inline: -.8rem; } } /* los días, del tamaño de un dedo */
+/* En el teléfono más angosto, siete días de 44 px solo caben si la hoja casi llega a las orillas y el calendario ocupa toda la hoja. */
+@media (max-width: 22.49rem) {
+  .hoja { margin-inline: calc(.35rem - var(--margen)); }
+  .calendario { width: calc(100% + 2.2rem); margin-inline: -1.1rem; }
+}
 @media (max-width: 21.5rem) { .formato-pie { grid-template-columns: minmax(0, 1fr); } .formato-pie > :nth-child(n) { grid-area: auto; text-align: left; } }
 @media (max-width: 22.5rem) {
   .idiomas button { padding-inline: .3rem; }
@@ -430,7 +439,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .puas { margin-top: .2rem; }
   .pua { aspect-ratio: 10 / 6.2; font-size: 1.05rem; padding-bottom: .2rem; }
   #dar { min-height: 2.9rem; margin-top: .3rem; font-size: 1.2rem; }
-  #propina .nota { margin-top: .25rem; font-size: .875rem; }
+  #propina .nota { margin-top: .25rem; }
 }
 
 @media (min-width: 60rem) {
@@ -441,7 +450,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .arriba { position: absolute; inset: 0; display: block; padding-top: 6.6rem; background-position: 0 0; background-image: repeating-radial-gradient(circle at 66% 58%, var(--anillo-a) 0 7vw, var(--anillo-b) 7vw 14vw); }
   /* El título llena el ancho en los cuatro idiomas: --k es lo que mide cada frase a 1 px de letra. */
   .donar h1 { --k: 11.4; font-size: min((100vw - 2 * var(--margen)) / var(--k), 15.5svh, 11rem); white-space: nowrap; }
-  :lang(en) .donar h1 { --k: 13.75; } :lang(nl) .donar h1 { --k: 10.2; } :lang(fr) .donar h1 { --k: 13.7; }
+  :lang(en) .donar h1 { --k: 13.75; } :lang(nl) .donar h1 { --k: 10.3; } :lang(fr) .donar h1 { --k: 13.7; }
   .escena { position: absolute; right: 0; bottom: calc(var(--alto) * .13); width: min(58vw, calc(var(--alto) * .9)); height: calc(var(--alto) * .66); min-height: 0; }
   .sol { left: 8%; bottom: 1.5%; width: 53.5%; height: auto; translate: var(--mx, 0) var(--my, 0); }
   .olas-chicas { display: none; }
@@ -529,13 +538,13 @@ html { scroll-padding-bottom: 6rem; }
 @media (orientation: landscape) and (max-height: 30rem) and (min-width: 34rem) and (max-width: 59.99rem) { .atajos { display: none; } }
 @media (min-width: 60rem) { .atajos { display: none; } } /* en computadora esas dos puertas ya están en el menú */
 @media (max-width: 47.99rem) and (max-height: 46rem) { .donar { min-height: calc(100svh + 3.6rem); } } /* en pantallas bajas manda la foto: los atajos quedan justo debajo */
-.cotizar :is(a, button) { display: inline-block; padding: .55rem 0; border: 0; background: none; color: var(--tinta); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+.cotizar :is(a, button) { display: inline-block; padding: .55rem 0; border: 0; background: none; color: var(--tinta); font: inherit; font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
 .cotizar :is(a, button):hover { color: var(--rojo); }
-.cotizar { margin-top: -1.2rem; max-width: none; text-align: center; }
 
-/* En neerlandés, la jota de «wil je» se mete bajo la ele y se lee una sola palabra. */
-:lang(nl) .donar h1, :lang(nl) legend[data-t="contratar.formato"] { word-spacing: .07em; }
-:lang(nl) :is(#el-titulo, [data-t="el.fiesta.t"], [data-t="nf.t"], #g-titulo, #mensaje h2), :lang(fr) #r-pagar.quieto { word-spacing: .12em; }
+/* En neerlandés, la cola de la jota de esta letra sale .225em a la izquierda y el espacio mide .149em: en «wil je» tapa el hueco y se lee
+   una sola palabra. Con menos de .07em de más se siguen tocando. En la portada, --k ya cuenta con este ancho. */
+:lang(nl) :is(h1, h2, h3, .remate) { word-spacing: .14em; }
+:lang(nl) .portada:not(.negocios) .donar h1, :lang(fr) #r-pagar.quieto { word-spacing: .12em; }
 /* Las listas las llena el código: mientras, guardan su alto para que el navegador no crea cerca las fotos de abajo y las baje. */
 @media (scripting: enabled) {
   #discos:empty { min-height: 20rem; }
@@ -544,12 +553,16 @@ html { scroll-padding-bottom: 6rem; }
 /* Con la letra del teléfono al doble, la pantalla mide menos de 17 letras de ancho. A tamaño normal esto no se activa. */
 @media (max-width: 17rem) {
   h1, h2, h3, .boleto-datos strong { overflow-wrap: anywhere; }
+  /* Topes medidos con la palabra más larga de cada título en los cuatro idiomas, para que quepa entera desde 320 px. */
+  h2 { font-size: min(2.6rem, 17vw); } .interior h1 { font-size: min(2.6rem, 13.5vw); } .parada h3 { font-size: min(1.8rem, 14.5vw); } .hoja :is(legend, h3) { font-size: min(1.5rem, 12.5vw); }
+  .atajos { grid-template-columns: minmax(0, 1fr); }
   .boleto { grid-template-columns: minmax(0, 1fr); }
   .boleto time { border-right: 0; border-bottom: 3px dotted var(--rojo); }
   .idiomas button { min-width: min(2.75rem, 13vw); padding-inline: 0; font-size: min(1rem, 5vw); }
   .dock { width: max-content; max-width: calc(100vw - 1rem); }
   .redes ul { grid-template-columns: minmax(0, 1fr); }
   .puas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ruta-cola { display: none; } /* en una sola columna la línea cruzaría los párrafos */
   .parada { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
   .parada > :is(.senal, div, img) { grid-column: 1; grid-row: auto; }
   .parada p, .redes a { overflow-wrap: anywhere; }
@@ -582,7 +595,7 @@ html { scroll-padding-bottom: 6rem; }
 .duda > .recibida { margin-top: 2rem; }
 .recibida :is(h2, h3) { font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1; color: var(--rojo); }
 .recibida :is(h2, h3):focus { outline: 0; }
-.recibida p { margin-top: .9rem; }
+.recibida p { margin-top: .9rem; overflow-wrap: anywhere; }
 .recibida > .boton { justify-self: start; margin-top: 1.4rem; }
 .recibida .acciones { margin-top: 1.6rem; }
 /* El correo de la propina, solo cuando los cobros están cerrados. */
@@ -591,8 +604,8 @@ html { scroll-padding-bottom: 6rem; }
 /* Dudas y aclaraciones. */
 .duda { max-width: 40rem; }
 .duda form { display: grid; gap: 1.6rem; margin-top: 2rem; }
-.duda select { width: 100%; }
 .duda .datos > .nota { margin-block: -.35rem 1.1rem; }
+.duda .datos > .nota a { display: inline-block; padding-block: .7rem; margin-block: -.7rem; } /* se toca en 44 px sin abrir hueco */
 .duda .boton { justify-self: start; }
 @media (max-width: 39.99rem) { .duda .boton { justify-self: stretch; } }
 /* ---------- Contrataciones ---------- */
@@ -633,7 +646,7 @@ html { scroll-padding-bottom: 6rem; }
 .marco { transform: translateZ(0); } /* encierra el ::after de arriba dentro de la foto */
 .ver:hover { color: var(--rojo); }
 .ver svg { flex: none; width: 1.2rem; height: 1.2rem; fill: var(--rojo); }
-.ver:focus-visible { outline-color: var(--letra); }
+.ver:focus-visible { outline-color: #fff; box-shadow: 0 0 0 7px var(--tinta); } /* dos aros, para que se vea sobre cualquier foto */
 [data-foto="gobierno"] .ver { left: auto; right: .7rem; } /* del otro lado levanta la mano */
 
 .eleccion { position: relative; z-index: 4; display: grid; justify-items: center; padding: 0 var(--margen) 1.1rem; }

@@ -30,6 +30,7 @@
   --curva: cubic-bezier(.2, .7, .2, 1);
   --rebote: cubic-bezier(.3, 1.4, .5, 1);
   --titular: "Diablo Titular", "Archivo", serif;
+  --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%231F0B12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   color-scheme: light;
   accent-color: var(--rojo);
   scrollbar-color: var(--borde) var(--sal);
@@ -77,6 +78,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .campo .ayuda { font-size: .95rem; color: var(--gris); }
 .campo input, .campo select, .campo textarea { width: 100%; min-height: 3.1rem; padding: .7rem .85rem; background: #fff; border: 1.5px solid var(--borde); border-radius: var(--radio); }
 .campo textarea { min-height: 6rem; resize: vertical; }
+/* Las listas llevan la flecha del sitio, no la del navegador, y así miden lo mismo que los demás campos. */
+.campo select { appearance: none; padding-right: 2.4rem; background: #fff var(--flecha) no-repeat right 1rem center / .8rem; text-overflow: ellipsis; cursor: pointer; }
 .campo :is(input, select, textarea):focus-visible { outline: 3px solid rgb(11 110 110 / .35); outline-offset: 0; border-color: var(--camisa); }
 .campo [aria-invalid="true"] { border-color: var(--error); }
 .falla { color: var(--error); font-size: .95rem; font-weight: 550; }
