@@ -2,15 +2,16 @@
  * POST /api/panel/olvidar {propina} o {contrato} · borra los datos de una persona que lo pide. Fechas e importes se quedan.
  * El detalle de una cotización del panel se escribe a mano y puede traer nombres: también se borra. El de una reserva lo arma el sitio.
  * De un contrato, solo si ya no hace falta para nada: cancelado sin dinero por devolver, o cancelado o pagado completo, sin nada por
- * cobrar y con la fecha pasada. Con el contrato se borran enteras las propuestas que mandó la misma persona; una sola se borra en /api/panel/propuesta.
+ * cobrar y con todos sus días pasados. También se van los datos de su factura. Con el contrato se borran enteras las propuestas que mandó la misma persona; una sola se borra en /api/panel/propuesta.
  */
 import { leerCotizacion, cerrarSesion } from "../../_cotizacion.js";
 import { seLeDebe } from "../../_cancelacion.js";
+import { LE_QUEDA } from "../../_dias.js";
 import { ErrorStripe } from "../../_stripe.js";
 import { json, manejar, leerJSON, hoyMexico, Falla } from "../../_util.js";
 
 /** En la propina, además, impide que la página de gracias acepte otro mensaje: solo recibe uno si no hay nada escrito. */
-const BORRADOS = "Datos borrados";
+export const BORRADOS = "Datos borrados";
 const digitos = (t) => t.replace(/\D/g, "").slice(-10); // sin la clave de país: a veces la escriben y a veces no
 
 /** Borra las propuestas que llegaron con el mismo correo o el mismo teléfono. */
@@ -39,8 +40,8 @@ export const onRequestPost = manejar(async ({ request, env }) => {
   }
   // Una fila «doble-» cancelada es un pago de más que ya se devolvió.
   const borrado = await env.DB.prepare(
-    `UPDATE cotizaciones SET nombre = ?1, correo = '', telefono = '', lugar = '', hora = '', detalle = CASE formato WHEN '' THEN '' ELSE detalle END
-     WHERE id = ?2 AND ((estado = 'cancelada' AND (pago IS NULL OR id LIKE 'doble-%')) OR (estado IN ('cancelada','liquidada') AND fecha < ?3 AND NOT (COALESCE(por_cobrar, 0) = 1 AND saldo_pagado IS NULL))) RETURNING id`,
+    `UPDATE cotizaciones SET nombre = ?1, correo = '', telefono = '', lugar = '', hora = '', fiscal = NULL, detalle = CASE formato WHEN '' THEN '' ELSE detalle END
+     WHERE id = ?2 AND ((estado = 'cancelada' AND (pago IS NULL OR id LIKE 'doble-%')) OR (estado IN ('cancelada','liquidada') AND NOT ${LE_QUEDA("?3")} AND NOT (COALESCE(por_cobrar, 0) = 1 AND saldo_pagado IS NULL))) RETURNING id`,
   ).bind(BORRADOS, c.id, hoyMexico()).first();
   if (!borrado) throw new Falla("estado", 409);
   await olvidarPropuestas(env, c);

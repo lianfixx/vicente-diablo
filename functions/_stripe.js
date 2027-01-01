@@ -113,9 +113,9 @@ export const AVISO = {
     otra: "Is je kaart van een Mexicaanse bank? Dan moet je in peso’s betalen. Boek opnieuw in peso’s of vraag het via Vragen en hulp.",
   },
   fr: {
-    cargo: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Ton relevé indiquera SISDIG VICENTE DIABLO.",
+    cargo: "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Le relevé indiquera SISDIG VICENTE DIABLO.",
     fuera: "Si ta carte vient d’une banque mexicaine, reviens en arrière et choisis les pesos. Elle ne peut pas être débitée dans une autre devise.",
-    otra: "Si ta carte vient d’une banque mexicaine, le paiement doit se faire en pesos. Refais ta réservation en pesos ou demande dans Questions et aide.",
+    otra: "Si votre carte vient d’une banque mexicaine, le paiement doit se faire en pesos. Refaites la réservation en pesos ou écrivez-nous dans Questions et aide.",
   },
 };
 

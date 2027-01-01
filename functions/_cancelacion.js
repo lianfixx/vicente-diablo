@@ -8,6 +8,8 @@
  *                        con 7 días o menos                el precio total
  *   Cancela Vicente      todo, y además lo mismo que pagaría el cliente con esa anticipación, nunca menos del 20 %
  *   Nadie tuvo la culpa  todo, menos gastos comprobados con terceros
+ *
+ * Si el contrato es por varios días, el plazo se cuenta hasta el primero y la regla vale para todos juntos.
  */
 import { hoyMexico, sumarDias } from "./_util.js";
 
@@ -42,6 +44,9 @@ const pagos = (c) => [
   { importe: c.pago ? c.anticipo : 0, devuelto: c.devuelto, estado: c.disputa_estado },
   { importe: c.pago && c.saldo_pagado ? c.total - c.anticipo : 0, devuelto: c.saldo_devuelto, estado: c.saldo_disputa_estado },
 ];
+/** Las mismas dos cuentas en SQL: lo que ya regresó y el saldo que pagó. */
+export const SALDO_PAGADO = "(CASE WHEN saldo_pagado IS NULL THEN 0 ELSE total - anticipo END)";
+export const REGRESADO = `((CASE WHEN disputa_estado = 'lost' THEN anticipo ELSE devuelto END) + (CASE WHEN saldo_disputa_estado = 'lost' THEN ${SALDO_PAGADO} ELSE saldo_devuelto END))`;
 const regresado = (c) => pagos(c).reduce((n, p) => n + (p.estado === "lost" ? p.importe : p.devuelto || 0), 0);
 /** Lo que Vicente todavía tiene del cliente. */
 export const cobrado = (c) => pagos(c).reduce((n, p) => n + p.importe, 0) - regresado(c);

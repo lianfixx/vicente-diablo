@@ -5,14 +5,14 @@
  * (D1 y Stripe), así que un webhook repetido no duplica nada y uno que falló a la mitad sigue donde se
  * quedó, aunque ya hayan pasado las 24 h que Stripe recuerda las claves de idempotencia.
  */
-import { SITIO, hoyMexico, sumarDias, ahoraISO, fechaLarga, huella } from "./_util.js";
+import { SITIO, hoyMexico, sumarDias, ahoraISO, aleatorio, huella } from "./_util.js";
 import { stripe, esDelSitio, idDe, idiomaDeStripe, AVISO, EN_ESTADO_DE_CUENTA } from "./_stripe.js";
 import { VIAJE, CERRADA, ocupada } from "./_agenda.js";
+import { FILA, fechasDe, ultimoDia, diasCortos } from "./_dias.js";
+import { REGRESADO } from "./_cancelacion.js";
 import { contar, noticias } from "./_noticias.js";
 
-export { fechaOcupada } from "./_agenda.js";
-
-/** Días antes de la presentación en que vence el saldo. */
+/** Días antes de la presentación en que vence el saldo; si son varias, antes de la primera. */
 const SALDO_DIAS_ANTES = 7;
 /** Código fiscal de Stripe Tax para una presentación en vivo (servicio general). */
 export const CODIGO_FISCAL = "txcd_20030000";
@@ -33,7 +33,7 @@ const horaLimite = (dia) => Math.floor(new Date(`${dia}T17:00:00-06:00`).getTime
 
 export const leerCotizacion = (env, id) =>
   typeof id === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(id)
-    ? env.DB.prepare("SELECT * FROM cotizaciones WHERE id = ?").bind(id).first()
+    ? env.DB.prepare(`SELECT ${FILA} FROM cotizaciones WHERE id = ?`).bind(id).first()
     : null;
 
 /** El anticipo sigue en manos de Vicente: ni se devolvió completo ni se perdió con el banco. */
@@ -56,7 +56,7 @@ export async function limpiarReservas(env, origen, fondo) {
   const hoy = hoyMexico(), anotar = (e) => console.error(e?.message);
   try {
     const { results } = await env.DB.prepare(
-      `SELECT * FROM cotizaciones WHERE origen = 'sitio' AND pago IS NULL AND ((estado = 'pendiente' AND fecha < ?1)
+      `SELECT ${FILA} FROM cotizaciones WHERE origen = 'sitio' AND pago IS NULL AND ((estado = 'pendiente' AND fecha < ?1)
          OR (estado IN ('pendiente','cancelada') AND creado < ?2 AND COALESCE(aceptado, '') < ?3)) ORDER BY creado LIMIT 10`,
     ).bind(hoy, haceDias(30), haceDias(4)).all();
     await Promise.all(results.map(async (c) => {
@@ -103,18 +103,18 @@ export async function confirmarAnticipo(env, sesion, origen, fondo, { sinEsperar
 }
 
 async function trasApartar(env, c, origen, fondo) {
-  if (c.estado === "apartada" || c.estado === "liquidada") await cerrarPaginas(env, c.fecha);
+  if (c.estado === "apartada" || c.estado === "liquidada") await cerrarPaginas(env, c.fecha, ultimoDia(c));
   if (debeSaldo(c)) await facturarSaldo(env, c, origen, fondo);
 }
 
-/** Aparta la fecha en una sola instrucción, si todavía cabe; el índice único de D1 es la última barrera. */
+/** Aparta todos los días en una sola instrucción, si todavía caben; el índice único de D1 es la última barrera del primero. */
 export async function apartar(env, c, sesion, pago, cliente) {
   const saldo = c.total - c.anticipo;
   const ahora = ahoraISO();
   try {
     return await env.DB.prepare(
       `UPDATE cotizaciones SET estado = ?1, sesion = ?2, pago = ?3, cliente = ?4, anticipo_pagado = ?5, saldo_pagado = ?6, factura_vence = ?7
-       WHERE id = ?8 AND estado = 'pendiente' AND NOT ${CERRADA} RETURNING *`,
+       WHERE id = ?8 AND estado = 'pendiente' AND NOT ${CERRADA} RETURNING ${FILA}`,
     ).bind(saldo > 0 ? "apartada" : "liquidada", sesion, pago, cliente, ahora,
       saldo > 0 ? null : ahora, saldo > 0 ? vencimiento(c.fecha) : null, c.id).first();
   } catch (e) {
@@ -125,23 +125,34 @@ export async function apartar(env, c, sesion, pago, cliente) {
 
 /** Condición SQL de `mover`: al contrato le toca otra factura del saldo. El día del evento ya no: vencería después. */
 const OTRA_FACTURA = "saldo_pagado IS NULL AND total > anticipo AND (estado IN ('conflicto','cancelada') OR (estado = 'apartada' AND ?1 > ?10))";
+/** Condición SQL de `mover`: ese día ya es de este contrato y sigue en pie. Aunque después se haya bloqueado, se queda. */
+const YA_ES_SUYO = (fecha) => `(cotizaciones.estado IN ('apartada','liquidada') AND (cotizaciones.fecha = ${fecha}
+  OR EXISTS (SELECT 1 FROM cotizacion_dias p WHERE p.cotizacion = cotizaciones.id AND p.fecha = ${fecha})))`;
 /**
- * Cambia el día, la hora o el lugar de un contrato pagado, en una sola instrucción. Null si el día se ocupó o el contrato
- * cambió mientras tanto. Uno que pagó y se quedó sin fecha («conflicto»), o que se canceló y va a usar lo pagado en otra, queda
- * apartado o liquidado en la que se le ponga.
+ * Cambia los días, la hora o el lugar de un contrato pagado, todo o nada. Null si algún día se ocupó o el contrato cambió
+ * mientras tanto: lo dice `movido`, que es nuevo en cada cambio. Uno que pagó y se quedó sin fecha («conflicto»), o que se
+ * canceló y va a usar lo pagado en otra, queda apartado o liquidado en las que se le pongan.
  * `factura_url` se vacía para que `facturarSaldo` haga la factura nueva, ahora o al reintentar.
  */
-export async function mover(env, c, { fecha, hora, lugar, region = c.region, detalle = c.detalle }) {
+export async function mover(env, c, { fechas, hora, lugar, region = c.region, detalle = c.detalle }) {
+  const [fecha, lista, marca] = [fechas[0], JSON.stringify(fechas), `${ahoraISO()} ${aleatorio(6)}`];
+  const suyo = "cotizacion = (SELECT id FROM cotizaciones WHERE id = ?1 AND movido = ?2)";
   try {
-    return await env.DB.prepare(
-      `UPDATE cotizaciones SET fecha = ?1, hora = ?2, lugar = ?3, region = ?11, detalle = ?12,
-         estado = CASE WHEN estado NOT IN ('conflicto','cancelada') THEN estado WHEN saldo_pagado IS NULL AND total > anticipo THEN 'apartada' ELSE 'liquidada' END,
-         cancelo = '', por_devolver = 0, compensar = 0, por_cobrar = 0,
-         factura_url = CASE WHEN ${OTRA_FACTURA} THEN NULL ELSE factura_url END,
-         factura_vence = CASE WHEN ${OTRA_FACTURA} THEN ?4 ELSE factura_vence END
-       WHERE id = ?5 AND estado = ?6 AND fecha = ?7 AND hora = ?8 AND lugar = ?9
-         AND ((fecha = ?1 AND estado NOT IN ('conflicto','cancelada')) OR NOT ${ocupada("?1")}) RETURNING *`,
-    ).bind(fecha, hora, lugar, vencimiento(fecha), c.id, c.estado, c.fecha, c.hora, c.lugar, hoyMexico(), region, detalle).first();
+    const [, , , { results: [movida] }] = await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE cotizaciones SET fecha = ?1, hora = ?2, lugar = ?3, region = ?11, detalle = ?12, movido = ?14,
+           estado = CASE WHEN estado NOT IN ('conflicto','cancelada') THEN estado WHEN saldo_pagado IS NULL AND total > anticipo THEN 'apartada' ELSE 'liquidada' END,
+           cancelo = '', por_devolver = 0, compensar = 0, por_cobrar = 0,
+           factura_url = CASE WHEN ${OTRA_FACTURA} THEN NULL ELSE factura_url END,
+           factura_vence = CASE WHEN ${OTRA_FACTURA} THEN ?4 ELSE factura_vence END
+         WHERE id = ?5 AND estado = ?6 AND fecha = ?7 AND hora = ?8 AND lugar = ?9 AND movido IS ?15
+           AND NOT EXISTS (SELECT 1 FROM json_each(?13) j WHERE NOT ${YA_ES_SUYO("j.value")} AND ${ocupada("j.value", "cotizaciones.id")})`,
+      ).bind(fecha, hora, lugar, vencimiento(fecha), c.id, c.estado, c.fecha, c.hora, c.lugar, hoyMexico(), region, detalle, lista, marca, c.movido),
+      env.DB.prepare(`DELETE FROM cotizacion_dias WHERE ${suyo}`).bind(c.id, marca),
+      env.DB.prepare("INSERT INTO cotizacion_dias (cotizacion, fecha) SELECT c.id, j.value FROM cotizaciones c, json_each(?3) j WHERE c.id = ?1 AND c.movido = ?2 AND j.value <> c.fecha").bind(c.id, marca, lista),
+      env.DB.prepare(`SELECT ${FILA} FROM cotizaciones WHERE id = ?1 AND movido = ?2`).bind(c.id, marca),
+    ]);
+    return movida || null;
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) return null;
     throw e;
@@ -151,7 +162,7 @@ export async function mover(env, c, { fecha, hora, lugar, region = c.region, det
 async function enConflicto(env, id, sesion, pago, cliente, fondo) {
   const fila = await env.DB.prepare(
     `UPDATE cotizaciones SET estado = 'conflicto', sesion = ?, pago = ?, cliente = ?, anticipo_pagado = ?
-     WHERE id = ? AND estado IN ('pendiente','cancelada') AND pago IS NULL RETURNING *`,
+     WHERE id = ? AND estado IN ('pendiente','cancelada') AND pago IS NULL RETURNING ${FILA}`,
   ).bind(sesion, pago, cliente, ahoraISO(), id).first();
   if (fila) contar(env, fondo, noticias.conflicto(fila));
   return fila || leerCotizacion(env, id);
@@ -162,16 +173,20 @@ async function enConflicto(env, id, sesion, pago, cliente, fondo) {
  * Queda como fila aparte en «conflicto» para que se vea en el panel y se devuelva.
  */
 async function registrarPagoDoble(env, c, sesion, pago, cliente, fondo) {
-  const fila = await env.DB.prepare(
-    `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
-     SELECT ?1, ?2, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6 RETURNING *`,
-  ).bind(`doble-${(await huella(pago || sesion)).slice(0, 32)}`, ahoraISO(), sesion, pago, cliente, c.id).first();
-  if (fila) contar(env, fondo, noticias.doble(fila));
+  const id = `doble-${(await huella(pago || sesion)).slice(0, 32)}`;
+  const [{ results: [fila] }] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
+       SELECT ?1, ?2, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6 RETURNING *`,
+    ).bind(id, ahoraISO(), sesion, pago, cliente, c.id),
+    env.DB.prepare("INSERT OR IGNORE INTO cotizacion_dias (cotizacion, fecha) SELECT d.id, x.fecha FROM cotizaciones d, cotizacion_dias x WHERE d.id = ?1 AND x.cotizacion = ?2").bind(id, c.id),
+  ]);
+  if (fila) contar(env, fondo, noticias.doble({ ...fila, dias: c.dias }));
 }
 
 /* ---------- factura del saldo ---------- */
 
-const dia = (c) => fechaLarga(c.fecha, c.idioma);
+const dia = (c) => diasCortos(fechasDe(c), c.idioma);
 const T = {
   es: {
     concepto: (c) => `Saldo de la presentación de Vicente Diablo · ${dia(c)}`,
@@ -191,7 +206,7 @@ const T = {
   fr: {
     concepto: (c) => `Solde du concert de Vicente Diablo · ${dia(c)}`,
     descripcion: (c) => `Solde du concert de Vicente Diablo le ${dia(c)}${c.hora ? ` à ${c.hora}` : ""}, ${c.lugar}.`,
-    pie: (contrato, condiciones) => `${AVISO.fr.cargo} Ton contrat est sur ${contrato} et les conditions sur ${condiciones}`,
+    pie: (contrato, condiciones) => `${AVISO.fr.cargo} Votre contrat est sur ${contrato} et les conditions sur ${condiciones}`,
   },
 };
 
@@ -202,12 +217,12 @@ export const pieDeFactura = (origen, c) => (T[c.idioma] || T.es).pie(`${origen}/
 /** ¿Se le sigue cobrando y con los mismos datos? Pudieron cancelarla o cambiarla de día mientras se hacía la factura. */
 async function sigueIgual(env, c) {
   const a = await leerCotizacion(env, c.id);
-  return debeSaldo(a) && ["fecha", "hora", "lugar"].every((k) => a[k] === c[k]);
+  return debeSaldo(a) && a.movido === c.movido;
 }
 
-/** Lo de una factura se guarda solo si el contrato sigue en el mismo día, hora y lugar: si lo movieron, quien lo movió hace la suya. */
-const MISMO = "id = ? AND fecha = ? AND hora = ? AND lugar = ?";
-const mismo = (c) => [c.id, c.fecha, c.hora, c.lugar];
+/** Lo de una factura se guarda solo si el contrato sigue en los mismos días, hora y lugar: si lo movieron, quien lo movió hace la suya. */
+const MISMO = "id = ? AND movido IS ?";
+const mismo = (c) => [c.id, c.movido];
 
 /** Factura el saldo. Si no sale, el fallo se propaga y se avisa al teléfono una sola vez, no en cada reintento de Stripe. */
 export async function facturarSaldo(env, c, origen, fondo) {
@@ -217,7 +232,7 @@ export async function facturarSaldo(env, c, origen, fondo) {
   } catch (e) {
     if (e?.codigo === "idempotency_key_in_use") return; // la página de gracias y el aviso de Stripe coincidieron: la manda el otro
     const nueva = await env.DB.prepare(
-      "UPDATE cotizaciones SET factura_fallo = ? WHERE id = ? AND factura_fallo IS NULL AND factura_url IS NULL AND saldo_pagado IS NULL AND (estado = 'apartada' OR por_cobrar = 1) RETURNING *",
+      "UPDATE cotizaciones SET factura_fallo = ? WHERE id = ? AND factura_fallo IS NULL AND factura_url IS NULL AND saldo_pagado IS NULL AND (estado = 'apartada' OR por_cobrar = 1) RETURNING " + FILA,
     ).bind(ahoraISO(), c.id).first().catch(() => null);
     if (nueva) contar(env, fondo, noticias.factura(nueva));
     // Stripe repite un día entero la respuesta de una clave, también si fue un error: con otra hora, el siguiente intento es nuevo.
@@ -344,8 +359,9 @@ export async function anularFactura(env, id) {
 }
 
 /**
- * `invoice.paid` del saldo. Una cancelada que se dejó por cobrar sigue cancelada, ya sin deuda; cualquier otra que ya no
- * estaba apartada queda en conflicto para devolverlo.
+ * `invoice.paid` del saldo. Una cancelada que se dejó por cobrar sigue cancelada, ya sin deuda. Si se canceló sin deberlo y el
+ * pago entró casi al mismo tiempo, sigue cancelada y ese saldo se suma a lo que hay que devolverle. Cualquier otra que ya no
+ * estaba apartada queda en conflicto.
  */
 export async function saldoPagado(env, factura, fondo) {
   const c = await cotizacionDe(env, factura);
@@ -353,10 +369,11 @@ export async function saldoPagado(env, factura, fondo) {
   const pagada = factura.status_transitions?.paid_at; // el aviso puede llegar días después
   const fila = await env.DB.prepare(
     `UPDATE cotizaciones SET saldo_pagado = ?1, factura = ?2, factura_url = COALESCE(?3, factura_url),
-       estado = CASE WHEN estado = 'apartada' THEN 'liquidada' WHEN estado = 'cancelada' AND por_cobrar = 1 THEN estado ELSE 'conflicto' END
-     WHERE id = ?4 AND saldo_pagado IS NULL RETURNING *`,
+       estado = CASE estado WHEN 'apartada' THEN 'liquidada' WHEN 'cancelada' THEN estado ELSE 'conflicto' END,
+       por_devolver = CASE WHEN estado = 'cancelada' AND por_cobrar <> 1 THEN MAX(por_devolver, ${REGRESADO}) + total - anticipo ELSE por_devolver END
+     WHERE id = ?4 AND saldo_pagado IS NULL RETURNING ${FILA}`,
   ).bind(pagada ? new Date(pagada * 1000).toISOString() : ahoraISO(), factura.id, factura.hosted_invoice_url || null, c.id).first();
-  if (fila) contar(env, fondo, fila.estado === "conflicto" ? noticias.saldoSinContrato(fila) : noticias.saldo(fila));
+  if (fila) contar(env, fondo, fila.estado === "liquidada" || (fila.estado === "cancelada" && fila.por_cobrar === 1) ? noticias.saldo(fila) : noticias.saldoSinContrato(fila));
 }
 
 /** El saldo se pagó por fuera. Si tiene factura abierta, queda pagada en Stripe para que nadie la pague otra vez. */
@@ -378,7 +395,7 @@ export async function consultarSaldo(env, c, fondo) {
   const factura = await facturaVigente(env, c.factura);
   // La anularon a mano en Stripe: ese enlace ya no cobra. Sin él, el panel puede mandar otra.
   if (!factura || factura.status === "void") {
-    const suelta = await env.DB.prepare("UPDATE cotizaciones SET factura_url = NULL WHERE id = ? AND factura = ? AND saldo_pagado IS NULL RETURNING *").bind(c.id, c.factura).first();
+    const suelta = await env.DB.prepare(`UPDATE cotizaciones SET factura_url = NULL WHERE id = ? AND factura = ? AND saldo_pagado IS NULL RETURNING ${FILA}`).bind(c.id, c.factura).first();
     return { c: suelta || c, factura };
   }
   if (factura.status !== "paid") return { c, factura };
@@ -402,7 +419,7 @@ export async function revisarSaldo(env, c, fondo) {
  */
 async function cotizacionDe(env, factura) {
   const previa = idDe(factura.from_invoice?.invoice);
-  const directa = await env.DB.prepare("SELECT * FROM cotizaciones WHERE factura IN (?, ?)").bind(factura.id, previa || factura.id).first();
+  const directa = await env.DB.prepare(`SELECT ${FILA} FROM cotizaciones WHERE factura IN (?, ?)`).bind(factura.id, previa || factura.id).first();
   if (directa?.factura === factura.id || (directa && !directa.saldo_pagado)) return directa;
   if (!directa && (!esDelSitio(factura) || factura.metadata.tipo !== "saldo")) return null;
   const c = directa ? null : await leerCotizacion(env, factura.metadata.cotizacion);
@@ -455,7 +472,8 @@ export async function cerrarPaginas(env, desde, hasta = desde) {
   const anotar = (e) => console.error(e?.message);
   try {
     const { results } = await env.DB.prepare(
-      `SELECT sesion FROM cotizaciones WHERE estado = 'pendiente' AND sesion IS NOT NULL AND fecha BETWEEN ? AND ? AND aceptado >= ?
+      `SELECT sesion FROM cotizaciones WHERE estado = 'pendiente' AND sesion IS NOT NULL AND aceptado >= ?3
+         AND (fecha BETWEEN ?1 AND ?2 OR EXISTS (SELECT 1 FROM cotizacion_dias y WHERE y.cotizacion = cotizaciones.id AND y.fecha BETWEEN ?1 AND ?2))
          AND ${CERRADA} ORDER BY aceptado DESC LIMIT ${PAGINAS}`,
     ).bind(sumarDias(desde, -ALCANCE), sumarDias(hasta, ALCANCE), desdeAbiertas()).all();
     // Sin consultarlas antes, para gastar una sola llamada en cada una: si ya no estaba abierta, Stripe lo rechaza con 400.

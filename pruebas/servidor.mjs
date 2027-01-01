@@ -332,7 +332,7 @@ await grupo("propina: parámetros e importes", async () => {
   await p({ importe: 6000, moneda: "mxn", idioma: "xx" });
   es("aviso en pesos, en español", S.llamadas.at(-1).p.get("custom_text[submit][message]"), "Cobra Sistemas Digitales por encargo de Vicente. En tu estado de cuenta aparece como SISDIG VICENTE DIABLO.");
   for (const [idioma, frase] of [["en", "Sistemas Digitales collects the payment on Vicente’s behalf. Your statement will show SISDIG VICENTE DIABLO."], ["nl", "Sistemas Digitales int de betaling namens Vicente. Op je afschrift staat SISDIG VICENTE DIABLO."],
-    ["fr", "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Ton relevé indiquera SISDIG VICENTE DIABLO."]]) {
+    ["fr", "Sistemas Digitales encaisse le paiement pour le compte de Vicente. Le relevé indiquera SISDIG VICENTE DIABLO."]]) {
     await p({ importe: 6000, moneda: "mxn", idioma });
     es(`aviso en ${idioma}`, S.llamadas.at(-1).p.get("custom_text[submit][message]"), frase);
   }
@@ -488,7 +488,7 @@ await grupo("panel: validación de cotizaciones", async () => {
   es("saldo que Stripe no puede cobrar", await campos({ total: 10000, porcentaje: 95 }), ["porcentaje"]);
   es("varios", await campos({ nombre: "", lugar: null, detalle: 5 }), ["nombre", "lugar", "detalle"]);
   await panel("POST", "bloqueo", { desde: FECHA, motivo: "Viaje" });
-  es("fecha bloqueada", (await panel("POST", "cotizacion", COTIZACION)).d, { error: "fecha_ocupada" });
+  es("fecha bloqueada", (await panel("POST", "cotizacion", COTIZACION)).d, { error: "fecha_ocupada", ocupadas: [FECHA] });
 });
 
 await grupo("doble venta simultánea", async () => {
@@ -794,7 +794,7 @@ await grupo("cancelar", async () => {
   S.falla = null;
   env.DB.filas("UPDATE cotizaciones SET estado = 'cancelada' WHERE id = ?", g);
   await evento(env, "invoice.paid", S.facturas.get(estadoDe(env, g).factura));
-  es("saldo pagado de una cancelada: conflicto", estadoDe(env, g).estado, "conflicto");
+  es("saldo pagado de una cancelada: sigue cancelada y ese saldo se devuelve", [estadoDe(env, g).estado, estadoDe(env, g).por_devolver], ["cancelada", 500000]);
   es("no existe", (await cancelar("A".repeat(22))).estado, 404);
 });
 
@@ -1256,7 +1256,7 @@ await grupo("migración sobre una base con datos", async () => {
   resto.forEach((f) => env.DB.migrar(f));
   es("conserva todo y completa lo nuevo", filasDe(env), antes.map((f) => ({ ...f, telefono: "", origen: "panel", clave: null, region: "", formato: "", horas: 0, musicos: 0,
     devuelto: 0, disputa: null, disputa_estado: null, disputa_vence: null, saldo_pago: null, saldo_devuelto: 0, saldo_disputa: null, saldo_disputa_estado: null, saldo_disputa_vence: null,
-    devuelto_el: null, sonido: "", condiciones: null, recordado: null, factura_fallo: null, por_cobrar: 0, cancelo: "", por_devolver: 0, compensar: 0 })));
+    devuelto_el: null, sonido: "", condiciones: null, recordado: null, factura_fallo: null, por_cobrar: 0, cancelo: "", por_devolver: 0, compensar: 0, movido: null, fiscal: null })));
   es("los días bloqueados siguen cerrados para todos, y las propinas, completas", [env.DB.filas("SELECT * FROM bloqueos"), env.DB.filas("SELECT importe, pago, devuelto, disputa FROM propinas")],
     [[{ fecha: FECHA_VIEJA, motivo: "Familia", abierto: "" }], [{ importe: 5000, pago: null, devuelto: 0, disputa: null }]]);
   const panel = await panelDe(env);
@@ -1986,7 +1986,7 @@ await grupo("pagos que el aviso de Stripe no contó y cambios desde dos disposit
   fg.status = "paid";
   await evento(env, "invoice.paid", fg);
   S.llamadas = [];
-  es("sin fecha y con todo pagado: queda liquidada, sin otra factura", [estadoDe(env, g).estado, await mover(g, { fecha: dia(10) }), estadoDe(env, g).estado, estadoDe(env, g).factura, S.llamadas.filter((l) => l.metodo === "POST" && l.ruta.startsWith("/v1/invoices")).length], ["conflicto", 200, "liquidada", fg.id, 0]);
+  es("sin fecha y con todo pagado: queda liquidada, sin otra factura", [estadoDe(env, g).estado, await mover(g, { fecha: dia(10) }), estadoDe(env, g).estado, estadoDe(env, g).factura, S.llamadas.filter((l) => l.metodo === "POST" && l.ruta.startsWith("/v1/invoices")).length, estadoDe(env, g).por_devolver], ["cancelada", 200, "liquidada", fg.id, 0, 0]);
   env.DB.filas("INSERT INTO cotizaciones (id, creado, nombre, fecha, lugar, detalle, moneda, total, anticipo, estado, pago) VALUES (?, ?, 'Ana', ?, 'X', 'Y', 'mxn', 2000, 1000, 'conflicto', 'pi_doble')", `doble-${"a".repeat(32)}`, haceDias(1), dia(12));
   es("un pago de más no se pone en una fecha", await mover(`doble-${"a".repeat(32)}`, { fecha: dia(13), lugar: "Zipolite" }), [409, "estado"]);
 

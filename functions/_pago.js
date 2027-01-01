@@ -5,7 +5,8 @@
 import { stripe, paginaDePago, idiomaValido, ErrorStripe } from "./_stripe.js";
 import { leerCotizacion, cerrarSesion, confirmarAnticipo, conImpuestos, pieDeFactura, CODIGO_FISCAL } from "./_cotizacion.js";
 import { diaOcupado, CERRADA } from "./_agenda.js";
-import { SITIO, fechaLarga, ahoraISO, enSegundoPlano, Falla } from "./_util.js";
+import { fechasDe, diasCortos } from "./_dias.js";
+import { SITIO, ahoraISO, enSegundoPlano, Falla } from "./_util.js";
 
 /**
  * Versión de las condiciones que se acepta al pagar: la fecha que dice sitio/legal/terminos/. Se guarda con la hora en
@@ -16,12 +17,13 @@ export const CONDICIONES = "2026-12-30";
 /** Lo que la persona aceptó pagar: si cambia, la página de pago abierta antes ya no corresponde. */
 const PACTADO = ["fecha", "lugar", "detalle", "moneda", "total", "anticipo"];
 
+const dias = (c, idioma) => diasCortos(fechasDe(c), idioma);
 /* Si se paga todo de una vez no es un anticipo. */
 const TEXTOS = {
-  es: (c, saldo) => [saldo ? "Anticipo · presentación de Vicente Diablo" : "Presentación de Vicente Diablo", `${fechaLarga(c.fecha, "es")}, ${c.lugar}.${saldo ? " El enlace para pagar el saldo te llega después por correo." : ""}`],
-  en: (c, saldo) => [saldo ? "Deposit · performance by Vicente Diablo" : "Performance by Vicente Diablo", `${fechaLarga(c.fecha, "en")}, ${c.lugar}.${saldo ? " You’ll get the link to pay the balance by email." : ""}`],
-  nl: (c, saldo) => [saldo ? "Aanbetaling · optreden van Vicente Diablo" : "Optreden van Vicente Diablo", `${fechaLarga(c.fecha, "nl")}, ${c.lugar}.${saldo ? " De link om het restbedrag te betalen krijg je later per e-mail." : ""}`],
-  fr: (c, saldo) => [saldo ? "Acompte · concert de Vicente Diablo" : "Concert de Vicente Diablo", `${fechaLarga(c.fecha, "fr")}, ${c.lugar}.${saldo ? " Tu recevras ensuite par e-mail le lien pour payer le solde." : ""}`],
+  es: (c, saldo) => [saldo ? "Anticipo · presentación de Vicente Diablo" : "Presentación de Vicente Diablo", `${dias(c, "es")}, ${c.lugar}.${saldo ? " El enlace para pagar el saldo te llega después por correo." : ""}`],
+  en: (c, saldo) => [saldo ? "Deposit · performance by Vicente Diablo" : "Performance by Vicente Diablo", `${dias(c, "en")}, ${c.lugar}.${saldo ? " You’ll get the link to pay the balance by email." : ""}`],
+  nl: (c, saldo) => [saldo ? "Aanbetaling · optreden van Vicente Diablo" : "Optreden van Vicente Diablo", `${dias(c, "nl")}, ${c.lugar}.${saldo ? " De link om het restbedrag te betalen krijg je later per e-mail." : ""}`],
+  fr: (c, saldo) => [saldo ? "Acompte · concert de Vicente Diablo" : "Concert de Vicente Diablo", `${dias(c, "fr")}, ${c.lugar}.${saldo ? " Vous recevrez ensuite par e-mail le lien pour payer le solde." : ""}`],
 };
 
 /** Los fallos de Stripe salen como errores que la página sabe explicar. */
