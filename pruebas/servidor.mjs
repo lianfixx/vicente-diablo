@@ -1500,12 +1500,15 @@ await grupo("pantalla del panel: cuestionario", async () => {
   es("al aceptarlo deja de avisar", await avisa(), false);
 });
 
+/** El enlace de WhatsApp de una ficha o, si no tiene, el primero de sus botones. */
+const porWhatsapp = (n) => { const enlaces = n.querySelectorAll(".acciones a"); return enlaces.find((a) => a.atributos.href.startsWith("https://wa.me/")) || enlaces[0]; };
+
 await grupo("pantalla del panel: reservas del sitio", async () => {
   const env = entorno();
   const panel = await panelDe(env);
   const dia = (n) => sumarDias(FECHA, n);
-  const ficha = (p, id) => { const n = p.$(`#c-${id}`), a = n.querySelector(".acciones a"), u = new URL(a.atributos.href, ORIGEN); return [n.querySelector(".como").textContent, a.textContent, u.host === "wa.me" ? u.pathname : u.hash]; };
-  const mensaje = (p, id) => new URL(p.$(`#c-${id} .acciones a`).atributos.href).searchParams.get("text");
+  const ficha = (p, id) => { const n = p.$(`#c-${id}`), a = porWhatsapp(n), u = new URL(a.atributos.href, ORIGEN); return [n.querySelector(".como").textContent, a.textContent, u.host === "wa.me" ? u.pathname : u.hash]; };
+  const mensaje = (p, id) => new URL(porWhatsapp(p.$(`#c-${id}`)).atributos.href).searchParams.get("text");
 
   // Ana reserva dos veces el mismo día y paga una; Beto se quedó sin el día.
   const [ana1, beto, ana2] = [await reservar(env, { clave: undefined }), await reservar(env, { clave: undefined, nombre: "Beto", correo: "beto@ejemplo.com", telefono: "9540000000" }), await reservar(env, { clave: undefined, correo: "otro@ejemplo.com", telefono: "954 123 4567" })];
@@ -1522,6 +1525,7 @@ await grupo("pantalla del panel: reservas del sitio", async () => {
   es("avisa si la clave de México puede no ser la suya", [ficha(p, tom.d.id)[2], avisa(tom.d.id), ficha(p, sanne.d.id)[2], avisa(sanne.d.id), ficha(p, eva.d.id)[2], avisa(eva.d.id)], ["/522125550142", true, "/31612345678", false, "/529541112233", false]);
   es("qué incluye, en español", [...p.$(`#c-${sanne.d.id}`).querySelectorAll("dd")].map((x) => x.textContent).includes("Vicente con banda (4 músicos), 3 horas, en Europa. El sonido lo lleva Vicente."));
   es("su enlace sirve", mensaje(p, eva.d.id).endsWith(`/cotizacion/?c=${eva.d.id}`));
+  es("el correo, que es lo que promete la página, va primero", p.$(`#c-${eva.d.id}`).querySelectorAll(".acciones a").slice(0, 2).map((a) => [a.textContent, a.atributos.class]), [["Escribirle por correo", "boton"], ["Escribirle por WhatsApp", "boton-claro"]]);
   p = await pantalla(env, panel, "#hoy");
   es("también en Por atender", [p.$("#b-atencion").textContent.match(/no trae la clave de país/g)?.length, /dos compromisos/.test(p.$("#b-atencion").textContent)], [1, false]);
 
@@ -2068,7 +2072,7 @@ await grupo("pantalla del panel: contratos pagados, vencidos y datos borrados", 
   es("advierte antes de cambiar", /^¿Cambiar la contratación de Ana López\? Queda para el .*, a las 19:00, en Zipolite\. Lo que ya pagó se conserva\. La factura del saldo se anula y le llega otra por correo\. El .* vuelve a estar libre en el sitio\. No se le avisa del cambio; escríbele tú\.$/.test(await p.confirmar(forma, "submit", false)));
   es("si se arrepiente, no cambia", estadoDe(env, id).fecha, FECHA);
   await p.confirmar(forma, "submit");
-  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por WhatsAppAvisarle por correo$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
+  es("cambia y ofrece avisarle", [estadoDe(env, id).fecha, estadoDe(env, id).lugar, /^La contratación de Ana López quedó para el .*, a las 19:00, en Zipolite\.Avisarle por correoAvisarle por WhatsApp$/.test(p.texto("#b-lista .resultado")), mensajeDe(p.$("#b-lista .resultado"), "Avisarle por WhatsApp").includes(" a las 19:00, en Zipolite. Lo que ya pagaste se conserva.")], [dia(2), "Zipolite", true, true]);
   S.falla = (l) => l.ruta.startsWith("/v1/invoices");
   p.escribir({ [`m-fecha-${id}`]: dia(3) });
   await p.confirmar(forma, "submit");
@@ -3250,18 +3254,18 @@ await grupo("pantalla del panel: propuestas", async () => {
   await proponer(env, { para: "marca", telefono: "", idioma: "en", empresa: "Brand & Co", ciudad: "Los Ángeles" });
   p = await pantalla(env, panel, "#hoy");
   const hoy = p.$("#b-atencion");
-  es("en Hoy salen tres y cuántas faltan", [hoy.textContent.includes("Llegó una propuesta de Brand & Co, Los Ángeles.La mandó Ana López hoy."), hoy.querySelectorAll("strong").filter((x) => /Foro|Brand/.test(x.textContent)).length, hoy.textContent.includes("Hay otras 2 solicitudes sin atender.")], [true, 3, true]);
+  es("en Hoy salen tres y cuántas faltan", [hoy.textContent.includes("Brand & Co, Los Ángeles, pide una cotización.La mandó Ana López hoy.Ver la solicitud"), hoy.querySelectorAll("strong").filter((x) => /Foro|Brand/.test(x.textContent)).length, hoy.textContent.includes("Hay otras 2 solicitudes sin atender.")], [true, 3, true]);
   const id = guardadas(env).find((x) => x.empresa === "Foro 1").id, marca = guardadas(env).find((x) => x.empresa === "Brand & Co").id;
   p = await pantalla(env, panel, `#contratos/${id}`);
   es("las nuevas van antes que las contrataciones", p.$("#contenido").querySelectorAll("section").map((x) => x.id), ["b-propuestas", "b-lista"]);
   const ficha = p.$(`#c-${id}`), botones = () => p.$(`#c-${id}`).querySelectorAll(".acciones a").concat(p.$(`#c-${id}`).querySelectorAll(".acciones button")).map((x) => x.textContent);
   es("abre la que se tocó", "open" in ficha.atributos);
   es("dice en palabras lo que mandaron, una vez cada cosa", ["Bar o antro", "FormatoDúo", "TiempoDos sets", "PúblicoHasta 100", "PagoCantidad fija", "Ofrece8,000 pesos", "FacturaLa necesita", "Hay terraza.\nCierra a las 12.", "Mazunte", "Los jueves de 9", "f1@ejemplo.com", "954 000 0001"].map((x) => ficha.textContent.split(x).length - 1), Array(12).fill(1));
-  es("botones", botones(), ["WhatsApp", "Correo", "Hacer cotización", "Atendida", "Borrar"]);
-  const [wa, correo] = ficha.querySelectorAll(".acciones a").map((x) => new URL(x.atributos.href, ORIGEN));
+  es("botones", botones(), ["Hacer cotización", "Correo", "WhatsApp", "Atendida", "Borrar"]);
+  const [, correo, wa] = ficha.querySelectorAll(".acciones a").map((x) => new URL(x.atributos.href, ORIGEN));
   es("WhatsApp con el saludo listo", [wa.pathname, wa.searchParams.get("text")], ["/529540000001", "Hola, Ana López. Recibimos tu solicitud de cotización de Vicente Diablo para Foro 1. Gracias por escribir. Te mandamos la cotización con el enlace para apartar la fecha."]);
   es("correo con asunto", [correo.protocol, correo.pathname, correo.searchParams.get("subject")], ["mailto:", "f1@ejemplo.com", "Tu solicitud de cotización de Vicente Diablo"]);
-  const [aMarca] = p.$(`#c-${marca}`).querySelectorAll(".acciones a");
+  const [, aMarca] = p.$(`#c-${marca}`).querySelectorAll(".acciones a");
   es("sin teléfono solo queda el correo, en su idioma", [aMarca.textContent, new URL(aMarca.atributos.href).searchParams.get("body")], ["Correo", "Hello, Ana López. We received your request for a Vicente Diablo quote for Brand & Co. Thank you for writing. We will send you the quote with a link to book the date."]);
 
   await p.tocar(`[data-foco=a-${id}]`);
@@ -3280,9 +3284,9 @@ await grupo("pantalla del panel: propuestas", async () => {
   const DIA = sumarDias(hoyMexico(), 45);
   await proponer(env, { para: "festival", empresa: "Festival Z", correo: "z@ejemplo.com", cuando: DIA, datos: { desde: DIA, hasta: sumarDias(DIA, 2), hora: "21:30", formato: "Con banda", duracion: "1 hora", espacio: "Escenario Sur", presupuesto: "30,000 MXN", factura: true, razon: "Z, S.A.", rfc: "ZZZ010101AA1" } });
   p = await pantalla(env, panel, "#contratos"); const z = guardadas(env).find((x) => x.empresa === "Festival Z").id, pedido = p.$(`#c-${z}`).textContent;
-  es("de la factura solo pide lo que falta", [/pídele régimen fiscal y código postal/.test(pedido), /RFCZZZ010101AA1/.test(pedido)], [true, true]);
+  es("de la factura solo pide lo que falta", [/Falta pedirle régimen fiscal, código postal fiscal y uso del CFDI/.test(pedido), /RFC o número fiscalZZZ010101AA1/.test(pedido)], [true, true]);
   await p.tocar(`#c-${z} [href=#contratos/nueva]`); await p.ir("#contratos/nueva");
-  es("la cotización de un festival se llena con lo que escribió", ["fecha", "hora", "lugar", "detalle", "moneda", "total"].map((k) => p.$(`#${k}`).value), [DIA, "21:30", "Festival Z, Escenario Sur, Mazunte", "Vicente Diablo con banda, 1 hora.", "mxn", ""]);
+  es("la cotización de un festival se llena con lo que escribió", ["fecha", "hora", "lugar", "detalle", "moneda", "total"].map((k) => p.$(`#${k}`).value), [DIA, "21:30", "Festival Z, Escenario Sur, Mazunte", "Vicente Diablo con banda, 1 hora cada día.", "mxn", ""]);
 
   const { id: contrato } = (await panel("POST", "cotizacion", { ...COTIZACION, correo: "f2@ejemplo.com" })).d;
   await panel("POST", "cancelar", { id: contrato });

@@ -8,7 +8,7 @@ import { CERRADA, VIAJE } from "../../_agenda.js";
 import { FILA, LE_QUEDA, fechasDe, diasCortos, diasLargos } from "../../_dias.js";
 import { fiscalDe, faltaFiscal } from "../../_fiscal.js";
 import { mantener } from "../../_mantenimiento.js";
-import { leerPropuestas, limpiarPropuestas } from "../../_propuesta.js";
+import * as buzon from "../../_propuesta.js";
 import { stripe, conTope } from "../../_stripe.js";
 import { json, manejar, hoyMexico, inicioDia, sumarDias, enSegundoPlano } from "../../_util.js";
 
@@ -39,6 +39,20 @@ async function revisarSaldos(env, hoy, fondo) {
   await Promise.all(results.map((c) => revisarSaldo(env, c, fondo)));
 }
 
+/**
+ * ¿El sitio dejó de recibir solicitudes, o está por dejar? Cuántas caben y cuáles cuentan aparte lo dice `_propuesta.js`, que es
+ * de donde lo toma /api/propuesta para cortar. Solo van las que ya pasaron de cuatro quintas partes.
+ */
+async function buzones(env) {
+  const { TOPES, APARTE } = buzon;
+  if (!TOPES || !APARTE) return [];
+  const { results } = await env.DB.prepare(
+    `SELECT para IN (SELECT value FROM json_each(?1)) AS aparte, COUNT(*) AS todas, SUM(creado >= ?2) AS hoy FROM propuestas WHERE atendida IS NULL GROUP BY aparte`,
+  ).bind(JSON.stringify(APARTE), new Date(Date.now() - 86_400_000).toISOString()).all();
+  return results.map(({ aparte, todas, hoy }) => ({ aparte: aparte === 1, todas, hoy, lleno: todas >= TOPES.total || hoy >= TOPES.dia, cerca: todas >= TOPES.total * 0.8 || hoy >= TOPES.dia * 0.8 }))
+    .filter((b) => b.cerca);
+}
+
 /** Todos sus días, cómo se dicen en el idioma del cliente y, si son varios, su renglón en español. */
 function enDias(q) {
   const fechas = fechasDe(q);
@@ -51,8 +65,8 @@ export const onRequestGet = manejar(async (contexto) => {
   const origen = new URL(request.url).origin;
   const db = env.DB;
   const fondo = enSegundoPlano(contexto);
-  const [ajustes, propuestas] = await Promise.all([leerAjustes(env), leerPropuestas(env)]);
-  fondo(limpiarPropuestas(env));
+  const [ajustes, propuestas, llenos] = await Promise.all([leerAjustes(env), buzon.leerPropuestas(env), buzones(env).catch(() => [])]);
+  fondo(buzon.limpiarPropuestas(env));
   // Lo que solo sabe Stripe. Si tarda más de 6 segundos el panel abre con lo guardado, y se verá en la siguiente lectura.
   const deStripe = Promise.all([cuentaPausada(env, ajustes), revisarSaldos(env, hoy, fondo), limpiarReservas(env, origen, fondo)]);
   fondo(deStripe);
@@ -112,6 +126,7 @@ export const onRequestGet = manejar(async (contexto) => {
       url: `${origen}/cotizacion/?c=${q.id}`,
     })),
     propuestas: propuestas.map((p) => (p.datos.factura ? { ...p, fiscal_falta: faltaFiscal(p.datos, p.idioma) } : p)),
+    buzones: llenos,
     bloqueos,
     viaje: VIAJE,
     conciertos,
