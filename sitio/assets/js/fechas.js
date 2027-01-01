@@ -23,7 +23,7 @@
       const li = crear("li", "", "boleto"), dia = crear("time"), datos = crear("div", "", "boleto-datos");
       dia.dateTime = c.fecha;
       dia.append(crear("b", String(Number(c.fecha.slice(8)))), crear("span", enPalabras(c.fecha, { month: "short" }).replace(".", "")));
-      datos.append(crear("strong", `${c.lugar}, ${c.ciudad}`), crear("span", enPalabras(c.fecha, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + (c.hora ? `, ${c.hora}` : "")));
+      datos.append(crear("strong", `${c.lugar}, ${VD.ciudad(c.ciudad)}`), crear("span", enPalabras(c.fecha, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) + (c.hora ? `, ${c.hora}` : "")));
       if (/^https:\/\//.test(c.enlace || "")) { const a = crear("a", t("fechas.enlace")); a.href = c.enlace; a.target = "_blank"; a.rel = "noopener"; datos.append(a); }
       li.append(dia, datos); return li;
     }));

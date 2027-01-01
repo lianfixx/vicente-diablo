@@ -24,11 +24,21 @@
   }
   const decir = (texto) => { falla.dataset.clave = texto; falla.hidden = !texto; falla.textContent = texto ? t(texto) : ""; };
   function pintar() {
+    $("#d-listo-p").textContent = t("duda.listo.p", { correo: valor("correo") }); // la confirmación también cambia de idioma
     boton.textContent = t(enviando ? "contratar.mandando" : "duda.enviar"); boton.setAttribute("aria-busy", String(enviando));
     $("#d-precio").hidden = campo("motivo").selectedIndex !== 0; // quien pregunta antes de contratar casi siempre busca el precio
     $("#d-ligada").hidden = !contrato || campo("motivo").selectedIndex !== 1;
   }
   campo("motivo").selectedIndex = Math.min(5, Math.max(0, (Number(consulta.get("motivo")) || (contrato ? 2 : 1)) - 1));
+  // Lo escrito no se pierde al recargar. Vive en esta pestaña y se borra al mandarlo o al cerrarla. El motivo del enlace por el que se llega manda.
+  const LLAVE = "vd-duda", enlace = `${consulta.get("motivo") || ""}|${contrato}`;
+  const guardar = () => { try { sessionStorage.setItem(LLAVE, JSON.stringify({ enlace, motivo: campo("motivo").selectedIndex, ...Object.fromEntries(CAMPOS.map((n) => [n, campo(n).value])) })); } catch { /* sin almacenamiento */ } };
+  const olvidar = () => { try { sessionStorage.removeItem(LLAVE); } catch { /* sin almacenamiento */ } };
+  try {
+    const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
+    if (g) { CAMPOS.forEach((n) => { if (typeof g[n] === "string") campo(n).value = g[n]; }); if (campo("motivo").options[g.motivo] && (enlace === "|" || enlace === g.enlace)) campo("motivo").selectedIndex = g.motivo; }
+  } catch { /* nada guardado */ }
+  ["input", "change"].forEach((e) => forma.addEventListener(e, guardar));
   campo("motivo").addEventListener("change", pintar);
   CAMPOS.forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
 
@@ -47,13 +57,13 @@
         datos: { motivo: campo("motivo").value, ...(contrato && { contrato }), mas: valor("mensaje") },
         idioma: VD.idioma, sitio: $("#d-sitio").value, clave,
       });
-      enviando = false; pintar();
+      enviando = false; olvidar(); pintar();
       forma.hidden = true; $(".duda > .entrada").hidden = true; listo.hidden = false; $("h2", listo).focus({ preventScroll: true }); scrollTo({ top: 0, behavior: "instant" });
     } catch (error) {
       enviando = false; pintar();
       const campos = (error.cuerpo?.campos || []).map((n) => (n === "mas" ? "mensaje" : n)).filter((n) => mal[n]);
       if (error.codigo === "datos" && campos.length) { campos.forEach((n) => marcar(n, true)); campo(campos[0]).focus(); return; }
-      decir(error.codigo === "ritmo" ? "contratar.error.ritmo" : "contratar.error.pide"); falla.scrollIntoView({ block: "center" });
+      decir({ ritmo: "contratar.error.ritmo", lleno: "contratar.error.buzon" }[error.codigo] || "contratar.error.pide"); falla.scrollIntoView({ block: "center" });
     }
   });
   pintores.push(() => {
