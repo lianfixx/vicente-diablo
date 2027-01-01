@@ -418,6 +418,7 @@
       r.ritmo?.semana?.length > 0 && !r.ritmo.semana.includes("Ninguno") && `Vicente no toca en ${VD_REGLAS.unir(r.ritmo.semana.map((x) => x.toLowerCase()))}. Bloquea esos días en la agenda.`,
       r.ritmo?.fijas?.length > 0 && !r.ritmo.fijas.includes("Ninguno") && "Vicente ya toca cada semana en algún lugar. Bloquea esos días en la agenda.",
       r.fechas_altas?.ops?.length > 0 && !r.fechas_altas.ops.includes("Ninguna") && "En las fechas en que Vicente cobra más, en línea se aparta al precio normal. Bloquéalas en la agenda y contéstalas tú.",
+      /más|doble/.test(r.precio_costa?.gente) && "Vicente cobra más si van más de 150 personas, y en línea se aparta al mismo precio. Pregúntalo antes del evento.",
       !D.ajustes.domicilio && "Falta poner el domicilio de Vicente, que la ley pide mostrar antes de que alguien pague. Va en Ajustes.",
       !D.ajustes.telefono && "Falta un teléfono para aclaraciones, que la ley también pide. Pon uno de trabajo, no el personal de Vicente. Va en Ajustes.",
       !D.ajustes.tarifas && "No has guardado sus precios, así que en el sitio no se podrá reservar.",
@@ -1209,7 +1210,7 @@
       contestadas.length > 0 && h("details", { class: "mas" }, h("summary", { "data-foco": "respuestas" }, "Ver respuestas"),
         h("dl", { class: "respuestas" }, contestadas.map((p) => h("div", {}, h("dt", {}, p.pregunta), visto(p).length > 0 && h("dd", { class: "nota" }, visto(p).join("\n")), h("dd", {}, VD_ENPALABRAS(p, respuesta(p), q.respuestas)), p.id === "domicilio" && h("dd", { class: "nota" }, "Escríbelo en Ajustes, en «Contacto y domicilio», para que lo vea quien contrata.")))),
         h("div", { class: "acciones" }, botonCopiar("Copiar todas las respuestas", texto))),
-      personales > 0 && h("div", { class: "con-quitar" }, h("p", { class: "nota" }, `Hay ${personales === 1 ? "una respuesta personal que solo lee" : `${personales} respuestas personales que solo lee`} Claude. ${q.personales.borra ? `Se ${personales === 1 ? "borra" : "borran"} el ${fechaCorta(q.personales.borra)} o antes, cuando ya se hayan usado.` : "Se borran después de usarse."}`),
+      personales > 0 && h("div", { class: "con-quitar" }, h("p", { class: "nota" }, `Hay ${personales === 1 ? "una respuesta personal, que lee Claude y aquí no sale." : `${personales} respuestas personales, que lee Claude y aquí no salen.`} ${q.personales.borra ? `Se ${personales === 1 ? "borra" : "borran"} el ${fechaCorta(q.personales.borra)} o antes, cuando ya se hayan usado.` : "Se borran después de usarse."}`),
         q.terminado && h("button", { type: "button", class: "enlace peligro", "data-foco": "q-personal", async onclick(e) {
           const b = e.currentTarget;
           if (await confirmar("¿Borrar lo personal que contestó Vicente?", "Hazlo cuando Claude te diga que ya lo usó, y borra también la conversación donde lo leyó. No se puede deshacer. Sus precios, sus días y los acuerdos se quedan.", "Sí, borrar")) guardar("cuestionario", b, () => api("DELETE", "cuestionario", { personal: true }), "Lo personal ya se borró. Lo demás sigue aquí.");

@@ -1,7 +1,7 @@
 /*
  * Vicente Diablo · cuestionario (/cuestionario/#token). Una pregunta por pantalla; las preguntas están en preguntas.js.
- * Guarda solo después de cada cambio y manda nada más las preguntas que cambiaron aquí, para no borrar lo que se
- * contestó en otra ventana. Si se va la conexión, lo escrito se queda en este teléfono hasta que se pueda guardar.
+ * Guarda solo después de cada cambio y manda nada más las preguntas que cambiaron aquí, con lo que sabía que había antes:
+ * si otra ventana cambió la misma, se juntan las dos respuestas y nada se pierde. Si se va la conexión, lo escrito se queda en este teléfono hasta que se pueda guardar.
  * El token se queda en la dirección a propósito: con el mismo enlace se vuelve y se sigue.
  */
 (() => {
@@ -19,6 +19,8 @@
   let iba = "";                  // la última que contestaba de corrido, para volver a ella desde «Lo que llevas»
   let regreso = [];              // a dónde volver al corregir: [["revision", pregunta], ["tabla", pregunta]]
 
+  /* Que el «%» nunca caiga solo en el renglón de abajo. */
+  const pegado = (x) => x.replace(/(\d) %/g, "$1\u00a0%");
   function h(tag, atributos = {}, ...hijos) {
     const n = document.createElement(tag);
     let valor;
@@ -28,7 +30,7 @@
       else if (k === "value") valor = v;
       else n.setAttribute(k, v === true ? "" : v);
     }
-    n.append(...hijos.flat(Infinity).filter((x) => x != null && x !== false && x !== ""));
+    n.append(...hijos.flat(Infinity).filter((x) => x != null && x !== false && x !== "").map((x) => (typeof x === "string" ? pegado(x) : x)));
     if (valor !== undefined) n.value = valor;
     return n;
   }
@@ -45,6 +47,8 @@
   /* Un comentario acompaña a la respuesta, no la sustituye. */
   const sinComentario = (v) => (v && typeof v === "object" ? { ...v, comentario: "" } : v);
   const contestada = (p) => (guardada(p, R) ? !aMedias(p, R) : !!VD_ENPALABRAS(p, sinComentario(R[p.id]), R));
+  /* Para el avance solo cuenta lo que ya quedó completo, así que llega a 100 % cuando de verdad no falta nada. Las que se pueden saltar cuentan si las contestó. */
+  const completa = (p) => contestada(p) && !leFalta(p, R), llevan = (l) => l.filter((p) => p.obligatoria || contestada(p));
   /* Solo cuenta lo que le toca contestar; cambia con sus respuestas. */
   const lasSuyas = () => VD_PREGUNTAS.filter((p) => aplica(p, R));
   const faltantes = () => lasSuyas().filter((p) => leFalta(p, R));
@@ -57,26 +61,55 @@
   const SIN_RED = "Sin conexión. Lo que escribes se queda en este teléfono y se guarda solo cuando vuelva.";
   const avisa = (texto) => { if (falla.textContent !== texto) falla.textContent = texto; falla.hidden = !texto; };
   const sinAcceso = (r) => r.status === 401 || r.status === 404;
-  /* Trae lo guardado; devuelve false si el enlace ya no sirve. */
-  async function leerServidor() {
+  /* Trae lo guardado; devuelve null si el enlace ya no sirve. */
+  async function traer() {
     const r = await fetch("/api/cuestionario", { headers: { Authorization: `Bearer ${token}` } });
-    if (sinAcceso(r)) return false;
+    if (sinAcceso(r)) return null;
     if (!r.ok) throw new Error(String(r.status));
-    const { respuestas, terminado: ya, borra: hasta } = await r.json();
+    return r.json();
+  }
+  function recibir({ respuestas, terminado: ya, borra: hasta }) {
     servidor = respuestas && typeof respuestas === "object" && !Array.isArray(respuestas) ? respuestas : {};
     terminado ||= !!ya; borra = hasta || borra;
-    return true;
   }
-  /* Lo que faltó guardar vale solo si nadie cambió esa pregunta desde otro lado. La que está a la vista sí se conserva. */
-  function conciliar(lista, aLaVista) {
+  async function leerServidor() { const d = await traer(); if (d) recibir(d); return !!d; }
+  /* Lo que se marcó o se quitó aquí, encima de lo que hay allá. Sirve para opciones y para fechas. */
+  function juntarLista(base, aqui, alla) {
+    const esta = (l, x) => l.some((y) => igual(x, y));
+    return [...alla.filter((x) => esta(aqui, x) || !esta(base, x)), ...aqui.filter((x) => !esta(alla, x) && !esta(base, x))];
+  }
+  /* La misma pregunta cambió en dos ventanas: campo por campo vale el cambio de cada una, y si es el mismo campo, lo que se acaba de escribir aquí. */
+  function juntar(id, base, aqui, alla) {
+    if (alla == null || igual(aqui, alla)) return aqui ?? null;
+    if (aqui == null) return alla; // la quitó aquí y la cambiaron allá: se queda lo escrito
+    const p = VD_PREGUNTAS.find((x) => x.id === id), esLista = Array.isArray;
+    if (esLista(aqui) && esLista(alla)) return juntarLista(esLista(base) ? base : [], aqui, alla);
+    if (typeof aqui === "string" && typeof alla === "string") return id[0] === "_" || aqui.includes(alla) ? aqui : alla.includes(aqui) ? alla : `${alla}\n${aqui}`.slice(0, LARGO);
+    if (typeof aqui !== "object" || typeof alla !== "object" || ["confirma", "tabla"].includes(p?.tipo)) return aqui;
+    const antes = base && typeof base === "object" ? base : {}, todo = {};
+    for (const k of new Set([...Object.keys(alla), ...Object.keys(aqui)])) {
+      const [a, b, c] = [antes[k], aqui[k], alla[k]];
+      if (igual(b, a)) todo[k] = c; else if (igual(c, a)) todo[k] = b;
+      else if (esLista(b) && esLista(c)) { const sola = k === "ops" ? p?.sola : p?.campos?.find((x) => x.id === k)?.sola, l = juntarLista(esLista(a) ? a : [], b, c); todo[k] = l.length > 1 && l.some((x) => sola?.includes(x)) ? b : l; }
+      else todo[k] = b ?? c;
+      if (nada(todo[k])) delete todo[k];
+    }
+    return todo;
+  }
+  /* Pone lo del servidor y encima lo que aquí falta guardar. Devuelve si cambió lo que está a la vista. */
+  function conciliar(lista) {
+    const veia = R[paso];
     R = { ...servidor }; pendientes = {};
     for (const [id, p] of Object.entries(lista)) {
-      const cambiada = !p.antes?.some((v) => igual(servidor[id], v));
-      const sinVer = p.fallo && servidor._guardadas?.includes(id); // se escribió aquí, no se pudo guardar y el servidor no enseña lo suyo
-      if (igual(servidor[id], p.valor) || (cambiada && id !== aLaVista && !sinVer)) { local.quitar([id]); continue; }
-      pendientes[id] = p;
-      if (p.valor == null) delete R[id]; else R[id] = p.valor;
+      const cambiada = !p.antes?.some((v) => igual(servidor[id], v)), oculta = !!servidor._guardadas?.includes(id);
+      if (oculta && cambiada && !p.fallo) { local.quitar([id]); continue; } // el servidor no enseña lo suyo: vale la que está allá, salvo lo que aquí no se alcanzó a guardar
+      const valor = cambiada && !oculta ? juntar(id, p.antes?.[0], p.valor, servidor[id]) : p.valor;
+      if (igual(servidor[id], valor)) { local.quitar([id]); continue; }
+      pendientes[id] = cambiada && !oculta ? { ...p, valor, antes: [servidor[id] ?? null] } : p;
+      if (valor == null) delete R[id]; else R[id] = valor;
     }
+    local.respaldar();
+    return !igual(veia, R[paso]);
   }
   /* Lo personal se junta con lo que ya haya: lo que borró o desmarcó se manda en null, salvo donde no está viendo lo que tenía. */
   function completo(id, valor) {
@@ -86,12 +119,13 @@
   /* Lo que borró donde no ve lo que ya había no se manda, para no quitar toda su respuesta. */
   const vacia = (id, p) => p.valor == null && !!R._guardadas?.includes(id);
   function enviar(lista, { fin, ...mas } = {}) {
-    const cambios = {};
+    const cambios = {}, vio = {};
     for (const [id, p] of Object.entries(lista)) {
       if (!vacia(id, p)) cambios[id] = completo(id, p.valor);
+      if (id[0] !== "_" && cambios[id] !== undefined && !R._guardadas?.includes(id)) vio[id] = p.antes.slice();
       p.antes = [p.antes[0], ...p.antes.slice(1).slice(-2), p.valor]; // aunque no llegue la respuesta, pudo guardarse
     }
-    return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, ...(fin && { terminado: true }) }), ...mas });
+    return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, vio, ...(fin && { terminado: true }) }), ...mas });
   }
   function cambio(id) {
     if (!pendientes[id] && igual(R[id] ?? null, servidor[id] ?? null)) return; // eligió otra vez lo mismo
@@ -112,14 +146,15 @@
     enCurso = mandar(fin);
     const bien = await enCurso;
     enCurso = null;
-    return bien && hayPendientes() ? guardar() : bien;
+    // Si algo había cambiado en otra ventana, ya están juntas y se mandan otra vez; hasta entonces no queda como enviado.
+    return bien === "juntas" ? guardar({ fin }) : bien && hayPendientes() ? guardar() : bien;
   }
   const fallaron = () => { for (const p of Object.values(pendientes)) p.fallo = true; local.respaldar(); };
   async function mandar(fin) {
     const noSirvio = () => { fallaron(); estado("Falta guardar", true); avisa("Este enlace ya no sirve. Pídele otro a Emi, lo que escribiste sigue en este teléfono."); return false; };
     let lista, r;
     try {
-      if (dudoso) { if (!await leerServidor()) return noSirvio(); conciliar(pendientes, paso); }
+      if (dudoso) { if (!await leerServidor()) return noSirvio(); if (conciliar(pendientes)) repintar(); }
       lista = { ...pendientes };
       r = await enviar(lista, { fin });
       if (sinAcceso(r)) return noSirvio();
@@ -132,23 +167,51 @@
       return false;
     }
     dudoso = false;
-    const { no_quitadas = [] } = await r.json().catch(() => ({})), quedan = [...no_quitadas, ...Object.keys(lista).filter((id) => vacia(id, lista[id]))];
+    const { no_quitadas = [], cambiadas = {} } = await r.json().catch(() => ({})), quedan = [...no_quitadas, ...Object.keys(lista).filter((id) => vacia(id, lista[id]))];
+    let juntas = false;
     for (const [id, p] of Object.entries(lista)) {
+      if (id in cambiadas) { // otra ventana la cambió y el servidor no la pisó
+        const alla = cambiadas[id], aqui = R[id] ?? null, valor = juntar(id, p.antes[0], aqui, alla);
+        servidor[id] = alla; if (valor == null) delete R[id]; else R[id] = valor;
+        if (igual(valor, alla)) delete pendientes[id]; else pendientes[id] = { valor, antes: [alla] };
+        juntas = true;
+        if (id === paso && !igual(valor, aqui)) { repintar(); cruzada = true; }
+        continue;
+      }
       if (!vacia(id, p)) servidor[id] = p.valor;
       // Si se siguió escribiendo mientras se guardaba, esa pregunta queda pendiente.
       if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
     }
     local.quitar(Object.keys(lista)); if (hayPendientes()) local.respaldar();
-    estado("Guardado"); avisa(quedan.length ? (quedan.includes(paso) ? "Aquí no se puede borrar. Escribe encima." : "Lo que borraste sigue guardado.") : "");
+    if (juntas) return "juntas";
+    estado("Guardado"); avisa(quedan.length ? (quedan.includes(paso) ? "Aquí no se puede borrar. Escribe encima." : "Lo que borraste sigue guardado.") : cruzada ? "También la contestaste en otra ventana. Juntamos las dos, revísala." : "");
+    cruzada = false;
     return true;
+  }
+  let cruzada = false; // la que está a la vista cambió en otra ventana
+  /* Al volver a esta ventana se trae lo que se haya contestado en otra. */
+  let leyendo = false;
+  async function ponerAlDia() {
+    if (!listo || leyendo || enCurso) return;
+    if (hayPendientes()) return void guardar();
+    leyendo = true;
+    try {
+      const d = await traer();
+      // Si mientras tanto escribió algo, al guardarlo se junta.
+      if (d && !enCurso && !hayPendientes()) { const tenia = { ...R }; recibir(d); conciliar({}); if (!igual({ ...tenia, _paso: "" }, { ...R, _paso: "" })) repintar(); }
+    } catch { /* sin conexión: se queda como estaba */ }
+    leyendo = false;
   }
   addEventListener("online", () => guardar());
   /* Al esconderse la página puede cerrarse: se manda sin esperar respuesta y se respalda. */
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden || !hayPendientes()) return;
+    if (!document.hidden) return void ponerAlDia();
+    if (!hayPendientes()) return;
     if (!dudoso) enviar(pendientes, { keepalive: true }).catch(() => {});
     fallaron();
   });
+  addEventListener("focus", ponerAlDia);
+  addEventListener("pageshow", (e) => { if (e.persisted) ponerAlDia(); });
 
   /* ---------- Controles ---------- */
   const LARGO = 1000; // con todo lleno, las respuestas siguen cabiendo en los 200 KB del servidor
@@ -198,10 +261,10 @@
   }
   function campos(p) {
     return (p.campos || []).map((c) => {
-      const comun = { ...c, ...(c.sin && { opciones: c.opciones.filter((o) => !c.sin(R, [].concat(o)[0])) }), id: `r-${c.id}`, valor: suya(p)[c.id], alCambiar: (v) => parte(p, c.id, v) };
+      const comun = { ...c, ...(c.sin && { opciones: c.opciones.filter((o) => !c.sin(R, [].concat(o)[0])) }), id: `r-${c.id}`, valor: suya(p)[c.id], alCambiar: (v) => parte(p, c.id, v), etiqueta: c.rotulo?.(R, c) || c.etiqueta };
       const cuenta = c.vivo && h("p", { class: "ayuda cuenta", id: `r-${c.id}-cuenta` });
       if (cuenta) cuentas.push([cuenta, () => c.vivo(R, suya(p), c)]);
-      const nodo = c.opciones ? toques({ ...comun, cuenta, varias: c.tipo === "varias" }) : escrito({ ...comun, cuenta, etiqueta: c.rotulo?.(R, c) || c.etiqueta });
+      const nodo = c.opciones ? toques({ ...comun, cuenta, varias: c.tipo === "varias" }) : escrito({ ...comun, cuenta });
       if (c.si) condicionales.push([nodo, () => camposDe(p, R, suya(p)).includes(c)]);
       return nodo;
     });
@@ -213,6 +276,15 @@
     avanzar();
   }
 
+  /* En las largas, la respuesta está abajo. Mientras no se vea, el botón de la barra baja hasta ella en vez de saltarse la pregunta. */
+  let porLeer = false, mira = null;
+  function alFinal(nodo) {
+    if (!("IntersectionObserver" in window)) return nodo;
+    mira = new IntersectionObserver(([x]) => { const falta = !x.isIntersecting && x.boundingClientRect.top > 0; if (nodo.isConnected && falta !== porLeer) { porLeer = falta; rotular(); } }, { rootMargin: `0px 0px -${$("#pasos").offsetHeight || 80}px` });
+    mira.observe(nodo);
+    return nodo;
+  }
+  const bajar = () => scrollBy({ top: innerHeight * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   const conComentario = (p) => limpio(R[p.id]?.comentario) && { comentario: R[p.id].comentario };
   /* Plegado y sin obligación. Donde ya se escribe libre no hace falta otra caja. */
   function comentario(p) {
@@ -239,7 +311,7 @@
       no.addEventListener("click", () => { poner(p, { ...conComentario(p), ...(limpio(R[p.id]?.texto) && { texto: R[p.id].texto }), ok: false, pregunta: p.pregunta, dato, boton: mal, cuando: new Date().toISOString() }); pinta(true); });
       pinta();
       return [cambioDespues(p), h("ul", { class: "conocido" }, dato.map((x) => h("li", {}, x))), p.enlace && h("p", {}, h("a", { class: "suelto", href: p.enlace[0], target: "_blank", rel: "noopener" }, p.enlace[1])),
-        comentario(p), h("div", { class: "par-botones", role: "group", "aria-label": "Tu respuesta" }, si, no), hueco];
+        comentario(p), alFinal(h("div", { class: "par-botones", role: "group", "aria-label": "Tu respuesta" }, si, no)), hueco];
     },
     /* Sus precios ya calculados. Cada grupo lleva a la pregunta de donde sale y al contestarla se vuelve aquí. */
     tabla: (p) => {
@@ -250,13 +322,19 @@
         g.filas.filter((x) => !Array.isArray(x)).map((x) => h("p", { class: x === "Falta contestar" ? "falla" : null }, x)),
         g.filas.some(Array.isArray) && h("dl", {}, g.filas.filter(Array.isArray).map(([que, vale]) => h("div", {}, h("dt", {}, que), h("dd", { class: { "Falta contestar": "falla", "No lo ofreces": "sin" }[vale] }, vale)))),
         g.nota && h("p", { class: "nota" }, g.nota)))),
-        comentario(p), h("button", { type: "button", class: "boton", "aria-pressed": String(listo), onclick: () => acepta(p, dato, bien) }, bien)];
+        comentario(p), alFinal(h("button", { type: "button", class: "boton", "aria-pressed": String(listo), onclick: () => acepta(p, dato, bien) }, bien))];
     },
     una: (p) => h("div", { class: "opciones", role: "radiogroup", "aria-labelledby": "titulo" }, p.opciones.map((o) => { const mas = p.detalle?.(R, o); return h("label", {}, h("input", { type: "radio", name: "r", value: o, checked: R[p.id]?.op === o, onchange: () => parte(p, "op", o) }), h("span", {}, o, mas && h("small", {}, mas))); })),
     varias: (p) => {
-      const caja = h("div", { class: "opciones", role: "group", "aria-labelledby": "titulo" });
-      caja.append(...p.opciones.filter((o) => !p.sin?.(R, o)).map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: (e) => parte(p, "ops", marcadas(caja, e.currentTarget, p.sola)) }), o)));
-      return caja;
+      const caja = h("div", { class: "opciones", role: "group", "aria-labelledby": "titulo" }), lleno = p.tope && h("p", { class: "nota", role: "status" });
+      const toca = (e) => {
+        const c = e.currentTarget, van = marcadas(caja, c, p.sola), pasa = p.tope && van.length > p.tope;
+        if (pasa) { c.checked = false; van.splice(van.indexOf(c.value), 1); }
+        if (lleno) lleno.textContent = pasa ? "Ya van tres. Quita una para marcar otra." : "";
+        parte(p, "ops", van);
+      };
+      caja.append(...p.opciones.filter((o) => !p.sin?.(R, o)).map((o) => h("label", {}, h("input", { type: "checkbox", value: o, checked: R[p.id]?.ops?.includes(o), onchange: toca }), h("span", {}, o))));
+      return [caja, lleno];
     },
     grupo: () => null,
     filas: (p) => {
@@ -329,10 +407,11 @@
     if (!p) return;
     const lleva = contestada(p) || (!!p.puesto && R[p.id] == null); // lo que ya viene escrito se acepta al seguir
     const a = VOLVER[regreso[regreso.length - 1]?.[0]];
-    sigue.textContent = a || (lleva ? "Siguiente" : p.obligatoria ? "Dejar para después" : "Saltar");
-    sigue.className = a || lleva ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
+    const leyendo = porLeer && !lleva && !a;
+    sigue.textContent = leyendo ? "Seguir leyendo" : a || (lleva ? "Siguiente" : p.obligatoria ? "Dejar para después" : "Saltar");
+    sigue.className = a || lleva || leyendo ? "boton" : "boton-claro"; // saltar nunca llama más que contestar
     for (const [nodo, seVe] of condicionales) nodo.hidden = !seVe();
-    for (const [nodo, dice] of cuentas) { nodo.textContent = dice() || ""; nodo.hidden = !nodo.textContent; }
+    for (const [nodo, dice] of cuentas) { nodo.textContent = pegado(dice() || ""); nodo.hidden = !nodo.textContent; }
     contar();
   }
   const dibujo = (caja, d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", caja); s.setAttribute("aria-hidden", "true"); s.innerHTML = d; return s; };
@@ -354,12 +433,12 @@
 
   /* Una raya por parte, llena según lo que ya contestó. Al tocar el nombre se ven todas. */
   function avance(aqui) {
-    const l = lasSuyas(), partes = [...new Set(l.map((x) => x.parte))], hechas = l.filter(contestada).length, ciento = Math.round((100 * hechas) / l.length);
+    const l = lasSuyas(), partes = [...new Set(l.map((x) => x.parte))], de = llevan(l), hechas = de.filter(completa).length, ciento = Math.floor((100 * hechas) / de.length);
     $("#donde").textContent = aqui || "Todas las partes"; $("#donde").setAttribute("aria-label", aqui ? `${aqui}, parte ${partes.indexOf(aqui) + 1} de ${partes.length}. Ver todas` : "Todas las partes"); $("#donde").disabled = !aqui;
-    $("#barra").replaceChildren(...partes.map((x) => { const s = l.filter((y) => y.parte === x); return h("i", { class: x === aqui ? "aqui" : null, style: `--va: ${Math.round((100 * s.filter(contestada).length) / s.length)}%` }); }));
-    $("#barra").setAttribute("aria-valuenow", ciento); $("#barra").setAttribute("aria-valuetext", `${ciento} %, ${hechas} de ${l.length}`);
-    $("#ciento").textContent = aqui ? `${ciento} %` : "";
-    if (!aqui) $("#donde").textContent = `${hechas} de ${l.length}, el ${ciento} %`;
+    $("#barra").replaceChildren(...partes.map((x) => { const s = de.filter((y) => y.parte === x); return h("i", { class: x === aqui ? "aqui" : null, style: `--va: ${s.length ? Math.floor((100 * s.filter(completa).length) / s.length) : 0}%` }); }));
+    $("#barra").setAttribute("aria-valuenow", ciento); $("#barra").setAttribute("aria-valuetext", `${ciento} %, ${hechas} de ${de.length}`);
+    $("#ciento").textContent = aqui ? pegado(`${ciento} %`) : "";
+    if (!aqui) $("#donde").textContent = pegado(`${hechas} de ${de.length}, el ${ciento} %`);
   }
   /* Sus respuestas por partes, plegadas. Sirve a la mitad para brincar y al final para revisar. */
   function porPartes(abierta) {
@@ -371,26 +450,35 @@
           return h("button", { type: "button", class: "respuesta", "data-ir": x.id, onclick: () => ir(x.id, [[paso, x.id]]) }, h("strong", {}, x.pregunta), dice && h("span", { class: "dice" }, dice), (falta || !dice) && h("span", { class: falta && dice ? "falla" : "sin" }, falta || "Sin contestar")); }));
     });
   }
+  /* La misma pantalla con lo que cambió en otra ventana, sin mover de lugar a quien está escribiendo. */
+  function repintar() {
+    const a = document.activeElement, y = scrollY, en = contenido.contains(a) && a.id, punta = en && a.selectionEnd;
+    pintar(); scrollTo({ top: y, behavior: "instant" });
+    const c = en && document.getElementById(en);
+    if (c) { c.focus({ preventScroll: true }); try { if (punta != null) c.setSelectionRange(punta, punta); } catch { /* no es de texto */ } }
+  }
   function pintar() {
     const todas = lasSuyas(), p = actual();
-    condicionales = []; cuentas = []; abrirFila = contar = () => {};
+    condicionales = []; cuentas = []; abrirFila = contar = () => {}; mira?.disconnect(); mira = null; porLeer = false;
     if (paso === "inicio") {
-      const hechas = todas.filter(contestada).length, sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
+      const hechas = todas.some(contestada), sigueEn = todas.find((x) => x.id === R._paso) || todas.find((x) => !contestada(x));
       return pantalla({ entrada: true }, logo(), h("h1", {}, "Hola, Vicente"), h("div", { class: "pregunta" },
-        hechas ? h("p", {}, `Llevas ${hechas} de ${todas.length}.`) : ["Con tus respuestas, tu página da precios, aparta fechas y cierra tratos por ti.", "Toma cerca de una hora y se guarda solo. Vuelve cuando quieras, en este mismo teléfono."].map((x) => h("p", {}, x)),
-        R._borrado ? h("p", {}, "Lo personal que contestaste ya se borró.") : h("p", { class: "con-candado" }, candado(), "Lo que lleva candado solo lo lee Claude y se borra."),
+        hechas ? h("p", {}, `Llevas ${llevan(todas).filter(completa).length} de ${llevan(todas).length}.`) : ["Con tus respuestas, tu página da precios, aparta fechas y cierra tratos por ti.", "Toma cerca de una hora y se guarda solo. Vuelve cuando quieras, en este mismo teléfono."].map((x) => h("p", {}, x)),
+        R._borradas?.length > 0 && h("p", {}, "Lo personal que contestaste ya se borró."),
+        todas.some((x) => x.borra) && h("p", { class: "con-candado" }, candado(), "Lo que lleva candado es personal. Lo lee Claude y después se borra."),
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: () => ir(hechas && sigueEn ? sigueEn.id : hechas ? "revision" : todas[0].id) }, hechas ? "Seguir" : "Empezar"),
-          hechas > 0 && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
+          hechas && h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, "Ver lo que llevo"))));
     }
     if (paso === "fin") {
       const pide = porMandar(R), faltan = faltantes().length;
-      const mensaje = `Hola, Emi. Ya contesté las preguntas de mi página. Te mando ${unir(pide.map((x) => x[1]))}.`;
+      const dice = !faltan ? "Ya contesté las preguntas de mi página." : `Ya envié una parte de las preguntas de mi página. ${faltan > 1 ? `Me faltan ${faltan} y las contesto` : "Me falta una y la contesto"} después.`;
+      const mensaje = `Hola, Emi. ${dice} Te mando ${unir(pide.map((x) => x[1]))}.`;
       return pantalla({ entrada: true }, logo(), h("h1", {}, faltan > 0 ? "Ya casi, Vicente" : "Gracias, Vicente"), h("div", { class: "pregunta" },
         h("p", {}, "Ahora mándale esto a Emi por WhatsApp."),
         h("ul", { class: "conocido" }, pide.map((x) => h("li", {}, x[0]))),
         h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan > 1 ? `Contestar las ${faltan} que faltan` : faltan ? "Contestar la que falta" : "Ver mis respuestas")),
         h("p", { class: "nota" }, "Si alguien te busca por fuera, mándale tu página. Si te cambian o te cancelan un día, avísale a Emi ese mismo día."),
-        h("p", { class: "nota con-candado" }, candado(), R._borrado ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre y se borra a más tardar el ${dias(borra)}.` : "Lo personal ya no se abre con este enlace.")));
+        h("p", { class: "nota con-candado" }, candado(), R._borradas?.length && !R._guardadas?.length ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre y se borra a más tardar el ${dias(borra)}.` : "Lo personal ya no se abre con este enlace.")));
     }
     if (paso === "revision" || paso === "partes") {
       const fin = paso === "revision", faltan = faltantes(); avance();
@@ -415,6 +503,7 @@
     pantalla({ avance: true, pie: true }, h("div", { class: "cejilla" }, h("span", { id: "cuenta" }), p.borra ? h("button", { type: "button", "aria-label": "Personal", "aria-expanded": "false", "aria-controls": "explica", onclick: (e) => { explica.hidden = !explica.hidden; e.currentTarget.setAttribute("aria-expanded", String(!explica.hidden)); } }, candado()) : marcaDe(p, R) && h("span", { class: "publica" }, marcaDe(p, R))), explica, h("h1", {}, p.pregunta), guardada(p, R) && h("p", { class: "aviso-suave" }, aMedias(p, R) ? "La dejaste a medias y aquí ya no se ve. Contéstala completa." : "Ya está guardada, por eso sale vacía. Contéstala otra vez solo si quieres cambiarla."), ayuda && h("p", { class: "nota", id: "ayuda" }, ayuda),
       h("form", { id: "pregunta", class: "pregunta", novalidate: true, onsubmit(e) {
         e.preventDefault();
+        if (sigue.textContent === "Seguir leyendo") return bajar();
         if (R[p.id] == null && p.puesto) poner(p, p.puesto);
         if (hayDudas(p)) return;
         if (!leFalta(p, R)) quedaAMedias(p, false);
@@ -431,8 +520,9 @@
     if (bien) {
       terminado = true;
       // El servidor ya no vuelve a entregar lo personal con este enlace: aquí tampoco se queda a la vista.
-      for (const p of VD_PREGUNTAS) if (p.borra && R[p.id] != null && !aMedias(p, R)) { delete R[p.id]; delete servidor[p.id]; R._guardadas = [...(R._guardadas || []).filter((x) => x !== p.id), p.id]; }
-      borra ||= new Date(Date.now() + DIAS_PERSONAL * 864e5 - 216e5).toISOString().slice(0, 10); // día en México
+      const mandadas = VD_PREGUNTAS.filter((p) => p.borra && R[p.id] != null && !aMedias(p, R)).map((p) => p.id);
+      for (const id of mandadas) { delete R[id]; delete servidor[id]; R._guardadas = servidor._guardadas = [...(R._guardadas || []).filter((x) => x !== id), id]; }
+      if (mandadas.length || !borra) borra = new Date(Date.now() + DIAS_PERSONAL * 864e5 - 216e5).toISOString().slice(0, 10); // día en México
       return ir("fin");
     }
     falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono. Revisa la conexión e intenta de nuevo."; falla.hidden = false;
@@ -485,7 +575,7 @@
     guardar();
     // Si ya había empezado, se abre donde iba, sin pasar por la entrada.
     const empezo = lasSuyas().some(contestada), aqui = lasSuyas().find((x) => x.id === R._paso);
-    paso = terminado ? "fin" : !empezo || R._borrado ? "inicio" : R._paso === "revision" ? "revision" : (aqui || lasSuyas().find((x) => !contestada(x)))?.id || "revision";
+    paso = terminado ? "fin" : !empezo || R._borradas?.length ? "inicio" : R._paso === "revision" ? "revision" : (aqui || lasSuyas().find((x) => !contestada(x)))?.id || "revision";
     history.replaceState({ paso, regreso }, "");
     pintar();
   }

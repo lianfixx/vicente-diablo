@@ -39,9 +39,9 @@ const R = {
   donde_tocas: { ops: ["En otras partes de México", "En Europa"] },
   cuentas: { pagas: ["A los músicos"], musico: "1500" },
   horas: { solo: "2 horas", duo: "1 hora y media", trio: "4 horas", banda: "Otra", banda_otra: "2.5" },
-  sonido: { op: "Yo, y ya va en mi precio", donde: ["Fiestas en la costa", "Otras partes de México", "Europa"], con: ["Solo", "Dúo", "Banda"], personas: "100" },
+  sonido: { op: "Yo, y ya va en mi precio", donde: ["Fiestas en la costa", "Otras partes de México", "Europa"], con: ["Solo", "Dúo", "Banda"], personas: "100", luces: "No" },
   zona_costa: { ops: ["Mazunte, San Agustinillo y Zipolite", "Huatulco"], resto: "Cobro lo mismo más el viaje" },
-  precio_costa: { solo: "6,000", duo: "$8 000", trio: "1", banda: "18 mil" },
+  precio_costa: { solo: "6,000", duo: "$8 000", trio: "1", banda: "18 mil", gente: "25 % más" },
   hora_extra: { op: "La mitad más", menos: "Cuesta lo mismo" },
   cortas: { ops: ["Serenata"], dura: "45 minutos", solo: "1500", lejos: LEJOS },
   precio_mexico: { op: MAS_VIAJE },
@@ -52,9 +52,11 @@ const R = {
   pago_bar: { paga: ["Una cantidad fija"] },
   precio_noche: { solo: "3,000", duo: "4500", hotel: "Igual", casino: "Más", casino_mas: "25 %", mexico: LEJOS },
   noche_europa: { solo: "350" },
-  noches: { op: "Solo por temporada", semana: "3", tiempo: "Tres meses", baja: "10 %", desde: "4", cubre: "La repongo" },
-  festival: { con: "Banda", minutos: "45 minutos", pesos: "20000", grande: "50 % más" },
-  clientes: { empresa: "Más", empresa_mas: "25 %", causa: "Menos", causa_menos: "Otro", causa_otro: "35", redes: "5000" },
+  noches: { op: "Solo por temporada", semana: "3", tiempo: "Tres meses", baja: "10 %", desde: "4", cubre: "La repongo", cerca: "25 %", cerca_tiempo: "Un mes" },
+  festival: { minutos: "45 minutos", solo: "12000", banda: "20000", media: "25 % más", grande: "50 % más", entradas: "Sí, en lugar de mi precio", parte: "50 %", minimo: "75 %", cubre: ["Viaje", "Hospedaje"] },
+  festival_europa: { solo: "1200" },
+  clientes: { empresa: "Más", empresa_mas: "25 %", causa: "Menos", causa_menos: "Otro", causa_otro: "35" },
+  imagen: { ops: ["Subir pedazos del show a sus redes", "Usarte en anuncios pagados", "Que anuncies su marca en tus redes"], pedazos: "0", campana: "15000", redes: "5000" },
   rebaja: { ops: ["De lunes a jueves"], cuanto: "10 %" }, regateo: { ops: ["Que sí se puede bajar un poco"], hasta: "20 %" },
 };
 const con = (cambios) => ({ ...R, ...cambios });
@@ -63,11 +65,11 @@ const campos = (id, r) => camposDe(p(id), r, r[id]).map((c) => c.id), campo = (i
 const vivo = (id, c, r) => campo(id, c).vivo(r, r[id] || {}, campo(id, c));
 
 grupo("las preguntas", () => {
-  es("son 62, en doce partes seguidas", [P.length, P.map((x) => x.parte).filter((x, i, t) => x !== t[i - 1])], [62, ["Para conocerte", "Cómo tocas", "Con quién y dónde", "Cómo te va hoy", "Fiestas y eventos", "Bares, hoteles y casinos", "Festivales y empresas", "Tus reglas", "Tus días y tus viajes", "Los acuerdos", "Dónde encontrarte", "Tu música y lo que viene"]]);
-  es("sin nombres ni títulos repetidos", [new Set(P.map((x) => x.id)).size, new Set(P.map((x) => x.pregunta)).size], [62, 62]);
+  es("son 64, en doce partes seguidas", [P.length, P.map((x) => x.parte).filter((x, i, t) => x !== t[i - 1])], [64, ["Para conocerte", "Cómo tocas", "Con quién y dónde", "Cómo te va hoy", "Fiestas y eventos", "Bares, hoteles y casinos", "Festivales y empresas", "Tus reglas", "Tus días y tus viajes", "Los acuerdos", "Dónde encontrarte", "Tu música y lo que viene"]]);
+  es("sin nombres ni títulos repetidos", [new Set(P.map((x) => x.id)).size, new Set(P.map((x) => x.pregunta)).size], [64, 64]);
   es("ningún campo se llama como el comentario ni se repite en su pregunta", P.filter((x) => { const l = (x.campos || []).map((c) => c.id); return l.includes("comentario") || new Set(l).size !== l.length; }).map((x) => x.id), []);
   es("las que usa el panel siguen ahí", ["trato", "trato_cancelas", "tabla", "permiso", "domicilio", "ocupado", "ritmo", "aviso", "fechas_altas"].every((id) => p(id)));
-  es("las condicionales", P.filter((x) => x.si).map((x) => x.id), ["armar", "sonido", "horas", "precio_costa", "hora_extra", "cortas", "precio_mexico", "precio_europa", "noche", "pago_bar", "precio_noche", "noche_europa", "noches", "festival", "clientes", "espera", "cuanto_viaje", "temporada", "viaje", "europa", "derechos", "musica_desde"]);
+  es("las condicionales", P.filter((x) => x.si).map((x) => x.id), ["armar", "horas", "precio_costa", "hora_extra", "cortas", "precio_mexico", "precio_europa", "noche", "pago_bar", "precio_noche", "noche_europa", "noches", "festival", "festival_europa", "clientes", "imagen", "espera", "cuanto_viaje", "temporada", "viaje", "europa", "derechos", "musica_desde"]);
   es("las que se pueden saltar", P.filter((x) => !x.obligatoria).map((x) => x.id), ["recuerdo", "gracias", "algo_mas"]);
   const dicen = (cual, r = {}) => P.filter((x) => marcaDe(x, r) === cual).map((x) => x.id);
   es("las que salen en su página", dicen("Sale en tu página"), ["historia", "formatos", "ambiente", "zona_costa", "sonido", "horas", "precio_costa", "precio_mexico", "precio_europa", "no_hago", "domicilio", "intereses", "fotos", "gracias"]);
@@ -77,8 +79,12 @@ grupo("las preguntas", () => {
   es("la lista del servidor no trae preguntas que ya no existen", SE_QUEDAN.filter((id) => !p(id)), []);
   es("lo que se queda no depende de lo que se borra", P.filter((x) => !x.borra && [x.si, ...(x.campos || []).map((c) => c.si)].some((f) => f && P.some((y) => y.borra && new RegExp(`\\br\\.${y.id}\\b|"${y.id}"`).test(String(f))))).map((x) => x.id), []);
   es("lo que se promete es lo que hace el servidor", [DIAS_PERSONAL, DIAS_PROMETIDOS, DIAS_ENVIADO + 30 <= DIAS_PROMETIDOS, DIAS_A_MEDIAS <= DIAS_PROMETIDOS], [60, 60, true, true]);
-  es("al tocar el candado dice quién la lee, cuándo se borra y que a Emi no le aparece, en cuatro renglones", [/Solo la lee Claude/, /60 días/, /A Emi no le aparece/].every((x) => x.test(CONFIANZA)) && CONFIANZA.length < 200);
-  es("lo ya borrado no se vuelve a preguntar", [P.filter((x) => aplica(x, { _borrado: "2027-03-01T00:00:00Z" }) && x.borra).length, falta("apodo", {}), falta("apodo", { _borrado: "2027-03-01T00:00:00Z" })], [0, "Sin contestar", ""]);
+  es("al tocar el candado dice quién la lee, cuándo se borra y que a Emi no le sale, en cuatro renglones", [/La lee Claude/, /se borra de aquí/, /60 días/, /No se publica ni le sale a Emi/].every((x) => x.test(CONFIANZA)) && CONFIANZA.length < 200);
+  // Emi es dueño de la base y podría abrirla: no se dice que nadie más puede leerlo, solo lo que sí cumple la página.
+  es("no promete que nadie más puede leerlo", /\bsolo\b|nadie|únicamente/i.test(CONFIANZA), false);
+  es("lo ya borrado no se vuelve a preguntar, y lo que nunca contestó, sí", [P.filter((x) => aplica(x, { _borradas: ["apodo", "metas"] }) && x.borra).length, falta("apodo", {}), falta("apodo", { _borradas: ["apodo"] }), falta("llegaste", { _borradas: ["apodo"] })], [10, "Sin contestar", "", "Sin contestar"]);
+  const paginas = readFileSync(join(RAIZ, "sitio/index.html"), "utf8"), enlaces = P.filter((x) => x.enlace).map((x) => x.enlace[0]);
+  es("cada enlace a una parte de la página llega a una parte que existe", enlaces.filter((x) => x.includes("#")).filter((x) => !paginas.includes(`id="${x.split("#")[1]}"`)), []);
   es("el domicilio se publica, y se dice al preguntarlo", [p("domicilio").publica, /cualquiera los va a poder ver/.test(p("domicilio").ayuda) && /No tiene que ser la de tu casa/.test(p("domicilio").campos[1].ayuda)], [true, true]);
   es("su teléfono y su correo no se publican", /^No sale en tu página/.test(p("contacto").ayuda) && !p("contacto").puesto);
   // Todo lo que se lee en pantalla.
@@ -114,10 +120,10 @@ grupo("qué aplica", () => {
   es("empresa, gobierno y causa", ["Empresas y marcas", "Gobiernos y ayuntamientos", "Causas sociales", "Casinos"].map((x) => [aplica(p("clientes"), con_(x)), aplica(p("espera"), con_(x))]), [[true, true], [true, true], [true, false], [false, true]]);
   es("mientras no diga quién, se le pregunta de todos", P.filter((x) => !aplica(x, {})).map((x) => x.id), ["cuanto_viaje", "derechos", "musica_desde"]);
   es("cuánto sumar por el viaje, solo si lo cobra aparte y solo de donde va", [{ precio_mexico: { op: FIJO }, ...fiestas, ...SIN_EUROPA }, { precio_mexico: { op: MAS_VIAJE }, ...fiestas, ...SIN_EUROPA }, { precio_europa: { op: FIJO_Y_VIAJE }, ...fiestas, ...tocaEn("En Europa") }, { ...fiestas, ...SOLO_COSTA, zona_costa: { ops: ["Huatulco"], resto: "Cobro lo mismo más el viaje" } }].map((r) => (aplica(p("cuanto_viaje"), r) ? campos("cuanto_viaje", r) : [])), [[], ["cerca", "medio", "lejos", "mas"], ["europa", "mas"], ["cerca", "mas"]]);
-  es("quién más viaja se pregunta una sola vez", [R, con({ precio_mexico: { op: FIJO }, precio_europa: { op: FIJO }, precio_noche: { mexico: "No voy" }, cortas: { ops: ["No hago visitas cortas"] }, zona_costa: { ops: ["Huatulco"], resto: "No voy" } })].map((r) => ["cuanto_viaje", "viaje"].map((id) => aplica(p(id), r) && campos(id, r).includes("mas"))), [[true, false], [false, true]]);
+  es("quién más viaja se pregunta una sola vez", [R, con({ precio_mexico: { op: FIJO }, precio_europa: { op: FIJO }, precio_noche: { mexico: "No voy" }, cortas: { ops: ["No hago visitas cortas"] }, zona_costa: { ops: ["Huatulco"], resto: "No voy" }, festival: { cubre: ["Ya va en lo que cobro"] } })].map((r) => ["cuanto_viaje", "viaje"].map((id) => aplica(p(id), r) && campos(id, r).includes("mas"))), [[true, false], [false, true]]);
   es("de quién son sus canciones, si le interesa grabar, cine o disquera", [["Solo tocar en vivo"], ["Escribir canciones por encargo"], ["Cantar o tocar en la grabación de otro artista"], ["Poner mis canciones en cine, series o anuncios"], ["Firmar con una disquera o distribuidora"]].map((ops) => aplica(p("derechos"), { intereses: { ops } })), [false, false, true, true, true]);
   es("solo no le pregunta qué puede armar", [{ formatos: { ops: ["Solo"] } }, { formatos: { ops: ["Solo", "Dúo"] } }].map((r) => aplica(p("armar"), r)), [false, true]);
-  es("precio solo de los formatos que ofrece, y antes de decir cuáles, los cuatro", [campos("precio_costa", R), campos("precio_costa", {})], [["solo", "duo", "banda", "musico_mas"], ["solo", "duo", "trio", "banda", "musico_mas"]]);
+  es("precio solo de los formatos que ofrece, y antes de decir cuáles, los cuatro", [campos("precio_costa", R), campos("precio_costa", {})], [["solo", "duo", "banda", "musico_mas", "gente"], ["solo", "duo", "trio", "banda", "musico_mas", "gente"]]);
   es("precio en Europa cuando ya dijo cómo", [campos("precio_europa", R), campos("precio_europa", con({ precio_europa: {} }))], [["solo", "duo", "banda"], []]);
   es("todo de corrido no tiene descanso", ["Todo de corrido", "1 hora"].map((seguido) => campos("reparto", { reparto: { seguido } }).includes("descanso")), [false, true]);
   es("el hotel y el casino se comparan con el bar, y sin bar el casino con el hotel", [campos("precio_noche", { ...R, precio_noche: {} }), campos("precio_noche", { formatos: { ops: ["Solo"] }, ...con_("Hoteles y restaurantes", "Casinos") }), campos("precio_noche", { formatos: { ops: ["Solo"] }, ...con_("Casinos") })], [["solo", "duo", "banda", "hotel", "casino", "mexico"], ["solo", "casino", "mexico"], ["solo", "mexico"]]);
@@ -129,7 +135,12 @@ grupo("qué aplica", () => {
   es("cuánta gente lo sigue, solo si toca abierto al público", ["Personas para su fiesta", "Bares y antros", "Festivales y foros"].map((x) => campos("quien", con_(x)).includes("gente")), [false, true, true]);
   es("si es gratis, qué le cubren y cuántas al año", ["Gratis", "Menos"].map((causa) => campos("clientes", con({ clientes: { causa, gratis: ["El pago de mis músicos"] } })).filter((x) => /^gratis/.test(x))), [["gratis", "gratis_musico", "gratis_cuantas"], []]);
   const suena = campo("sonido", "donde");
-  es("el sonido va solo entre los lugares a donde toca", [fiestas, con_("Bares y antros"), con(SIN_EUROPA), con(SOLO_COSTA)].map((r) => suena.opciones.filter((o) => !suena.sin(r, o)).length), [3, 3, 3, 2]);
+  es("el sonido va solo entre los lugares a donde toca", [fiestas, con_("Bares y antros"), con(SIN_EUROPA), con(SOLO_COSTA)].map((r) => suena.opciones.filter((o) => !suena.sin(r, o)).length), [3, 3, 4, 3]);
+  es("el sonido y las luces se preguntan a todos", ["Festivales y foros", "Causas sociales", "Casinos"].map((x) => aplica(p("sonido"), con_(x)) && campos("sonido", { ...con_(x), sonido: { op: "Quien me contrata" } })), [["luces"], ["luces"], ["luces"]]);
+  es("festival en Europa, solo si va", [R, con(SIN_EUROPA)].map((r) => aplica(p("festival_europa"), r)), [true, false]);
+  es("una parte de las entradas de un festival, con lo menos que se lleva", ["No, solo mi precio", "Sí, con la mitad de mi precio", "Sí, en lugar de mi precio"].map((entradas) => campos("festival", con({ festival: { entradas } })).filter((x) => ["parte", "minimo"].includes(x))), [[], ["parte"], ["parte", "minimo"]]);
+  es("usar su imagen se pregunta a quien toca con negocios, y anunciar marcas, si acepta empresas", ["Personas para su fiesta", "Casinos", "Empresas y marcas"].map((x) => [aplica(p("imagen"), con_(x)), p("imagen").opciones.filter((o) => !p("imagen").sin(con_(x), o)).length]), [[false, 4], [true, 4], [true, 5]]);
+  es("no tocar cerca se pregunta aunque no toque varias noches", campos("noches", con({ noches: { op: "No", cerca: "25 %" } })), ["cerca", "cerca_tiempo"]);
   es("un músico no lleva a Ciudad de México lo que ya dijo que no hace", [{}, SIN_EUROPA].map((r) => campos("armar", r)), [["costa", "cdmx", "mallorca", "holanda", "llevas"], ["costa", "cdmx"]]);
   const altas = (r) => ({ ...r, fechas_altas: { ops: ["10 de mayo"] } }), donde = campo("fechas_altas", "donde");
   es("en qué cobra más las fechas altas, solo si hace más de una cosa y solo entre lo que hace", [campos("fechas_altas", altas(R)).includes("donde"), campos("fechas_altas", altas({ ...fiestas, ...SIN_EUROPA })).includes("donde"), donde.opciones.map((o) => o[0]).filter((o) => !donde.sin(con_("Bares y antros", "Festivales y foros"), o))], [true, false, ["Noches en bares, hoteles y casinos", "Festivales", "Lo que toco en Europa"]]);
@@ -142,9 +153,9 @@ grupo("qué aplica", () => {
 
 grupo("qué falta", () => {
   es("nada contestado", falta("formatos", {}), "Sin contestar");
-  es("cuántos son en la banda", falta("formatos", { formatos: { ops: ["Banda"] } }), "Falta decir qué tocan en banda, decir cuántos son en la banda y decir con qué nombre se anuncia la banda.");
+  es("cuántos son en la banda", falta("formatos", { formatos: { ops: ["Banda"] } }), "Falta decir qué tocan en banda, cuántos son en la banda y con qué nombre se anuncia la banda.");
   es("un formato sin horas y «Otra» sin decir cuál", [falta("horas", { formatos: { ops: ["Solo", "Trío"] }, horas: { solo: "2 horas" } }), falta("horas", { formatos: { ops: ["Solo"] }, horas: { solo: "Otra" } })], ["Falta Trío.", "Falta decir cuántas horas en solo."]);
-  es("con un precio basta, y el vacío es que no lo ofrece", [falta("precio_costa", con({ precio_costa: { duo: "8000" } })), falta("precio_costa", con({ precio_costa: { musico_mas: "900" } })), falta("precio_costa", con({ precio_costa: {} })), falta("noche_europa", R)], ["", "Falta poner al menos un precio.", "Sin contestar", ""]);
+  es("con un precio basta, y el vacío es que no lo ofrece", [falta("precio_costa", con({ precio_costa: { duo: "8000", gente: "Lo mismo" } })), falta("precio_costa", con({ precio_costa: { musico_mas: "900", gente: "Lo mismo" } })), falta("precio_costa", con({ precio_costa: {} })), falta("noche_europa", R)], ["", "Falta poner al menos un precio.", "Sin contestar", ""]);
   es("porcentaje de quien paga más", falta("clientes", { ...con_("Empresas y marcas"), clientes: { empresa: "Más" } }), "Falta decir cuánto más en empresa o marca.");
   es("ninguna fecha alta está completa", falta("fechas_altas", { fechas_altas: { ops: ["Ninguna"], adelante: "Lo mismo" } }), "");
   es("dijo que cambiaría algo y no dijo qué", [{ ok: false }, { ok: false, texto: "El anticipo" }, { ok: true, dato: p("trato").muestra({}) }].map((trato) => falta("trato", { trato })), ["Falta decir qué cambiamos.", "", ""]);
@@ -164,6 +175,10 @@ grupo("dudas que se preguntan una vez", () => {
   es("uno grande carísimo junto al chico", duda("precio_costa", { solo: "6000", banda: "180000" }), ["banda"]);
   es("precios normales no se preguntan", duda("precio_costa", { solo: "6000", duo: "8000", trio: "12000", banda: "18000" }), []);
   es("un precio con el que no le queda nada después de pagar a sus músicos", [duda("precio_costa", { duo: "1200" }, con({ cuentas: { pagas: ["A los músicos"], musico: "1500" } })), duda("precio_costa", { solo: "6000" }, R)], [["duo"], []]);
+  es("tampoco en un festival ni en Europa", [duda("festival", { banda: "5000" }, R), duda("precio_europa", { op: FIJO, duo: "300" }, con({ cuentas: { pagas: ["A los músicos"], musico_euros: "350" } }))], [["banda"], ["duo"]]);
+  es("un 0 donde se puede no cobrar no se pregunta", [duda("imagen", { ops: ["Subir pedazos del show a sus redes"], pedazos: "0" }, R), duda("precio_costa", { solo: "0" }, R)], [[], ["solo"]]);
+  es("el mismo mes o el mismo día en dos listas que se contradicen", [dudas(p("meses"), { meses: { mas: ["Julio", "Agosto"], menos: ["Agosto"] } }).map((d) => [d.campo, d.texto]), duda("ritmo", { fijas: ["Viernes"], semana: ["Lunes"] }), duda("ritmo", { fijas: ["Ninguno"], semana: ["Ninguno"] })], [[["menos", "Agosto está en las dos listas, de más y de menos trabajo. Deja el que va en una."]], [], []]);
+  es("un día que ya pasó", duda("ocupado", { filas: [{ que: "Tocada privada", desde: "2026-02-18" }, { que: "Temporada en Europa", desde: "2026-12-20", hasta: "2030-01-04" }] }), ["desde-0"]);
   es("México contra la costa", ["90000", "5000", "9000"].map((solo) => duda("precio_mexico", { op: FIJO, solo }, R)), [["solo"], ["solo"], []]);
   es("hora extra más cara que toda la fiesta, o más barata que la normal", ["7000", "1000", "4500"].map((solo) => duda("hora_extra", { op: "Otra cantidad", solo }, R)), [["solo"], ["solo"], []]);
   es("más lejos no puede salir más barato", duda("cuanto_viaje", { cerca: "2000", medio: "1200", lejos: "2500" }, R), ["medio"]);
@@ -177,18 +192,19 @@ grupo("dudas que se preguntan una vez", () => {
 });
 
 grupo("cuentas que ve mientras contesta", () => {
-  es("a cuánto sale la hora y qué le queda", ["solo", "duo", "banda"].map((f) => vivo("precio_costa", f, R)), ["$3,000 por hora", "$5,333 por hora\n$6,500 para ti", "$7,200 por hora\n$12,000 para ti"]);
+  es("a cuánto sale la hora y cuánto paga a sus músicos", ["solo", "duo", "banda"].map((f) => vivo("precio_costa", f, R)), ["$3,000 por hora", "$5,333 por hora\nPagas $1,500 a tu músico", "$7,200 por hora\nPagas $6,000 a tus músicos"]);
+  es("en Europa, con lo que les paga allá, y en un festival, sin horas", [vivo("precio_europa", "duo", con({ cuentas: { pagas: ["A los músicos"], musico: "1500", musico_euros: "150" } })), vivo("precio_europa", "duo", R), vivo("festival", "banda", R)], ["€633 por hora\nPagas €150 a tu músico", "€633 por hora", "Pagas $6,000 a tus músicos"]);
   es("si no dijo cuánto les paga, solo la hora", vivo("precio_costa", "duo", con({ cuentas: {} })), "$5,333 por hora");
   es("empresa y causa, con su porcentaje", [vivo("clientes", "empresa_mas", R), vivo("clientes", "causa_menos", R)], ["A dúo, $10,000 en vez de $8,000", "A dúo, $5,200 en vez de $8,000"]);
   es("fechas altas, descuento y lo menos que acepta", [vivo("fechas_altas", "cuanto", R), vivo("rebaja", "cuanto", R), vivo("regateo", "hasta", R)], ["A dúo, $12,000 en vez de $8,000", "A dúo, $7,200 en vez de $8,000", "Lo menos a dúo sería $6,400"]);
-  es("varias noches y un festival grande", [vivo("noches", "baja", R), vivo("festival", "grande", R)], ["A dúo, $4,050 por noche en vez de $4,500", "Serían $30,000"]);
+  es("varias noches y un festival grande", [vivo("noches", "baja", R), vivo("festival", "grande", R), vivo("festival", "media", R), vivo("precio_costa", "gente", R)], ["A dúo, $4,050 por noche en vez de $4,500", "Solo, $18,000 en vez de $12,000", "Solo, 75 minutos serían $15,000", "A dúo, $10,000 en vez de $8,000"]);
   es("el viaje de todos, con quien los acompaña", [vivo("cuanto_viaje", "lejos", R), vivo("cuanto_viaje", "europa", R), vivo("cuanto_viaje", "lejos", con({ cuanto_viaje: { ...R.cuanto_viaje, mas: "Nadie más" } }))], ["6 personas, $15,000", "6 personas, €720", "5 personas, $12,500"]);
   es("sin datos no dice nada ni se rompe", P.flatMap((x) => (x.campos || []).filter((c) => c.vivo).map((c) => c.vivo({}, {}, c))).filter(Boolean), []);
 });
 
 grupo("tabla de precios", () => {
   const g = (r, ir) => tabla(r).find((x) => (ir ? x.ir === ir : !x.ir))?.filas;
-  es("la costa, y lo vacío es que no lo ofrece", [g(R, "precio_costa"), g(con({ precio_costa: { duo: "8000" } }), "precio_costa")], [[["Solo", "$6,000"], ["Dúo", "$8,000"], ["Banda", "$18,000"]], [["Solo", "No lo ofreces"], ["Dúo", "$8,000"], ["Banda", "No lo ofreces"]]]);
+  es("la costa, y lo vacío es que no lo ofrece", [g(R, "precio_costa"), g(con({ precio_costa: { duo: "8000", musico_mas: "1200" } }), "precio_costa")], [[["Solo", "$6,000"], ["Dúo", "$8,000"], ["Banda", "$18,000"], ["Con más de 150 personas", "25 % más"]], [["Solo", "No lo ofreces"], ["Dúo", "$8,000"], ["Banda", "No lo ofreces"], ["Cada músico de más", "$1,200"], ["Con más de 150 personas", "Falta contestar"]]]);
   es("hora extra, a la decena de arriba", [g(R, "hora_extra"), g(con({ hora_extra: { op: "Lo mismo que cada hora normal" } }), "hora_extra")], [["La mitad más", ["Solo", "$4,500"], ["Dúo", "$8,000"], ["Banda", "$10,800"]], ["Lo mismo que cada hora normal", ["Solo", "$3,000"], ["Dúo", "$5,340"], ["Banda", "$7,200"]]]);
   es("hora extra con su cantidad", g(con({ hora_extra: { op: "Otra cantidad", solo: "2500", duo: "3,000", banda: "7000" } }), "hora_extra"), [["Solo", "$2,500"], ["Dúo", "$3,000"], ["Banda", "$7,000"], ["En Europa", "Falta contestar"]]);
   es("México suma el viaje más largo de cada persona", g(R, "precio_mexico"), [["Solo", "$11,000"], ["Dúo", "$15,500"], ["Banda", "$33,000"]]);
@@ -196,20 +212,23 @@ grupo("tabla de precios", () => {
   es("el viaje por persona", g(R, "cuanto_viaje"), [["Hasta 3 horas", "$500"], ["De 3 a 6 horas", "$1,200"], ["Más de 6 horas o en avión", "$2,500"], ["En Europa, a otra ciudad", "€120"]]);
   es("empresas y causas", [g(R, "clientes"), g(con({ clientes: { empresa: "Igual", causa: "Gratis", gratis_cuantas: "2" } }), "clientes")], [[["Empresa o marca", "25 % más"], ["Causa social", "35 % menos"]], [["Empresa o marca", "Lo mismo"], ["Causa social", "Gratis, hasta 2 al año"]]]);
   es("una noche, con lo del hotel y el casino, y aparte la de Europa", [tabla(R).find((x) => x.ir === "precio_noche").titulo, g(R, "precio_noche"), g(R, "noche_europa")], ["Una noche en un bar, 3 horas", [["Solo", "$3,000"], ["Dúo", "$4,500"], ["Banda", "No lo ofreces"], ["Hotel o restaurante", "Lo mismo"], ["Casino", "25 % más"], ["En otra parte de México", LEJOS]], [["Solo", "€350"], ["Dúo", "No lo ofreces"], ["Banda", "No lo ofreces"]]]);
-  es("varias noches", [R, con({ noches: { op: "Sí", baja: "Nada" } }), con({ noches: { op: "No" } }), con({ noches: { op: "Sí", baja: "10 %" } })].map((r) => g(r, "noches")), [["Desde 4 noches, cada una cuesta 10 % menos"], ["Cada una cuesta lo mismo"], ["No tocas así"], ["Falta contestar"]]);
-  es("un festival dice con cuántos", [tabla(R).find((x) => x.ir === "festival").titulo, g(R, "festival")], ["En un festival, con banda", [["En México", "$20,000"], ["En Europa", "No lo ofreces"], ["Con más de 1,000 personas", "50 % más"]]]);
-  es("fechas altas, sin repetir los días", [g(R, "fechas_altas"), g(con({ fechas_altas: { ops: ["Ninguna"] } }), "fechas_altas")], [[["Cuánto más", "50 % más"], ["El 31 de diciembre", "El doble"], ["Si se juntan dos aumentos", "Se suman los dos"], "Semana Santa, del 26 al 30 de diciembre y Año Nuevo"], ["Ninguna"]]);
+  es("varias noches", [R, con({ noches: { op: "Sí", baja: "Nada", cerca: "Nada" } }), con({ noches: { op: "No", cerca: "No acepto" } }), con({ noches: { op: "Sí", baja: "10 %" } }), con({ noches: {} })].map((r) => g(r, "noches")), [["Desde 4 noches, cada una cuesta 10 % menos", ["Por no tocar cerca", "25 % más"]], ["Cada una cuesta lo mismo", ["Por no tocar cerca", "Lo mismo"]], ["No tocas así", ["Por no tocar cerca", "No aceptas"]], ["Falta contestar", ["Por no tocar cerca", "Falta contestar"]], ["Falta contestar"]]);
+  es("cada hora de más de una noche, con su precio", g(R, "noche"), ["La mitad más", ["Solo", "$1,500"], ["Dúo", "$2,250"]]);
+  es("lo que se lleva si un bar le paga una parte", [g(R, "pago_bar"), g(con({ pago_bar: { paga: ["La mitad de mi precio y una parte de las entradas", "Una parte de lo que venda el bar"], parte: "Otro", parte_otro: "65", venta: "10 %", minimo: "75 %" } }), "pago_bar"), g(con({ pago_bar: { paga: ["Solo una parte de las entradas"], parte: "70 %", minimo: "Nada" } }), "pago_bar")], [undefined, [["La mitad de tu precio y de las entradas", "65 %"], ["De lo que venda el bar", "10 %"], ["Por lo menos te llevas", "El 75 % de tu precio"]], [["Solo de las entradas", "70 %"], ["Por lo menos te llevas", "Nada fijo"]]]);
+  es("un festival, con todo lo que se le suma", [tabla(R).find((x) => x.ir === "festival").titulo, g(R, "festival"), g(R, "festival_europa"), g(con({ festival: { ...R.festival, entradas: "No, solo mi precio" } }), "festival").pop(), g(con({ festival: { ...R.festival, entradas: "Sí, con la mitad de mi precio" } }), "festival").pop()], ["Un festival en México, 45 minutos", [["Solo", "$12,000"], ["Dúo", "No lo ofreces"], ["Banda", "$20,000"], ["Cada media hora más", "25 % más"], ["Con más de 1,000 personas", "50 % más"], ["Parte de las entradas", "50 %, y por lo menos el 75 % de tu precio"]], [["Solo", "€1,200"], ["Dúo", "No lo ofreces"], ["Banda", "No lo ofreces"]], ["Parte de las entradas", "No aceptas"], ["Parte de las entradas", "50 %, con la mitad de tu precio"]]);
+  es("lo que cobra por su imagen", [g(R, "imagen"), g(con({ imagen: { ops: ["Nada de eso"] } }), "imagen"), g(con({ imagen: { ops: ["Grabar o transmitir el show completo"] } }), "imagen")], [[["Pedazos en sus redes", "Sin costo"], ["Tres meses de anuncios", "$15,000"], ["Cada anuncio en tus redes", "$5,000"]], ["No aceptas"], [["El show completo", "Falta contestar"]]]);
+  es("fechas altas, sin repetir los días", [g(R, "fechas_altas"), g(con({ fechas_altas: { ops: ["Ninguna"] } }), "fechas_altas")], [[["Cuánto más", "50 % más"], ["El 31 de diciembre", "El doble"], ["Si se juntan dos aumentos", "Se suman los dos"], "Semana Santa, del 26 al 30 de diciembre y Año Nuevo", ["Para fechas de 2028", "5 % más"]], ["Ninguna"]]);
   es("lo que descuenta y hasta dónde baja", [g(R, "rebaja"), g(con({ rebaja: { ops: ["Ninguno"] } }), "rebaja"), g(R, "regateo"), g(con({ regateo: { ops: ["Que ese es mi precio"] } }), "regateo")], [[["De lunes a jueves", "10 %"]], ["Nada"], [["Bajas, como máximo", "20 %"]], undefined]);
   es("los ejemplos suman como él dijo", g(R), [["Empresa o marca, a dúo, Semana Santa", "$14,000"], ["Una fiesta a dúo, 31 de diciembre", "$16,000"], ["Una fiesta a dúo, de lunes a jueves", "$7,200"], ["Lo menos que aceptas a dúo", "$6,400"]]);
   es("si solo cuenta el aumento más alto, no se suman", g(con({ fechas_altas: { ...R.fechas_altas, junta: "Solo el más alto" } }))[0], ["Empresa o marca, a dúo, Semana Santa", "$12,000"]);
   es("si las fechas altas son solo en festivales, la fiesta no sube", [g(con({ fechas_altas: { ...R.fechas_altas, donde: ["Festivales"] } }))[0], tabla(con({ fechas_altas: { ...R.fechas_altas, donde: ["Festivales"] } })).find((x) => x.ir === "fechas_altas").nota], [["Empresa o marca, a dúo", "$10,000"], "Solo en festivales."]);
   es("serenatas", [g(R, "cortas"), g(con({ cortas: { ops: ["No hago visitas cortas"] } }), "cortas")], [[["Solo", "$1,500"], ["Dúo", "No lo ofreces"], ["Fuera de la costa", LEJOS]], ["No haces"]]);
-  es("el sonido y las canciones nuevas", [g(R, "sonido"), g(con({ sonido: { op: "Yo, y se cobra aparte", costo: "2000" } }), "sonido"), g(con({ sonido: { ...R.sonido, con: ["Solo"] } }), "sonido"), g(con({ sonido: { op: "Quien me contrata" } }), "sonido"), g(con({ pedidos: { op: "Sí, y las nuevas se cobran aparte", costo: "500" } }), "pedidos")],
-    [["Ya va en tu precio"], [["Se cobra aparte", "$2,000"]], ["Ya va en tu precio", ["Dúo", "Lo pone quien te contrata"], ["Banda", "Lo pone quien te contrata"]], ["Lo pone quien te contrata"], [["Cada una", "$500"]]]);
+  es("el sonido y las canciones nuevas", [g(R, "sonido"), g(con({ sonido: { op: "Yo, y se cobra aparte", costo: "2000", luces: "Sí, y se cobran aparte", luces_costo: "1500" } }), "sonido"), g(con({ sonido: { ...R.sonido, con: ["Solo"] } }), "sonido"), g(con({ sonido: { op: "Quien me contrata" } }), "sonido"), g(con({ pedidos: { op: "Sí, y las nuevas se cobran aparte", costo: "500" } }), "pedidos")],
+    [["Ya va en tu precio", ["Luces", "No llevas"]], [["Se cobra aparte", "$2,000"], ["Luces", "$1,500"]], ["Ya va en tu precio", ["Dúo", "Lo pone quien te contrata"], ["Banda", "Lo pone quien te contrata"], ["Luces", "No llevas"]], ["Lo pone quien te contrata", ["Luces", "Falta contestar"]], [["Cada una", "$500"]]]);
   es("quien solo hace fiestas no aprueba precios de bar", tabla(con_("Personas para su fiesta")).map((x) => x.ir), ["horas", "precio_costa", "hora_extra", "cortas", "precio_mexico", "precio_europa", "sonido", "fechas_altas", "rebaja"]);
   es("cada renglón lleva a una pregunta que sí le toca", tabla(R).filter((x) => x.ir && !aplica(p(x.ir), R)), []);
   es("de donde no toca no hay precios", [SOLO_COSTA, SIN_EUROPA].map((r) => { const t = tabla(con(r)); return [t.map((x) => x.ir).filter((x) => /mexico|europa/.test(x)), t.find((x) => x.ir === "precio_noche").filas.map((x) => x[0]).filter((x) => /México|Europa/.test(x))]; }), [[[], []], [["precio_mexico"], ["En otra parte de México"]]]);
-  es("lo que falta se nota", [g({}, "precio_costa")[0], g({}, "festival")[0], g({}, "rebaja")], [["Solo", "Falta contestar"], ["En México", "Falta contestar"], ["Falta contestar"]]);
+  es("lo que falta se nota", [g({}, "precio_costa")[0], g({}, "festival")[0], g({}, "rebaja")], [["Solo", "Falta contestar"], ["Solo", "Falta contestar"], ["Falta contestar"]]);
   // Si acepta la tabla y luego cambia un precio, ese sí ya no vale.
   const si = { ok: true, boton: "Sí, están bien", dato: p("tabla").muestra(R), cuando: "2027-01-05T03:00:00.000Z" };
   es("aceptada", [falta("tabla", con({ tabla: si })), dice("tabla", con({ tabla: si }))], ["", "Sí, están bien, el 4 de enero de 2027."]);
@@ -222,8 +241,10 @@ grupo("en palabras", () => {
   es("su comentario se lee al final", [dice("horas", con({ horas: { ...R.horas, comentario: " En bodas alargo un poco " } })), dice("factura", { factura: { comentario: "Le pregunto a mi contador" } })], ["Solo, 2 horas\nDúo, 1 hora y media\nBanda, 2 horas y media\nComentario. En bodas alargo un poco", "Comentario. Le pregunto a mi contador"]);
   es("cuántos son en la banda solo si la ofrece", dice("formatos", { formatos: { ops: ["Solo"], solo_lleva: ["Voz", "Guitarra"], cuantos: "5" } }), "Solo\nCuando vas solo, voz, guitarra");
   es("opciones con coma, una por renglón", dice("zona_costa", R).split("\n").slice(0, 2), ["Mazunte, San Agustinillo y Zipolite", "Huatulco"]);
-  es("lo que acepta de un bar, con su porcentaje", dice("pago_bar", con({ pago_bar: { paga: ["Solo una parte de las entradas"], parte: "Otro", parte_otro: "65", minimo: "50 %" } })), "solo una parte de las entradas\n¿Qué parte de las entradas pides? 65 %\nSi esa parte sale baja, ¿cuánto te llevas por lo menos? 50 %");
-  es("clientes", dice("clientes", R), "Empresa o marca, 25 % más\nCausa social, 35 % menos\nPor anunciar su marca en tus redes, $5,000");
+  es("lo que acepta de un bar, con su porcentaje", dice("pago_bar", con({ pago_bar: { paga: ["Solo una parte de las entradas"], parte: "Otro", parte_otro: "65", minimo: "50 %" } })), "Solo una parte de las entradas\n¿Qué parte de las entradas pides? 65 %\nSi esa parte sale baja, ¿cuánto te llevas por lo menos? 50 %");
+  es("clientes", dice("clientes", R), "Empresa o marca, 25 % más\nCausa social, 35 % menos");
+  es("su imagen, también cuando no cobra", dice("imagen", R), "Subir pedazos del show a sus redes, usarte en anuncios pagados, que anuncies su marca en tus redes\nPedazos en sus redes, sin costo\nTres meses de anuncios, $15,000\nCada anuncio en tus redes, $5,000");
+  es("lo escrito libre empieza con mayúscula y un correo se deja como está", [dice("apodo", { apodo: { cuento: "de mi abuelo" } }), dice("factura", { factura: { op: "Sí", quien: "Mi contador o contadora", correo: "ana@ejemplo.mx" } }).split("\n").pop()], ["De mi abuelo", "¿A qué correo le mandamos los datos? ana@ejemplo.mx"]);
   es("trato", [{ ok: true, boton: "Sí, de acuerdo", cuando: "2026-12-29T18:00:00.000Z" }, { ok: true }, { ok: false, texto: "La mitad me parece mucho" }, { ok: false }].map((trato) => dice("trato", { trato: { ...trato, dato: p("trato").muestra({}) } })), ["Sí, de acuerdo, el 29 de diciembre de 2026.", "Sí.", "Hay que cambiar algo. La mitad me parece mucho", "Hay que cambiar algo. Falta decir qué."]);
   es("días", dice("ocupado", { ocupado: { filas: [{ que: "Tocada abierta al público", desde: "2027-02-18", lugar: "Musicon", ciudad: "Den Haag", hora: "20:30", antes: "2", despues: "1" }, { que: "Temporada en Europa", desde: "2026-12-20", hasta: "2027-01-04", ciudad: "Pollença" }, { que: "Viaje o descanso", desde: "2027-03-10", hasta: "2027-03-25", ciudad: "no se dice" }] } }),
     "18 de febrero de 2027, tocada abierta al público, Musicon, Den Haag, a las 20:30, 2 días para llegar, 1 día para regresar\nDel 20 de diciembre de 2026 al 4 de enero de 2027, temporada en Europa, Pollença\nDel 10 al 25 de marzo de 2027, viaje o descanso");
@@ -238,16 +259,16 @@ grupo("VD_TARIFAS_DE", () => {
   const t = VD_TARIFAS_DE(R);
   es("formatos", t.formatos, { solo: { horas: 2, musicos: 1 }, duo: { horas: 1.5, musicos: 2 }, trio: null, banda: { horas: 2.5, musicos: 5 } });
   es("precios en centavos, ya con el viaje", t.precios, { costa: { solo: 600000, duo: 800000, trio: null, banda: 1800000 }, mexico: { solo: 1100000, duo: 1550000, trio: null, banda: 3300000 }, europa: { solo: 84000, duo: 131000, trio: null, banda: null } });
-  es("lo que se le enseña es lo que se publica", ["costa", "mexico", "europa"].flatMap((z) => tabla(R).find((x) => x.ir === `precio_${z}`).filas.map(([f, v]) => [v, t.precios[z][{ Solo: "solo", "Dúo": "duo", Banda: "banda" }[f]]])).filter(([v, c]) => (c ? v !== dinero(c / 100, /€/.test(v) ? "eur" : "mxn") : v !== "No lo ofreces")), []);
+  es("lo que se le enseña es lo que se publica", ["costa", "mexico", "europa"].flatMap((z) => tabla(R).find((x) => x.ir === `precio_${z}`).filas.filter(([f]) => ["Solo", "Dúo", "Banda"].includes(f)).map(([f, v]) => [v, t.precios[z][{ Solo: "solo", "Dúo": "duo", Banda: "banda" }[f]]])).filter(([v, c]) => (c ? v !== dinero(c / 100, /€/.test(v) ? "eur" : "mxn") : v !== "No lo ofreces")), []);
   es("notas", t.notas, [
     "El precio de la costa también vale en Mazunte, San Agustinillo y Zipolite, Huatulco.", "En los demás lugares de la costa cobra lo mismo más el viaje.", "El precio incluye su sonido. Alcanza para 100 personas.",
-    "En otra parte de México cobra lo de la costa más el viaje. En estos precios ya va el más largo.", "En Europa no ofrece banda.", "En Europa cobra un precio fijo más el viaje a otra ciudad, €120 por persona, que en estos precios ya va sumado.",
+    "Con más de 150 personas cobra 25 % más. La reserva en línea todavía no lo suma.", "En otra parte de México cobra lo de la costa más el viaje. En estos precios ya va el más largo.", "En Europa no ofrece banda.", "En Europa cobra un precio fijo más el viaje a otra ciudad, €120 por persona, que en estos precios ya va sumado.",
     "Viaje por persona, ida y vuelta con hospedaje y comidas, $500 hasta 3 horas, $1,200 de 3 a 6 horas y $2,500 más lejos o en avión. Viaja una persona más con los músicos.",
     "Hora extra, la mitad más. En la costa, solo $4,500, dúo $8,000 y banda $10,800. Si piden menos horas, cuesta lo mismo.",
     "Cobra 50 % más en Semana Santa, del 26 al 30 de diciembre y Año Nuevo. El 31 de diciembre, el doble. Si se juntan dos aumentos, se suman los dos.", "Para fechas de 2028 cobra 5 % más.",
-    "Empresa o marca, 25 % más.", "Causa social, 35 % menos.", "Serenatas y visitas cortas, 45 minutos, solo $1,500. Fuera de la costa, lo mismo más el viaje.", "Anunciar un evento o una marca en sus redes, $5,000.",
+    "Empresa o marca, 25 % más.", "Causa social, 35 % menos.", "Serenatas y visitas cortas, 45 minutos, solo $1,500. Fuera de la costa, lo mismo más el viaje.", "Si un negocio lo graba o usa su imagen, pedazos en las redes del negocio sin costo, tres meses de anuncios $15,000 y cada anuncio en las redes de Vicente $5,000.",
     "Una noche en un bar, 3 horas, solo $3,000 y dúo $4,500. En otra parte de México, lo mismo más el viaje.", "Esa noche, cada hora de más cuesta la mitad más. Si piden menos horas, cuesta lo mismo.", "De noche no ofrece banda.", "Esa noche el sonido lo pone el lugar.", "Una noche en Europa, solo €350.", "Una noche en un hotel o restaurante, lo mismo.", "Una noche en un casino, 25 % más.",
-    "Varias noches en un mismo lugar, solo por temporada, hasta 3 por semana, 10 % menos cada una desde 4 noches.", "En un festival, con banda, 45 minutos, $20,000. Con más de 1,000 personas, 50 % más."]);
+    "Varias noches en un mismo lugar, solo por temporada, hasta 3 por semana, 10 % menos cada una desde 4 noches.", "Por no tocar en otro lugar cerca cobra 25 % más, hasta un mes.", "En un festival, 45 minutos, solo $12,000 y banda $20,000. Cada media hora más, 25 % más. Con más de 1,000 personas, 50 % más.", "En un festival de Europa, solo €1,200.", "Un festival le cubre aparte viaje y hospedaje."]);
   const dondeSuena = VD_TARIFAS_DE(con({ sonido: { op: "Yo, y ya va en mi precio", con: ["Solo", "Dúo"], personas: "Más de 300" } }));
   es("si no lleva sonido en todos los formatos, no se promete en la página", [dondeSuena.sonido, dondeSuena.notas.slice(2, 4), t.sonido], ["", ["Lleva su sonido solo en solo y dúo.", "El precio incluye su sonido. Alcanza para más de 300 personas."], "incluido"]);
   const nada = { solo: null, duo: null, trio: null, banda: null }, sinPortada = { costa: nada, mexico: nada, europa: nada };
@@ -287,6 +308,7 @@ grupo("VD_DIAS_DE", () => {
 grupo("lo que le manda a Emi", () => {
   const pide = (r) => porMandar(r).map((x) => x[0].split(" ").slice(0, 3).join(" "));
   es("siempre", pide({}), ["De cinco a", "Un video en"]);
+  es("la foto con toda la banda, solo si la ofrece", [["Solo", "Banda"], ["Solo"]].map((ops) => /banda/.test(porMandar({ formatos: { ops } })[0].join(" "))), [true, false]);
   es("constancia y lista técnica si las tiene", pide({ factura: { op: "Sí" }, tecnica: { ops: ["Ya tengo mi lista técnica y se la mando a Emi"] } }).slice(0, 2), ["Tu Constancia de", "Tu lista técnica"]);
   es("sin alta no pide constancia", pide({ factura: { op: "No estoy dado de alta" } }).length, 2);
 });

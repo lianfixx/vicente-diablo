@@ -2,22 +2,27 @@
  * GET | PUT /api/cuestionario · respuestas de Vicente. Se entra con el enlace que se crea en el panel:
  * `Authorization: Bearer <token>`; en D1 solo está la huella del token vigente y hasta qué día vale.
  *
- * PUT {cambios: {pregunta: valor o null}, terminado?: true} · solo lo que cambió en esa ventana, para que dos
- * abiertas a la vez no se borren. Cada pregunta se reemplaza entera; null la quita. Lo terminado no se reabre.
+ * PUT {cambios: {pregunta: valor o null}, vio?: {pregunta: [lo que tenía]}, terminado?: true} · solo lo que cambió en esa ventana.
+ * Cada pregunta se reemplaza entera; null la quita. Lo terminado no se reabre. «vio» es lo que esa ventana sabía que estaba guardado:
+ * si otra ya la cambió, no se pisa. Se devuelve en «cambiadas» como está, la pantalla junta las dos y la vuelve a mandar.
  *
  * Lo personal queda atado al aparato donde se escribió, con una cookie de este navegador, y en otro no se abre. Como puede
  * que quien escribe no esté viendo lo que ya había, no se reemplaza: se junta, y un campo se quita mandándolo en null.
  */
-import { DIAS_PROMETIDOS, SE_QUEDAN, esPersonal, paraEnlace } from "../_cuestionario.js";
-import { json, manejar, leerJSON, esObjeto, aleatorio, huella, ahoraISO, hoyMexico, sumarDias, Falla } from "../_util.js";
+import { DIAS_PROMETIDOS, conFila, esPersonal, hastaCuando, leerFila, paraEnlace, seVeEn } from "../_cuestionario.js";
+import { json, manejar, leerJSON, esObjeto, aleatorio, huella, ahoraISO, hoyMexico, Falla } from "../_util.js";
 
 const MAXIMO = 200 * 1024;
-
-/* json_patch mezcla por dentro. Lo personal se queda así; lo demás primero se quita y luego se pone completo. */
-const MEZCLA = `json_patch(json_patch(cuestionario.respuestas, (SELECT json_group_object(key, NULL) FROM json_each(?1)
-  WHERE substr(key, 1, 1) = '_' AND key <> '_de' OR key IN (SELECT value FROM json_each(?6)))), ?1)`;
 /* Lo que la pantalla guarda para sí: dónde va y qué dejó a medias. Lo demás que empieza con «_» lo pone solo el servidor. */
 const SUYAS = ["_paso", "_medias"];
+
+/* Sin los campos vacíos, que no se guardan. */
+const sinNulos = (v) => (esObjeto(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, sinNulos(x)])) : v);
+/* Lo nuevo encima de lo que había, campo por campo. */
+const juntar = (hay, nuevo) => (esObjeto(nuevo) ? sinNulos({ ...(esObjeto(hay) ? hay : {}), ...nuevo }) : nuevo);
+/* Dos respuestas son la misma aunque sus campos vengan en otro orden. */
+const enOrden = (v) => (Array.isArray(v) ? v.map(enOrden) : esObjeto(v) ? Object.keys(v).filter((k) => v[k] !== null).sort().map((k) => [k, enOrden(v[k])]) : v ?? null);
+const iguales = (a, b) => JSON.stringify(enOrden(a)) === JSON.stringify(enOrden(b));
 
 /* El aparato es una cookie de 120 días que solo viaja a esta dirección. En la base queda su huella. */
 const COOKIE = "vd-cuestionario";
@@ -39,35 +44,39 @@ async function exigirToken(request, env) {
 
 export const onRequestGet = manejar(async ({ request, env }) => {
   await exigirToken(request, env);
-  const { aparato, cookie } = await aparatoDe(request);
-  const c = await env.DB.prepare("SELECT respuestas, terminado FROM cuestionario WHERE id = 1").first();
+  const { aparato, cookie } = await aparatoDe(request), c = await leerFila(env);
   // El último día que puede quedar lo personal, para recordárselo al terminar.
-  return json({ respuestas: c ? paraEnlace(c, aparato) : {}, terminado: Boolean(c?.terminado), borra: c?.terminado ? sumarDias(hoyMexico(new Date(c.terminado)), DIAS_PROMETIDOS) : null }, 200, cookie);
+  return json({ respuestas: paraEnlace(c, aparato), terminado: Boolean(c.terminado), borra: hastaCuando(c.r, c.terminado, DIAS_PROMETIDOS) }, 200, cookie);
 });
 
 export const onRequestPut = manejar(async ({ request, env }) => {
   await exigirToken(request, env);
-  const { cambios, terminado } = await leerJSON(request, MAXIMO);
+  const { cambios, vio, terminado } = await leerJSON(request, MAXIMO * 3); // lo que cambió y lo que había
   if (!esObjeto(cambios)) throw new Falla("datos", 422);
-  const { aparato, cookie } = await aparatoDe(request);
-  const { de, borrado } = await env.DB.prepare("SELECT json_extract(respuestas, '$._de') AS de, json_extract(respuestas, '$._borrado') AS borrado FROM cuestionario WHERE id = 1").first() || {};
-  const deQuien = JSON.parse(de || "{}"), noQuitadas = [];
-  for (const k of Object.keys(cambios)) {
-    if (k.startsWith("_")) { if (!SUYAS.includes(k)) delete cambios[k]; }
-    // Lo personal ya borrado no vuelve a entrar, aunque lo mande una pestaña que se quedó abierta o el respaldo de un teléfono. Desde otro aparato no se quita lo que ahí no se ve.
-    else if (esPersonal(k) && (borrado || (cambios[k] === null && deQuien[k] && deQuien[k] !== aparato))) { if (!borrado) noQuitadas.push(k); delete cambios[k]; }
-    // Lo que se escribió desde dos aparatos no se abre en ninguno.
-    else if (esPersonal(k)) deQuien[k] = cambios[k] === null ? null : [undefined, aparato].includes(deQuien[k]) ? aparato : "varios";
-  }
-  const ahora = ahoraISO();
-  // Pasar de una pregunta a otra guarda solo dónde va (`_paso`): eso no es cambiar una respuesta.
-  const contesto = Object.keys(cambios).some((k) => !k.startsWith("_"));
-  const guardado = await env.DB.prepare(
-    `INSERT INTO cuestionario (id, respuestas, actualizado, terminado) VALUES (1, json_patch('{}', ?1), ?2, ?3)
-     ON CONFLICT (id) DO UPDATE SET respuestas = ${MEZCLA}, actualizado = CASE WHEN ?5 THEN excluded.actualizado ELSE cuestionario.actualizado END,
-       terminado = COALESCE(cuestionario.terminado, excluded.terminado)
-     WHERE length(CAST(${MEZCLA} AS BLOB)) <= ?4 RETURNING id`,
-  ).bind(JSON.stringify({ ...cambios, ...(Object.keys(deQuien).length && { _de: deQuien }) }), ahora, terminado === true ? ahora : null, MAXIMO, contesto ? 1 : 0, JSON.stringify(SE_QUEDAN)).first();
-  if (!guardado) throw new Falla("grande", 413);
-  return json({ ok: true, ...(noQuitadas.length && { no_quitadas: noQuitadas }) }, 200, cookie);
+  const { aparato, cookie } = await aparatoDe(request), ahora = ahoraISO();
+  const { noQuitadas, cambiadas } = await conFila(env, (fila) => {
+    const { r } = fila, noQuitadas = [], cambiadas = {}, de = { ...r._de }, cuando = { ...r._cuando };
+    let contesto = false;
+    for (const [k, nuevo] of Object.entries(cambios)) {
+      if (k.startsWith("_")) { if (SUYAS.includes(k)) { if (nuevo === null) delete r[k]; else r[k] = nuevo; } continue; }
+      const suya = esPersonal(k), ve = seVeEn(k, fila, aparato) || (suya && !(k in r));
+      // Lo personal ya borrado no vuelve a entrar, aunque lo mande una pestaña que se quedó abierta o el respaldo de un teléfono.
+      if (suya && r._borradas?.includes(k)) continue;
+      // Desde otro aparato no se quita lo que ahí no se ve.
+      if (suya && nuevo === null && k in r && de[k] !== aparato) { noQuitadas.push(k); continue; }
+      const hay = r[k] ?? null;
+      if (ve && Array.isArray(vio?.[k]) && !iguales(hay, nuevo) && !vio[k].some((x) => iguales(hay, x))) { cambiadas[k] = hay; continue; }
+      contesto = true; // pasar de una pregunta a otra guarda solo dónde va (`_paso`): eso no es cambiar una respuesta
+      if (nuevo === null) { delete r[k]; delete de[k]; delete cuando[k]; continue; }
+      r[k] = suya ? juntar(r[k], nuevo) : sinNulos(nuevo);
+      // Lo que se escribió desde dos aparatos no se abre en ninguno.
+      if (suya) { de[k] = [undefined, aparato].includes(de[k]) ? aparato : "varios"; cuando[k] = ahora; }
+    }
+    for (const [k, v] of [["_de", de], ["_cuando", cuando]]) if (Object.keys(v).length) r[k] = v; else delete r[k];
+    if (new TextEncoder().encode(JSON.stringify(r)).length > MAXIMO) throw new Falla("grande", 413);
+    if (contesto || !fila.actualizado) fila.actualizado = ahora;
+    if (terminado === true && !Object.keys(cambiadas).length) fila.terminado ||= ahora;
+    return { guarda: true, noQuitadas, cambiadas };
+  });
+  return json({ ok: true, ...(noQuitadas.length && { no_quitadas: noQuitadas }), ...(Object.keys(cambiadas).length && { cambiadas }) }, 200, cookie);
 });

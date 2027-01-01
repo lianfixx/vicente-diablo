@@ -111,7 +111,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     reparto: { maximo: "3 horas" }, tecnica: { ops: ["Micrófono para cantar", "Ya tengo mi lista técnica y se la mando a Emi"] }, factura: { op: "Sí" }, cuentas: { pagas: ["A los músicos"], musico: "1500", musico_euros: "60" },
     horas: { solo: "2 horas", duo: "2 horas", banda: "Otra", banda_otra: "2.5" }, precio_costa: { banda: "18000", musico_mas: "600" }, hora_extra: { op: "La mitad más" }, cortas: { ops: ["Serenata"], solo: "1500", duo: "2200" }, precio_mexico: { op: "Mi precio de la costa más el viaje" }, precio_europa: { op: "Un precio fijo más el viaje" },
     noche: { horas: "3 horas" }, pago_bar: { paga: ["Una cantidad fija", "Solo una parte de las entradas", "Una parte de lo que venda el bar"], parte: "Otro", parte_otro: "65", venta: "10 %" }, precio_noche: { solo: "3000", duo: "4500", banda: "9000", hotel: "Más", hotel_mas: "25 %" }, noches: { op: "Solo por temporada" },
-    festival: { con: "Banda", minutos: "60 minutos", pesos: "20000", euros: "2000" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa, de Ramos a Pascua"], cuanto: "50 %", donde: ["Fiestas y eventos"], junta: "Se suman los dos" },
+    festival: { minutos: "60 minutos", solo: "12000", duo: "15000", banda: "20000" }, festival_europa: { solo: "1000", duo: "1500", banda: "2500" }, imagen: { ops: ["Subir pedazos del show a sus redes", "Usarte en anuncios pagados"], pedazos: "0", campana: "15000" }, clientes: { empresa: "Más", empresa_mas: "25 %" }, fechas_altas: { ops: ["Semana Santa, de Ramos a Pascua"], cuanto: "50 %", donde: ["Fiestas y eventos"], junta: "Se suman los dos" },
     regateo: { ops: ["Que puedo tocar menos tiempo", "Que sí se puede bajar un poco"] }, espera: { ops: ["Todo antes de tocar", "La mitad antes y la mitad después"] }, no_hago: { ops: ["Fingir que canto con una pista"] }, cuanto_viaje: { cerca: "500", medio: "1500", lejos: "4000", europa: "150" }, europa: { cruzar: "2000", cruzar_mas: "1500", regreso_total: "40000" }, ritmo: { fijas: ["Ninguno"], semana: ["Lunes"] }, intereses: { ops: ["Poner mis canciones en cine, series o anuncios"] },
   };
   grupo("Cuestionario completo", async (ok) => {
@@ -141,7 +141,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
       if (id !== "revision") await mira(id);
     };
     const portada = await p.textContent("main");
-    ok(/solo lo lee Claude|solo las lee Claude/.test(portada) && /se guarda solo/.test(portada) && portada.length < 420, `la entrada dice lo necesario y nada más (${portada.length} letras)`);
+    ok(/Lo lee Claude y después se borra/.test(portada) && /se guarda solo/.test(portada) && portada.length < 420, `la entrada dice lo necesario y nada más (${portada.length} letras)`);
     ok(!/[Pp]rivacidad|Sistemas Digitales/.test(portada) && !await p.locator("main a").count(), "sin aviso legal ni enlaces en la entrada");
     await acepta("Empezar");
     ok(await p.textContent("#donde") === "Para conocerte" && await p.textContent("#cuenta") === "1 de 5" && await p.textContent("#ciento") === "0 %", "dice la parte, el número y cuánto lleva");
@@ -158,14 +158,14 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     await hastaLa("sonido"); await q.marca("Quien me contrata"); ok(!await p.isVisible("#r-costo") && !await p.isVisible('[data-campo="r-donde"]'), "sin sonido propio no pregunta cuánto cuesta ni a dónde lo lleva");
     await hastaLa("factura"); await q.marca("Sí"); ok(await p.isVisible("text=Solo dinos cuáles, no los mandes."), "de sus papeles solo pregunta cuáles tiene");
     await hastaLa("horas"); ok(await p.locator("main fieldset:visible").count() === 3, "pregunta las horas de los formatos que marcó");
-    await hastaLa("precio_costa"); await q.llena({ solo: "600", duo: "8000" }); ok(/\$4,000 por hora/.test(await q.dice("duo")) && /\$6,500 para ti/.test(await q.dice("duo")), "mientras escribe ve cuánto es por hora y cuánto le queda");
+    await hastaLa("precio_costa"); await q.llena({ solo: "600", duo: "8000" }); ok(/\$4,000 por hora/.test(await q.dice("duo")) && /Pagas \$1,500 a tu músico/.test(await q.dice("duo")), "mientras escribe ve cuánto es por hora y cuánto paga a su músico");
     await q.clic("#sigue"); ok(await p.isVisible("text=¿Son $600? Revisa que no falte un cero."), "pregunta una vez por un precio raro"); await q.llena({ solo: "6000" });
     ok(!await p.locator("main :text-matches('[Qq]ue me pregunten')").count(), "ninguna respuesta lo deja en que le pregunten");
     await hastaLa("hora_extra"); await q.marca("La mitad más"); ok(/Solo \$4,500, dúo \$6,000 y banda/.test(await p.textContent("main")), "calcula la hora extra");
     await hastaLa("noche"); ok(await p.textContent("#donde") === "Bares, hoteles y casinos" && await p.textContent("#cuenta") === "1 de 5", "cada parte lleva su cuenta");
     await hastaLa("pago_bar"); ok(!await p.isVisible('[data-campo="r-parte"]'), "la parte de las entradas, solo si la acepta");
     await hastaLa("precio_noche"); ok(await p.isVisible('[data-campo="r-hotel"]') && !await p.isVisible('[data-campo="r-casino"]'), "compara el hotel con el bar y no menciona el casino que no marcó");
-    await hastaLa("festival"); ok(!await p.locator('[data-campo="r-con"] input[value="Trío"]').count(), "a un festival solo va como ya dijo que toca");
+    await hastaLa("festival"); ok(await p.isVisible("#r-banda") && !await p.isVisible("#r-trio"), "a un festival solo va como ya dijo que toca");
     await hastaLa("clientes"); ok(!await p.isVisible('[data-campo="r-gobierno"]') && !await p.isVisible('[data-campo="r-causa"]'), "solo pregunta de quienes marcó"); await q.toca("empresa", "Más"); await q.toca("empresa_mas", "25 %"); ok(/A dúo, \$10,000 en vez de \$8,000/.test(await p.textContent("main")), "el porcentaje sale convertido en pesos");
     await hastaLa("fechas_altas"); await q.marca("Semana Santa, de Ramos a Pascua"); ok(await p.locator('[data-campo="r-donde"] input').count() === 5, "pregunta en qué cobra más esas fechas");
     await hastaLa("rebaja"); await q.marca("Ninguno"); ok(!await p.isVisible('[data-campo="r-cuanto"]'), "sin descuento no pregunta cuánto");
@@ -205,7 +205,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(q.terminado && r.trato?.ok === true && r.trato.dato.length > 4 && r.trato.pregunta && /^\d{4}-/.test(r.trato.cuando) && r.trato_cancelas.ok === false && r.tabla.dato.some((x) => x.includes("$7,000")), "guarda el texto exacto que aceptó y cuándo");
     ok(!anchas.length, `nada se sale a 320, 390 y 1280 px ${anchas.join(" | ")}`);
     ok(!chicos.length, `los botones miden 44 px o más ${[...new Set(chicos)].join(" | ")}`);
-    ok(new Set(vistas).size === 65, `son 62 preguntas con lo que contestó, entrada, revisión y cierre (${new Set(vistas).size})`);
+    ok(new Set(vistas).size === 67, `son 64 preguntas con lo que contestó, entrada, revisión y cierre (${new Set(vistas).size})`);
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     await cerrar(p);
   });
@@ -223,7 +223,7 @@ const A_LA_VEZ = Number(process.env.VD_A_LA_VEZ) || 4;
     ok(await q.boton() === "Enviar" && /Ya está todo\./.test(await p.textContent("main")) && /49 de 49, el 100 %/.test(await p.textContent("#donde")), "no le falta nada y lo dice");
     ok(!p.errores.length, `sin errores ${p.errores.join(" | ")}`);
     // Lo personal ya se usó y se borró: no se vuelve a preguntar.
-    const otra = await cuestionario({}, { ...Object.fromEntries(Object.entries(q.respuestas).filter(([k]) => !["apodo", "llegaste", "sientan", "recuerdo", "llegan", "conocen", "meses", "cobro_hoy", "cuentas", "metas", "viene", "algo_mas"].includes(k))), _borrado: "2027-02-01T18:00:00.000Z" });
+    const otra = await cuestionario({}, { ...Object.fromEntries(Object.entries(q.respuestas).filter(([k]) => !["apodo", "llegaste", "sientan", "recuerdo", "llegan", "conocen", "meses", "cobro_hoy", "cuentas", "metas", "viene", "algo_mas"].includes(k))), _borrado: "2027-02-01T18:00:00.000Z", _borradas: ["apodo", "llegaste", "sientan", "recuerdo", "llegan", "conocen", "meses", "cobro_hoy", "cuentas", "metas", "viene", "algo_mas"] });
     ok(/[Ll]o personal/.test(await otra.p.textContent("main")) && /borr/.test(await otra.p.textContent("main")), "al volver le dice que lo personal ya se borró"); await otra.clic("#sigue, main .boton");
     ok(!/De dónde sale|Cómo te pagan hoy/.test(await otra.p.textContent("main")) && /Ya está todo\./.test(await otra.p.textContent("main")), "y no se lo vuelve a pedir");
     await cerrar(otra.p); await cerrar(p);

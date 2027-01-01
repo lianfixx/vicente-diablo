@@ -17,7 +17,7 @@ Antes de tocar algo, lee `AGENTS.md`, `ia/REGLAS.md` y `ia/PROTOCOLO.md`. Cada c
 - **Panel.** En `/panel/` están las propinas y sus mensajes, las propuestas, las cotizaciones, las fechas ocupadas, los conciertos con sus días de viaje, las cantidades sugeridas, los precios y el interruptor «Cobros en línea». Ahí mismo se cambia la fecha, la hora o el lugar de una contratación pagada: la factura del saldo se anula y sale otra. También se le pone otra fecha a quien pagó cuando la suya ya se había ocupado. Al cancelar pregunta quién canceló y dice cuánto toca devolver según las condiciones; la devolución se hace en Stripe y el aviso sigue ahí hasta que se registra. Lo que pagan por transferencia o en efectivo se anota con «Ya me pagó por fuera». Enseña devoluciones y reclamaciones, recuerda los saldos que vencen y, si se instala en el teléfono, avisa cuando entra una propina, una reserva o una propuesta.
 - **Datos de la gente.** Una reserva que nadie pagó se borra sola a los 30 días; antes de borrarla se pregunta a Stripe si alguien la pagó. En el panel se borran el nombre y el mensaje de una propina, y los datos de un cliente cuando su contrato se canceló sin haber pagado, o cuando ya pasó la fecha y no queda nada pendiente.
 - **Domicilio.** El de Vicente se escribe en el panel (Ajustes, «Contacto y domicilio») y de ahí sale en la reserva, en las cotizaciones y en los textos legales. No va en el repositorio.
-- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes. Se guarda mientras contesta y vuelve a abrir donde iba. En cada pregunta puede agregar un comentario. Sus precios, días, reglas y acuerdos llegan al panel. Lo personal no llega: solo lo lee Claude, no se abre en otro teléfono ni después de enviarlo, y se borra al usarse o, a más tardar, 25 días después. Cómo se cumple está en `ia/CUESTIONARIO.md`.
+- **Cuestionario.** Vicente contesta en `/cuestionario/` con un enlace que se crea desde el panel, dura 60 días y se puede cerrar antes. Se guarda mientras contesta y vuelve a abrir donde iba. En cada pregunta puede agregar un comentario. Sus precios, días, reglas y acuerdos llegan al panel. Si lo abre en dos ventanas, se juntan los cambios de las dos. Lo personal no llega al panel: lo lee Claude, no se abre en otro teléfono ni después de enviarlo, y se borra al usarse o, a más tardar, 25 días después. Cómo se cumple está en `ia/CUESTIONARIO.md`.
 
 ## Qué hay en cada carpeta
 
@@ -48,6 +48,7 @@ Las llaves de prueba de Stripe van en `.dev.vars`, que Git ignora. Sin llaves, e
 python3 pruebas/verificar.py     # enlaces, traducciones, registro y secretos
 node pruebas/servidor.mjs        # cobros, cotizaciones y panel, con Stripe simulado (Node 22.15 o posterior)
 node pruebas/preguntas.mjs       # las reglas del cuestionario de Vicente
+node pruebas/cuestionario.mjs    # el cuestionario de principio a fin, en dos ventanas y sin conexión, sin abrir un navegador
 node pruebas/navegador.js        # el sitio en navegador (Playwright), con wrangler encendido
 ```
 
@@ -93,7 +94,7 @@ Restaurar reemplaza toda la base. Al terminar enseña el punto anterior, por si 
 npx wrangler d1 export vicente-diablo --remote --output=../vicente-diablo.sql --table=d1_migrations --table=ajustes --table=propinas --table=cotizaciones --table=bloqueos --table=conciertos --table=accesos --table=dispositivos --table=ritmo --table=propuestas --table=avisos
 ```
 
-La copia no lleva el cuestionario de Vicente. Lo personal solo lo lee Claude y se borra, así que no se guarda en ningún otro lado.
+La copia no lleva el cuestionario de Vicente. Lo personal se borra después de usarse, así que no se guarda en ningún otro lado.
 
 ## Publicar
 

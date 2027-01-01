@@ -13,7 +13,7 @@ export const onRequestPost = manejar(async ({ request, env }) => {
   const vence = sumarDias(hoyMexico(), DIAS);
   await env.DB.batch([guardarAjuste(env, "cuestionario_huella", await huella(token)), guardarAjuste(env, "cuestionario_vence", vence),
     // Lo dejó a medias y ya se borró: con el enlace nuevo se le vuelve a preguntar.
-    env.DB.prepare("UPDATE cuestionario SET respuestas = json_remove(respuestas, '$._borrado') WHERE terminado IS NULL")]);
+    env.DB.prepare("UPDATE cuestionario SET respuestas = json_remove(respuestas, '$._borrado', '$._borradas') WHERE terminado IS NULL")]);
   return json({ url: `${new URL(request.url).origin}/cuestionario/#${token}`, vence });
 });
 

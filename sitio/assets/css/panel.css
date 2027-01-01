@@ -318,6 +318,16 @@ html:has(body.cuestionario) { scroll-padding: 5rem 0 calc(6rem + env(safe-area-i
 .cuestionario .cifra > .falla { grid-column: 1 / -1; grid-row: 4; }
 .cuestionario .cifra input { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
 
+/* Con la letra del teléfono muy grande, la cantidad baja debajo de su nombre y las opciones cortas van de dos en dos, sin partir palabras. */
+.cuestionario :is(main, .pasos) { container-type: inline-size; }
+@container (max-width: 17rem) {
+  .cuestionario .pasos > div { grid-template-columns: auto minmax(0, 1fr); }
+  .cuestionario .cifra { grid-template-columns: minmax(0, 1fr); } .cuestionario .cifra > :is(label, .ayuda, .con-signo, input, .falla) { grid-column: 1; grid-row: auto !important; }
+  .cuestionario .toques:not(.lista) > .toque { flex: 1 1 calc(50% - .4rem); min-width: min-content; }
+  .cuestionario .tabla dl > div { display: block; } .cuestionario .tabla dd { text-align: left; }
+  .cuestionario .par-botones { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Comentario: plegado, al final y sin obligación. */
 .comentario .enlace { display: inline-flex; align-items: center; gap: .45rem; padding: 0; text-decoration: none; font-weight: 550; }
 .comentario .enlace::before { content: "+"; font-size: 1.3em; font-weight: 500; line-height: 1; }

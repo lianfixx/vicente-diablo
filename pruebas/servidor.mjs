@@ -897,9 +897,9 @@ await grupo("panel: datos, bloqueos, conciertos, ajustes, dispositivos y cuestio
   const juntas = (await leer()).respuestas; // llegan a la vez: el orden puede variar
   es("dos ventanas no se borran", [juntas.trato, juntas.tabla, juntas._paso], [{ op: "Corregir", texto: "viejo" }, "Escrito en Safari", "nombre"]);
   await guardar({ trato: { op: "Sí" }, tabla: null, ocupado: [{ fecha: FECHA }] }, { terminado: true });
-  es("cada pregunta se reemplaza entera y null la quita", await leer(), { respuestas: { _paso: "nombre", trato: { op: "Sí" }, ocupado: [{ fecha: FECHA }] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
+  es("cada pregunta se reemplaza entera y null la quita", await leer(), { respuestas: { trato: { op: "Sí" }, _paso: "nombre", ocupado: [{ fecha: FECHA }] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
   await guardar({ ocupado: [] }, { terminado: false });
-  es("terminado no se quita", await leer(), { respuestas: { _paso: "nombre", trato: { op: "Sí" }, ocupado: [] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
+  es("terminado no se quita", await leer(), { respuestas: { trato: { op: "Sí" }, _paso: "nombre", ocupado: [] }, terminado: true, borra: sumarDias(hoyMexico(), 60) });
   es("200 KB en total, no por envío", [await guardar({ formatos: "x".repeat(120000) }), await guardar({ permiso: "ñ".repeat(43000) }), await guardar({ fotos: "x".repeat(205000) }), "permiso" in (await leer()).respuestas], [200, 413, 413, false]);
   es("lleno, se puede acortar", [await guardar({ formatos: "corto" }), (await leer()).respuestas.formatos], [200, "corto"]);
   es("cambios que no son objeto", [await guardar([1]), await guardar(undefined), await guardar("x")], [422, 422, 422]);
@@ -1672,7 +1672,7 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
     const suyo = telefono();
     const guarda = async (terminado) => (await suyo("PUT", { cambios: CONTESTO, ...(terminado && { terminado }) })).estado;
     const hay = () => Object.keys(JSON.parse(env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas));
-    const fila = (c, v) => env.DB.filas(`UPDATE cuestionario SET ${c} = ?`, v), vence = (f) => env.DB.filas("UPDATE ajustes SET valor = ? WHERE clave = 'cuestionario_vence'", f);
+    const fila = (c, v) => { env.DB.filas(`UPDATE cuestionario SET ${c} = ?`, v); if (c === "terminado") { const x = JSON.parse(env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas); for (const k of Object.keys(x._cuando || {})) x._cuando[k] = v; env.DB.filas("UPDATE cuestionario SET respuestas = ?", JSON.stringify(x)); } }, vence = (f) => env.DB.filas("UPDATE ajustes SET valor = ? WHERE clave = 'cuestionario_vence'", f);
     const otroDia = async () => { env.DB.filas("DELETE FROM ajustes WHERE clave = 'mantenimiento'"); await pedir(env, "GET", "/api/estado"); await new Promise((f) => setTimeout(f, 20)); return hay().includes("apodo"); };
     return { env, panel, suyo, telefono, guarda, hay, fila, vence, otroDia, enPanel: async () => (await panel("GET", "datos")).d.cuestionario };
   };
@@ -1693,17 +1693,38 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
   es("a los 23 días sigue", await c.otroDia(), true);
   c.fila("terminado", haceDias(25));
   es("a los 25 se borra solo, aunque el enlace siga abierto", await c.otroDia(), false);
-  es("lo que la página usa se queda", c.hay().sort(), ["_borrado", ...SE_QUEDA]);
+  es("lo que la página usa se queda", c.hay().sort(), ["_borradas", "_borrado", "_paso", ...SE_QUEDA]);
   ve = await c.enPanel();
   const tarde = (cambios) => pedir(c.env, "PUT", "/api/cuestionario", { cabeceras: { Authorization: `Bearer ${otroEnlace}` }, datos: { cambios } });
   es("lo que manda una pestaña que se quedó abierta ya no entra", [(await tarde({ apodo: { cuento: "otra vez" }, formatos: { ops: ["Banda"] } })).estado, c.hay().includes("apodo"), JSON.parse(c.env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas).formatos], [200, false, { ops: ["Banda"] }]);
-  es("y el panel ya no anuncia nada por usar", [ve.personales.cuantas, /^\d{4}-/.test(ve.respuestas._borrado), Boolean(ve.terminado)], [0, true, true]);
+  es("la que nunca contestó sí la puede contestar todavía", [(await tarde({ recuerdo: "La de Mazunte" })).estado, c.hay().includes("recuerdo"), (await c.enPanel()).personales], [200, true, { cuantas: 1, borra: sumarDias(hoyMexico(), 25) }]);
+  es("y esa cuenta sus propios 25 días", [await c.otroDia(), c.hay().includes("recuerdo")], [false, true]);
+  es("el panel ya no anuncia nada por usar", [ve.personales.cuantas, /^\d{4}-/.test(ve.respuestas._borrado), Boolean(ve.terminado)], [0, true, true]);
 
   c = await armar();
   await c.guarda(true);
   es("se borra desde el panel en cuanto se usa, una sola vez", [(await c.panel("DELETE", "cuestionario", { personal: true })).estado, c.hay().includes("llegaste"), (await c.panel("DELETE", "cuestionario", { personal: true })).estado, (await c.suyo("GET")).estado], [200, false, 409, 200]);
   await c.panel("POST", "cuestionario", {});
   es("con otro enlace no se le vuelve a preguntar lo que ya envió", c.hay().includes("_borrado"));
+
+  // Lo que cambia después de enviarlo se borra 25 días después de ese cambio, no antes.
+  c = await armar();
+  await c.guarda(true); c.fila("terminado", haceDias(25)); await c.suyo("PUT", { cambios: { apodo: { cuento: "En la playa" } } });
+  es("lo que cambió después de enviarlo se queda hasta que se cumpla su plazo", [await c.otroDia(), c.hay().includes("llegaste"), (await c.suyo("GET")).d.borra], [true, false, sumarDias(hoyMexico(), 60)]);
+
+  // Dos ventanas abiertas a la vez: la que se quedó atrás no pisa lo que no ha visto.
+  c = await armar();
+  await c.guarda();
+  const enBase = () => JSON.parse(c.env.DB.filas("SELECT respuestas FROM cuestionario")[0].respuestas), pone = async (cambios, vio, mas) => (await c.suyo("PUT", { cambios, vio, ...mas })).d;
+  await pone({ precio_costa: { solo: "7000" } }, { precio_costa: [{ solo: "6000" }] });
+  es("quien ya lo había visto lo cambia", enBase().precio_costa, { solo: "7000" });
+  es("quien no lo ha visto recibe lo que hay y no lo pisa", [await pone({ precio_costa: { solo: "6000", duo: "9000" }, formatos: { ops: ["Solo", "Dúo"] } }, { precio_costa: [{ solo: "6000" }], formatos: [{ ops: ["Solo"] }] }, { terminado: true }), enBase().precio_costa, enBase().formatos], [{ ok: true, cambiadas: { precio_costa: { solo: "7000" } } }, { solo: "7000" }, { ops: ["Solo", "Dúo"] }]);
+  es("y mientras no las junte, no queda como enviado", (await c.enPanel()).terminado, null);
+  es("si ya dice lo mismo, no hay nada que juntar", await pone({ precio_costa: { solo: "7000" } }, { precio_costa: [null] }), { ok: true });
+  es("lo que otra quitó también se nota", [await pone({ trato: null }, { trato: [{ ok: true, dato: ["Lo que se le mostró."] }] }), await pone({ trato: { ok: false } }, { trato: [{ dato: ["Lo que se le mostró."], ok: true }] })], [{ ok: true }, { ok: true, cambiadas: { trato: null } }]);
+  es("lo personal que ve en su teléfono, igual", [await pone({ apodo: { apodo: "Vicho" } }, { apodo: [{ apodo: "Otro" }] }), enBase().apodo], [{ ok: true, cambiadas: { apodo: { apodo: "Chente" } } }, { apodo: "Chente" }]);
+  const juntas = await Promise.all(Array.from({ length: 4 }, (_, i) => c.suyo("PUT", { cambios: { [["ritmo", "aviso", "viaje", "europa"][i]]: { nota: String(i) } } })));
+  es("cuatro a la vez se guardan las cuatro", [juntas.map((x) => x.estado), ["ritmo", "aviso", "viaje", "europa"].every((k) => k in enBase())], [[200, 200, 200, 200], true]);
 
   // El enlace también lo tiene Emi: lo personal solo se abre en el teléfono donde se escribió, aunque falte enviarlo.
   c = await armar();
@@ -1725,11 +1746,11 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
   es("en el suyo sí puede borrar un renglón o la respuesta", [guardado().cuentas, "llegaste" in guardado(), "llegaste" in guardado()._de], [{ fijas: ["La temporada"] }, false, false]);
   await c.suyo("PUT", { cambios: { formatos: { solo_lleva: "voz" } } }, segundo);
   es("lo que no es personal se reemplaza entero", guardado().formatos, { solo_lleva: "voz" });
-  await c.suyo("PUT", { cambios: { _de: { apodo: "x" }, _guardadas: ["x"], _borrado: "2027-01-01", _medias: ["apodo"] }, terminado: true }, segundo);
-  es("la pantalla no puede escribir lo que lleva el servidor", ["_guardadas", "_borrado"].map((k) => k in guardado()).concat(guardado()._de.apodo === "x"), [false, false, false]);
+  await c.suyo("PUT", { cambios: { _de: { apodo: "x" }, _guardadas: ["x"], _borrado: "2027-01-01", _borradas: ["cuentas"], _cuando: { apodo: "x" }, _medias: ["apodo"] }, terminado: true }, segundo);
+  es("la pantalla no puede escribir lo que lleva el servidor", ["_guardadas", "_borrado", "_borradas"].map((k) => k in guardado()).concat(guardado()._de.apodo === "x", guardado()._cuando.apodo === "x"), [false, false, false, false, false]);
   es("lo que dejó a medias se sigue abriendo en su teléfono, y en otro no", [(await abre(segundo)).apodo, (await abre(segundo))._guardadas, (await deEmi("GET", undefined, segundo)).d.respuestas.apodo], [{ apodo: "Chente" }, ["cuentas"], undefined]);
   await c.panel("DELETE", "cuestionario", { personal: true });
-  es("al borrar no queda ni de qué teléfono era", Object.keys(guardado()).sort(), ["_borrado", "formatos", "precio_costa", "trato"]);
+  es("al borrar no queda ni de qué teléfono era", Object.keys(guardado()).sort(), ["_borradas", "_borrado", "_paso", "formatos", "precio_costa", "trato"]);
 
   c = await armar();
   await c.guarda();
@@ -1750,7 +1771,7 @@ await grupo("cuestionario: lo personal no llega al panel y se borra cuando se pr
   c = await armar();
   await c.guarda();
   const nota = async () => (await pantalla(c.env, c.panel, "#ajustes")).$("#b-cuestionario").textContent;
-  es("a medias, dice que hay personales sin enseñarlas ni ofrecer borrarlas", [/Va en 6 respuestas/.test(await nota()), /Hay 3 respuestas personales que solo lee Claude\. Se borran después de usarse\./.test(await nota()), /Chente|cantando/.test(await nota()), /Ya se usaron, borrar/.test(await nota())], [true, true, false, false]);
+  es("a medias, dice que hay personales sin enseñarlas ni ofrecer borrarlas", [/Va en 6 respuestas/.test(await nota()), /Hay 3 respuestas personales, que lee Claude y aquí no salen\. Se borran después de usarse\./.test(await nota()), /Chente|cantando/.test(await nota()), /Ya se usaron, borrar/.test(await nota())], [true, true, false, false]);
   await c.guarda(true);
   const p = await pantalla(c.env, c.panel, "#ajustes");
   es("ya enviado, dice hasta cuándo", /Se borran el .* o antes, cuando ya se hayan usado\./.test(p.$("#b-cuestionario").textContent));
