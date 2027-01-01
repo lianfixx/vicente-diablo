@@ -718,9 +718,9 @@
         h("div", { class: "acciones" }, h("button", { type: "button", class: "boton-claro", id: `${id}-agregar`, onclick: agregar }, "Agregar"))), dicho);
   }
   /* Por qué no se pueden poner esos días, o nada. */
-  const porQueNo = (fechas, suyo) => {
+  const porQueNo = (fechas, suyo, conNombre = fechas.length > 1) => {
     const no = noSePueden(fechas, suyo);
-    return !no.length ? "" : fechas.length > 1 ? `El ${losDias(no)} ya no ${no.length > 1 ? "están libres. Quítalos" : "está libre. Quítalo"} para seguir.`
+    return !no.length ? "" : conNombre ? `El ${losDias(no)} ya no ${no.length > 1 ? "están libres. Quítalos" : "está libre. Quítalo"} para seguir.`
       : motivoDe(no[0]) ? "Ese día está bloqueado. Libéralo en Fechas o elige otro." : "Ese día ya está apartado por otro cliente.";
   };
 
@@ -750,7 +750,7 @@
       const v = { fechas: fechas(), hora: hora.value, lugar: lugar.value.trim() }, otroDia = String(v.fechas) !== String(suyas), [primero] = v.fechas;
       const igual = !sinFecha && !otroDia && v.hora === (c.hora || "") && v.lugar === c.lugar;
       if (!revisar([
-        [fecha, !fecha.value ? "Elige la fecha." : primero < D.hoy && (sinFecha || !suyas.includes(primero)) ? "Esa fecha ya pasó." : nuevas().some((x) => x === D.hoy && !suyas.includes(x)) ? "Elige un día a partir de mañana." : porQueNo(nuevas(), c.id) || (igual ? "Todavía no cambias nada." : "")],
+        [fecha, !fecha.value ? "Elige la fecha." : primero < D.hoy && (sinFecha || !suyas.includes(primero)) ? "Esa fecha ya pasó." : nuevas().some((x) => x === D.hoy && !suyas.includes(x)) ? "Elige un día a partir de mañana." : porQueNo(nuevas(), c.id, varios(c)) || (igual ? "Todavía no cambias nada." : "")],
         [lugar, v.lugar.length > 1 ? "" : "Escribe dónde es."],
       ])) return;
       const queda = `${losDias(v.fechas)}${v.hora ? `, a las ${v.hora}` : ""}, en ${v.lugar}`, libres = otroDia && !sinFecha ? suyas.filter((x) => !v.fechas.includes(x) && !tocaEn(x) && !motivoDe(x)) : [];
