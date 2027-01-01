@@ -3641,7 +3641,7 @@ await grupo("varios días: cancelar", async () => {
   // A media temporada: el contrato completo ya se debe, y eso se dice antes de cancelar.
   env.DB.filas("UPDATE cotizaciones SET fecha = ?, anticipo_pagado = ? WHERE id = ?", sumarDias(hoy, -3), haceDias(40), a);
   const q = await pantalla(env, panel, "#contratos"), aMedias = await q.confirmar(`[data-foco=x-${a}]`, "click", "vicente no");
-  es("dice cuántos días ya pasaron", [/Ya pasaron 1 de sus 2 días y esta cuenta es por el contrato completo\./.test(aMedias), /Los días que faltan quedan libres en el sitio\./.test(aMedias), estadoDe(env, a).estado], [true, true, "apartada"]);
+  es("dice cuántos días ya pasaron", [/Ya pasó uno de sus 2 días y esta cuenta es por el contrato completo\./.test(aMedias), /Los días que faltan quedan libres en el sitio\./.test(aMedias), estadoDe(env, a).estado], [true, true, "apartada"]);
   es("el cliente debe el total", (await fila(a)).si_cancela.cliente, { regla: "total", devolver: 0, compensar: 0 });
   es("y Vicente compensaría el total", (await fila(a)).si_cancela.vicente.compensar, total);
 });

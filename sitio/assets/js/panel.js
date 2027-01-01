@@ -617,7 +617,7 @@
     const regresa = toca.devolver > 0 ? dinero(toca.devolver, c.moneda) : "";
     const n = faltan(c.fecha), plazo = `${n > 1 ? `Faltan ${n} días` : n === 1 ? "Es mañana" : n === 0 ? "Es hoy" : varios(c) ? "Ya empezó" : "La fecha ya pasó"}${varios(c) && n > 1 ? " para el primero" : ""}`;
     // Las condiciones hablan del contrato completo: lo que ya tocó se arregla hablando.
-    const tocados = fechasDe(c).filter((f) => f < D.hoy).length, aMedias = tocados && ultimo(c) >= D.hoy ? ` Ya pasaron ${tocados} de sus ${fechasDe(c).length} días y esta cuenta es por el contrato completo. Acuerda con el cliente qué pasa con lo que ya tocó.` : "";
+    const tocados = fechasDe(c).filter((f) => f < D.hoy).length, aMedias = tocados && ultimo(c) >= D.hoy ? ` Ya ${tocados === 1 ? "pasó uno" : `pasaron ${tocados}`} de sus ${fechasDe(c).length} días y esta cuenta es por el contrato completo. Acuerda con el cliente qué pasa con lo que ya tocó.` : "";
     const lePasa = {
       cinco: `Está en los primeros cinco días hábiles, así que se le devuelve todo, ${regresa}.`,
       tiempo: `${plazo}. Se le devuelven ${regresa}, menos gastos que ya hayas hecho con terceros y puedas comprobar. Si prefiere otra fecha en los próximos seis meses, lo pagado se queda y se la pones desde su contrato.`,
@@ -694,12 +694,13 @@
     const que = campo({ id: `${id}-que`, name: null, etiqueta: "Cuáles", opciones: [["", "Todos los días"], ...SEMANA.map((x, i) => [String(i), x])] });
     const control = (x) => $("input, select", x);
     const poner = (nuevos, texto) => { dias.splice(0, dias.length, ...unicos(nuevos)); pintarDias(); dicho.textContent = texto; dicho.hidden = !texto; alCambiar(); };
+    const quitar = (...lista) => { poner(dias.filter((x) => !lista.includes(x)), `Quitaste el ${losDias(lista)}.`); titulo.focus({ preventScroll: true }); }; // el botón que se tocó ya no existe
     function pintarDias() {
       const mal = noSePueden(dias, suyo);
       titulo.textContent = dias.length ? `Más días (${dias.length})` : "Agregar más días";
       lista.replaceChildren(...dias.map((f) => h("li", {}, h("span", { class: mal.includes(f) ? "mal" : null }, `${mayuscula(fechaCorta(f))}${mal.includes(f) ? ", ya no está libre" : f < D.hoy ? ", ya pasó" : ""}`),
-        f >= D.hoy && h("button", { type: "button", class: "enlace", "aria-label": `Quitar ${fechaCorta(f)}`, onclick: () => poner(dias.filter((x) => x !== f), `Quitaste el ${fechaCorta(f)}.`) }, "Quitar"))));
-      limpia.replaceChildren(...(mal.length > 1 ? [h("button", { type: "button", class: "enlace", onclick: () => poner(dias.filter((x) => !mal.includes(x)), `Quitaste ${mal.length} días que ya no están libres.`) }, "Quitar los que ya no están libres")] : []));
+        f >= D.hoy && h("button", { type: "button", class: "enlace", "aria-label": `Quitar ${fechaCorta(f)}`, onclick: () => quitar(f) }, "Quitar"))));
+      limpia.replaceChildren(...(mal.length > 1 ? [h("button", { type: "button", class: "enlace", onclick: () => quitar(...mal) }, "Quitar los que ya no están libres")] : []));
       limpia.hidden = mal.length < 2;
     }
     function agregar() {
@@ -741,6 +742,7 @@
     const [fecha, hora, lugar] = ["fecha", "hora", "lugar"].map((k) => f.elements[id(k)]);
     const fechas = () => unicos([fecha.value, ...demas]), nuevas = () => fechas().filter((x) => sinFecha || !suyas.includes(x));
     const alCambiar = () => {
+      f.setAttribute("data-escrito", ""); // quitar un día no escribe nada en un campo, y tampoco se debe perder
       choque.textContent = avisosDe(nuevas(), c.id, varios(c)).join(" ");
       choque.hidden = !choque.textContent;
     };
@@ -1001,7 +1003,7 @@
       h("div", { class: "par" },
         dia1,
         campo({ id: "hora", etiqueta: "Hora", type: "time", value: b.hora || "" })),
-      masFechas("mas", mas, () => { borrador = { ...borrador, mas }; cuentas(); }),
+      masFechas("mas", mas, () => { borrador = { ...borrador, mas }; f.setAttribute("data-escrito", ""); cuentas(); }),
       choque,
       campo({ id: "lugar", etiqueta: "Lugar y ciudad", maxlength: 160, autocomplete: "off", value: b.lugar || "" }),
       campo({ id: "detalle", etiqueta: "Qué incluye", ayuda: "Formato, horas, sonido y traslado, si van en el precio.", rows: pedida ? 6 : 3, maxlength: 1000, value: b.detalle || "" }),
