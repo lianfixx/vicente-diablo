@@ -3110,7 +3110,7 @@ await grupo("propuesta: cada renglón de la carta llega al panel", async () => {
   const env = entorno({ STRIPE_SECRET_KEY: "" }), pagina = readFileSync(join(RAIZ, "sitio/contrataciones/index.html"), "utf8");
   const sueltos = ["para", "empresa", "ciudad", "cuando", "nombre", "correo", "telefono", "factura", "mas", "sitio", "modo", "dia"]; // «modo» y «dia» arman la fecha
   const renglones = [...new Set([...pagina.matchAll(/<(?:input|select|textarea)[^>]* name="(\w+)"/g)].map((m) => m[1]))].filter((n) => !sueltos.includes(n));
-  const manda = { ...Object.fromEntries(renglones.map((n) => [n, "abcdef"])), desde: sumarDias(hoyMexico(), 40), hasta: sumarDias(hoyMexico(), 42), porciento: "30 %" };
+  const manda = { ...Object.fromEntries(renglones.map((n) => [n, "abcdef"])), desde: sumarDias(hoyMexico(), 40), hasta: sumarDias(hoyMexico(), 42), porciento: "30 %", trato: "Cantidad fija y porcentaje", boleto: "250 MXN", plazo: "Mitad antes y mitad ese día", exclusividad: "Un mes", orden: "Sí", factura: true, rfc: "BUN010101AA1", regimen: "601 General de Ley Personas Morales", cp: "68000", cfdi: "G03 Gastos en general" };
   await proponer(env, { datos: manda });
   const llego = JSON.parse(guardadas(env)[0].datos);
   es("el servidor guarda todos", [renglones.length > 8, renglones.filter((n) => llego[n] !== manda[n])], [true, []]);
@@ -3125,7 +3125,7 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   es("entra con los cobros apagados y sin llamar a Stripe", [r.estado, r.d, S.llamadas.length], [200, { ok: true }, 0]);
   const [p] = guardadas(env);
   es("guarda lo que escribió", { ...p, id: 0, creado: 0, datos: JSON.parse(p.datos) }, { id: 0, clave: PROPUESTA.clave, creado: 0, para: "bar", empresa: "Bar X", ciudad: "Mazunte", cuando: PROPUESTA.cuando, nombre: "Ana López, gerente", correo: "ana@ejemplo.com", telefono: "954 000 0001", datos: PROPUESTA.datos, idioma: "es", atendida: null });
-  es("avisa a los teléfonos", t.leer(), [{ tipo: "propuesta", titulo: "Propuesta de Bar X, Mazunte", texto: "Los jueves de 9 a 11 de la noche, desde febrero. Ábrela en el panel.", ruta: "#contratos" }]);
+  es("avisa a los teléfonos", t.leer(), [{ tipo: "propuesta", titulo: "Bar X, Mazunte, pide una cotización", texto: "Los jueves de 9 a 11 de la noche, desde febrero. Ábrela en el panel.", ruta: "#contratos" }]);
   await proponer(env, { clave: PROPUESTA.clave.toUpperCase(), telefono: "954 000 0002" });
   es("la misma clave corrige, no duplica ni vuelve a avisar", [guardadas(env).map((x) => [x.id === p.id, x.telefono]), t.leer().length], [[[true, "954 000 0002"]], 1]);
   await panel("POST", "propuesta", { id: p.id, atendida: true });
@@ -3142,11 +3142,22 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   es("las fechas de un negocio existen, faltan por venir y van en orden", [await fechas({ desde: DE(30), hasta: DE(32) }), await fechas({ desde: DE(30) }), await fechas({ desde: "2027-02-30" }), await fechas({ desde: DE(-1) }), await fechas({ desde: DE(5000) }), await fechas({ desde: DE(30), hasta: DE(29) }), await fechas({ hasta: DE(30) }), await fechas({}, { cuando: DE(-3) }), await fechas({}, { cuando: DE(30) })],
     [200, 200, ["desde"], ["desde"], ["desde"], ["hasta"], ["hasta"], ["desde"], 200]);
   es("y el porcentaje va de 1 a 100", [await fechas({ porciento: "30" }), await fechas({ porciento: "30 %" }), await fechas({ porciento: "0" }), await fechas({ porciento: "120" }), await fechas({ porciento: "mucho" })], [200, 200, ["porciento"], ["porciento"], ["porciento"]]);
+  const SEMANA = { dias: "jueves, viernes", desde: "", hasta: "" }; for (let i = 30; !SEMANA.desde; i++) if (new Date(`${DE(i)}T12:00:00Z`).getUTCDay() === 1) Object.assign(SEMANA, { desde: DE(i), hasta: DE(i + 60) }); // un lunes
+  es("los días de cada semana existen, no se repiten y caen entre las fechas", [await fechas(SEMANA), await fechas({ ...SEMANA, hasta: sumarDias(SEMANA.desde, 3) }), await fechas({ ...SEMANA, hasta: sumarDias(SEMANA.desde, 2) }), await fechas({ ...SEMANA, dias: "jueves, jueves" }), await fechas({ ...SEMANA, dias: "Jueves" }), await fechas({ dias: "lunes, martes, miércoles, jueves, viernes, sábado, domingo", desde: SEMANA.desde })], [200, 200, ["dias"], ["dias"], ["dias"], 200]);
+  es("lo que se elige de una lista sale de ella", [await fechas({ moneda: "EUR", plazo: "A 30 días", exclusividad: "Tres meses", orden: "Sí" }), await fechas({ moneda: "GBP" }), await fechas({ plazo: "Cuando se pueda" }), await fechas({ exclusividad: "Un año" }), await fechas({ orden: "No" })], [200, ["moneda"], ["plazo"], ["exclusividad"], ["orden"]]);
+  const fiscal = (datos) => fechas({ factura: true, ...datos });
+  es("una factura mexicana lleva RFC, código postal, régimen y uso de verdad", [await fiscal({ moneda: "MXN", rfc: "BUN010101AA1", cp: "68000", regimen: "601 General de Ley Personas Morales", cfdi: "G03 Gastos en general" }), await fiscal({ moneda: "MXN", rfc: "XAXX010101000" }), await fiscal({ moneda: "MXN", rfc: "xx", cp: "abc" }), await fiscal({ moneda: "MXN", rfc: "BUN011301AA1" }), await fiscal({ regimen: "699 Otro" }), await fiscal({ cfdi: "Z01" }), await fiscal({ moneda: "USD", regimen: "626", rfc: "NL123456789B01" })], [200, 200, ["rfc", "cp"], ["rfc"], ["regimen"], ["cfdi"], ["rfc"]]);
+  es("en una fiesta se guardan como los escriben", await falta({ para: "fiesta", ciudad: "Mazunte", nombre: "Leo", datos: { factura: true, moneda: "MXN", regimen: "Sueldos y salarios", rfc: "GALE900101AB", cfdi: "G03 Gastos en general" } }), 200);
+  es("la de otro país trae lo suyo, y ninguno es obligatorio", [await fiscal({ moneda: "EUR", rfc: "NL123456789B01", cp: "1012 AB" }), await fiscal({ moneda: "USD", rfc: "12-3456789", cp: "90210" }), await fiscal({ moneda: "EUR", rfc: "xx", cp: "?" }), await fiscal({ moneda: "MXN" })], [200, 200, ["rfc", "cp"], 200]);
+  const guarda = async (datos) => { const empresa = `G${red4}`; await proponer(env, { empresa, datos }); return JSON.parse(guardadas(env).find((x) => x.empresa === empresa).datos); };
+  es("el RFC se guarda como lo pide el SAT", (await guarda({ factura: true, moneda: "MXN", rfc: " bun-010101 aa1 " })).rfc, "BUN010101AA1");
+  es("el precio del boleto solo va con porcentaje de la entrada, y el uso del CFDI con factura", [await guarda({ trato: "Cantidad fija y porcentaje", boleto: "250 MXN" }), await guarda({ trato: "Porcentaje de la venta", boleto: "250 MXN", cfdi: "G03 Gastos en general" })], [{ trato: "Cantidad fija y porcentaje", boleto: "250 MXN" }, { trato: "Porcentaje de la venta" }]);
+  es("y lleva una cantidad", await fechas({ trato: "Porcentaje de la entrada", boleto: "caro" }), ["boleto"]);
   t.leer().length = 0; await proponer(env, { para: "disquera", empresa: "Sello Y", ciudad: "", cuando: "", datos: { interes: "Publicar música con él" } });
   es("su aviso lo dice", t.leer().at(-1), { tipo: "propuesta", titulo: "Propuesta de Sello Y", texto: "Publicar música con él. Ábrela en el panel.", ruta: "#contratos" });
   await proponer(env, { empresa: "E".repeat(100), cuando: "c".repeat(200), datos: { mas: "m".repeat(900), presupuesto: "p".repeat(90), uso: "u".repeat(200), factura: "sí", admin: true, __proto__: { x: 1 }, sonido: { a: 1 } } });
   const larga = guardadas(env).find((x) => x.empresa.startsWith("EEE")), d = JSON.parse(larga.datos);
-  es("recorta a su tope y descarta lo que no conoce", [larga.empresa.length, larga.cuando.length, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length]))], [80, 100, { presupuesto: 60, uso: 120, mas: 600 }]);
+  es("recorta a su tope y descarta lo que no conoce", [larga.empresa.length, larga.cuando.length, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length]))], [80, 160, { presupuesto: 60, uso: 120, mas: 600 }]);
   es("idioma desconocido, en español", (await proponer(env, { empresa: "Z1", idioma: "xx" }), guardadas(env).find((x) => x.empresa === "Z1").idioma), "es");
   es("clave rara: entra con una propia", [(await proponer(env, { empresa: "Z2", clave: "' OR 1" })).estado, guardadas(env).find((x) => x.empresa === "Z2").clave.length], [200, 32]);
   es("solo desde el sitio", [(await proponer(env, {}, { origen: "https://malo.test" })).estado, (await proponer(env, {}, { origen: null })).estado, (await proponer(env, {}, { cabeceras: { "Content-Type": "text/plain" } })).estado], [403, 403, 415]);
@@ -3200,13 +3211,17 @@ await grupo("propuesta: freno, tope y borrado a los 12 meses", async () => {
   poner(34, 0.5);
   env.DB.filas("DELETE FROM ritmo");
   poner(20, 0.4);
-  es("sesenta en un día y la siguiente espera", [(await proponer(env)).estado, (await proponer(env)).d], [429, { error: "ritmo" }]);
+  es("sesenta en un día y la siguiente espera, sin echarle la culpa a quien escribe", [(await proponer(env)).estado, (await proponer(env)).d], [429, { error: "lleno" }]);
+  const DUDA = { para: "duda", datos: { mas: "¿Tocan en domingo?" } };
+  es("una duda sí entra: su tope es aparte", (await proponer(env, DUDA)).estado, 200);
   const [una] = guardadas(env).filter((x) => x.clave.length === 32);
   es("la que ya entró se puede repetir", (await proponer(env, { clave: una.clave })).estado, 200);
   env.DB.filas("UPDATE propuestas SET atendida = ?", haceDias(0));
   es("al atenderlas vuelve a haber lugar", (await proponer(env)).estado, 200);
   poner(150, 20);
-  es("ciento cincuenta sin atender en total", (await proponer(env)).estado, 429);
+  es("ciento cincuenta sin atender en total", (await proponer(env)).d, { error: "lleno" });
+  env.DB.filas("UPDATE propuestas SET para = 'duda', creado = ?", haceDias(0.2));
+  es("un aluvión de dudas no cierra las solicitudes, y al revés tampoco", [(await proponer(env, DUDA)).d, (await proponer(env)).estado, (await proponer(env, { para: "propina", datos: { presupuesto: "$200 MXN" } })).d], [{ error: "lleno" }, 200, { error: "lleno" }]);
 
   env.DB.filas("DELETE FROM propuestas");
   poner(230, 400); poner(3, 360, "'2026-01-01'");
