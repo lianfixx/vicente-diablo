@@ -216,7 +216,7 @@
   /** Pide el precio o una cotización: las opciones viajan en español porque quien las lee es Vicente. */
   const EN_ESPANOL = { costa: "Costa de Oaxaca", mexico: "Otra parte de México", europa: "Europa", otro: "Otro país", solo: "Vicente solo", duo: "A dúo", trio: "En trío", banda: "Con banda" };
   async function pedir() {
-    enviando = true; pintar(); clave = clave || nuevaClave();
+    enviando = true; pintar(); clave = clave || nuevaClave(); guardar();
     const fiscal = campo("factura").checked ? Object.fromEntries(FISCAL.map((n) => [n, campo(n).value.trim()]).filter(([, v]) => v)) : {};
     try {
       await VD.enviar("/api/propuesta", {
@@ -264,7 +264,7 @@
     if (!linea) { pedir(); return; }
     const formato = elegido("formato");
     enviando = true; pintar(); VD.cubrir(boton);
-    clave = clave || nuevaClave();
+    clave = clave || nuevaClave(); guardar();
     try {
       const { url } = await VD.enviar("/api/reserva", {
         region: elegido("region"), formato, moneda: VD.moneda, total: precio(formato), fecha, hora: campo("hora").value,

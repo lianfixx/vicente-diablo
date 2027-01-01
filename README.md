@@ -49,6 +49,8 @@ python3 pruebas/verificar.py     # enlaces, traducciones, registro y secretos
 node pruebas/servidor.mjs        # cobros, cotizaciones y panel, con Stripe simulado (Node 22.15 o posterior)
 node pruebas/preguntas.mjs       # las reglas del cuestionario de Vicente
 node pruebas/cuestionario.mjs    # el cuestionario de principio a fin, en dos ventanas y sin conexión, sin abrir un navegador
+node pruebas/contrataciones.mjs  # el formulario de negocios y festivales, igual
+node pruebas/contratar.mjs       # el de fiestas y el de dudas, igual
 node pruebas/navegador.js        # el sitio en navegador (Playwright), con wrangler encendido
 ```
 
@@ -91,7 +93,7 @@ npx wrangler d1 time-travel restore vicente-diablo --timestamp=2027-01-15T18:00:
 Restaurar reemplaza toda la base. Al terminar enseña el punto anterior, por si hay que deshacerlo. Una vez al mes, y antes de aplicar tablas nuevas, baja una copia y guárdala fuera del repositorio:
 
 ```
-npx wrangler d1 export vicente-diablo --remote --output=../vicente-diablo.sql --table=d1_migrations --table=ajustes --table=propinas --table=cotizaciones --table=bloqueos --table=conciertos --table=accesos --table=dispositivos --table=ritmo --table=propuestas --table=avisos
+npx wrangler d1 export vicente-diablo --remote --output=../vicente-diablo.sql --table=d1_migrations --table=ajustes --table=propinas --table=cotizaciones --table=cotizacion_dias --table=bloqueos --table=conciertos --table=accesos --table=dispositivos --table=ritmo --table=propuestas --table=avisos
 ```
 
 La copia no lleva el cuestionario de Vicente. Lo personal se borra después de usarse, así que no se guarda en ningún otro lado.

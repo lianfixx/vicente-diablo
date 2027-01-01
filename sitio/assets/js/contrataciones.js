@@ -260,14 +260,14 @@
   $("#proponer").addEventListener("click", (e) => { e.preventDefault(); alaSolicitud(e.detail === 0); });
 
   /* ---------- Lo escrito no se pierde ---------- */
-  // Vive en esta pestaña y se borra al mandarla o al cerrarla.
+  // Vive en esta pestaña y se borra al mandarla o al cerrarla. Lleva la clave, para no mandar dos si la respuesta se perdió.
   const LLAVE = "vd-solicitud", escribibles = () => $$("input, select, textarea", forma).filter((e) => e.name && e.name !== "para" && e.name !== "sitio" || e.id === "p-moneda");
   const nombreDe = (e) => (/radio|checkbox/.test(e.type) ? `${e.name}=${e.value}` : e.id);
-  function guardar() { try { sessionStorage.setItem(LLAVE, JSON.stringify({ monedaTocada, ...Object.fromEntries(escribibles().map((e) => [nombreDe(e), /radio|checkbox/.test(e.type) ? e.checked : e.value])) })); } catch { /* sin almacenamiento */ } }
+  function guardar() { try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, monedaTocada, ...Object.fromEntries(escribibles().map((e) => [nombreDe(e), /radio|checkbox/.test(e.type) ? e.checked : e.value])) })); } catch { /* sin almacenamiento */ } }
   const olvidar = () => { try { sessionStorage.removeItem(LLAVE); } catch { /* sin almacenamiento */ } };
   try {
     const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
-    if (g) { escribibles().forEach((e) => { const v = g[nombreDe(e)]; if (v === undefined) return; if (/radio|checkbox/.test(e.type)) e.checked = v === true; else e.value = v; }); monedaTocada = g.monedaTocada === true; }
+    if (g) { escribibles().forEach((e) => { const v = g[nombreDe(e)]; if (v === undefined) return; if (/radio|checkbox/.test(e.type)) e.checked = v === true; else e.value = v; }); monedaTocada = g.monedaTocada === true; clave = g.clave || ""; }
   } catch { /* nada guardado */ }
   // Con una cantidad ya escrita, o si la eligió a mano, cambiar de idioma no cambia la moneda.
   ["moneda", "presupuesto", "boleto"].forEach((n) => campo(n).addEventListener("input", () => { monedaTocada = true; }));
@@ -282,7 +282,7 @@
     const faltan = REVISA.filter((n) => mal[n]());
     REVISA.forEach((n) => marcar(n, faltan.includes(n)));
     if (faltan.length) { ir(faltan[0]); return; }
-    enviando = true; clave = clave || nuevaClave(); pintarSolicitud();
+    enviando = true; clave = clave || nuevaClave(); guardar(); pintarSolicitud();
     const unDia = sirve("desde") && elegido("modo") === "uno", datos = Object.fromEntries(DATOS.map((n) => [n, valor(n)]).filter(([, v]) => v));
     ["presupuesto", "boleto"].forEach((n) => { if (datos[n]) datos[n] = `${cantidad(n).toLocaleString("es-MX", { minimumFractionDigits: cantidad(n) % 1 ? 2 : 0 })} ${campo("moneda").value}`; });
     if (datos.porciento) datos.porciento = `${Number(datos.porciento)} %`;
@@ -325,7 +325,7 @@
       const li = crear("li"), conEnlace = /^https:\/\//.test(c.enlace || ""), a = crear(conEnlace ? "a" : "div"), datos = crear("span");
       li.className = "del-panel"; datos.append(crear("span", enPalabras(c.fecha, { day: "numeric", month: "long", year: "numeric" })));
       if (conEnlace) { a.href = c.enlace; a.target = "_blank"; a.rel = "noopener"; if (c.fecha >= hoy) datos.append(crear("u", t("fechas.enlace"))); }
-      a.append(crear("b", `${c.lugar}, ${c.ciudad}`), datos); li.append(a); return li;
+      a.append(crear("b", `${c.lugar}, ${VD.ciudad(c.ciudad)}`), datos); li.append(a); return li;
     }));
   }
 

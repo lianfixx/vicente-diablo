@@ -32,11 +32,11 @@
   campo("motivo").selectedIndex = Math.min(5, Math.max(0, (Number(consulta.get("motivo")) || (contrato ? 2 : 1)) - 1));
   // Lo escrito no se pierde al recargar. Vive en esta pestaña y se borra al mandarlo o al cerrarla. El motivo del enlace por el que se llega manda.
   const LLAVE = "vd-duda", enlace = `${consulta.get("motivo") || ""}|${contrato}`;
-  const guardar = () => { try { sessionStorage.setItem(LLAVE, JSON.stringify({ enlace, motivo: campo("motivo").selectedIndex, ...Object.fromEntries(CAMPOS.map((n) => [n, campo(n).value])) })); } catch { /* sin almacenamiento */ } };
+  const guardar = () => { try { sessionStorage.setItem(LLAVE, JSON.stringify({ clave, enlace, motivo: campo("motivo").selectedIndex, ...Object.fromEntries(CAMPOS.map((n) => [n, campo(n).value])) })); } catch { /* sin almacenamiento */ } };
   const olvidar = () => { try { sessionStorage.removeItem(LLAVE); } catch { /* sin almacenamiento */ } };
   try {
     const g = JSON.parse(sessionStorage.getItem(LLAVE) || "null");
-    if (g) { CAMPOS.forEach((n) => { if (typeof g[n] === "string") campo(n).value = g[n]; }); if (campo("motivo").options[g.motivo] && (enlace === "|" || enlace === g.enlace)) campo("motivo").selectedIndex = g.motivo; }
+    if (g) { clave = g.clave || ""; CAMPOS.forEach((n) => { if (typeof g[n] === "string") campo(n).value = g[n]; }); if (campo("motivo").options[g.motivo] && (enlace === "|" || enlace === g.enlace)) campo("motivo").selectedIndex = g.motivo; }
   } catch { /* nada guardado */ }
   ["input", "change"].forEach((e) => forma.addEventListener(e, guardar));
   campo("motivo").addEventListener("change", pintar);
@@ -51,13 +51,14 @@
     if (faltan.length) { campo(faltan[0]).focus(); return; }
     enviando = true; pintar();
     clave = clave || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    guardar();
     try {
       await VD.enviar("/api/propuesta", {
         para: "duda", nombre: valor("nombre"), correo: valor("correo"), telefono: valor("telefono"),
         datos: { motivo: campo("motivo").value, ...(contrato && { contrato }), mas: valor("mensaje") },
         idioma: VD.idioma, sitio: $("#d-sitio").value, clave,
       });
-      enviando = false; olvidar(); pintar();
+      enviando = false; clave = ""; olvidar(); pintar();
       forma.hidden = true; $(".duda > .entrada").hidden = true; listo.hidden = false; $("h2", listo).focus({ preventScroll: true }); scrollTo({ top: 0, behavior: "instant" });
     } catch (error) {
       enviando = false; pintar();

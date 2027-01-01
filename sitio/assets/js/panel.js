@@ -383,7 +383,7 @@
   }
   /* Lo que toca decirle a quien no ha pagado; a un enlace que ya no sirve no se le manda. */
   const pendienteDe = (c) => (c.caducada ? (delSitio(c) ? "caducada" : "vencida") : delSitio(c) ? "sitio" : "recordar");
-  const ASUNTO = { es: "Tu cotización de Vicente Diablo", en: "Your quote for Vicente Diablo", nl: "Je offerte voor Vicente Diablo", fr: "Ton devis pour Vicente Diablo" };
+  const ASUNTO = { es: "Tu cotización de Vicente Diablo", en: "Your quote for Vicente Diablo", nl: "Je offerte voor Vicente Diablo", fr: "Votre devis pour Vicente Diablo" };
   const conCorreo = (a, asunto, texto) => `mailto:${encodeURIComponent(a).replace("%40", "@")}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(texto)}`;
   /*
    * Los botones para escribirle a un cliente. El correo va primero: es por donde la página promete contestar, y WhatsApp enseña el número

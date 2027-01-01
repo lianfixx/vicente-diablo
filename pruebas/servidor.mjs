@@ -3134,8 +3134,11 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   await proponer(env, { clave: PROPUESTA.clave.toUpperCase(), telefono: "954 000 0002" });
   es("la misma clave corrige, no duplica ni vuelve a avisar", [guardadas(env).map((x) => [x.id === p.id, x.telefono]), t.leer().length], [[[true, "954 000 0002"]], 1]);
   await panel("POST", "propuesta", { id: p.id, atendida: true });
-  es("ya atendida no se cambia por fuera", [(await proponer(env, { clave: PROPUESTA.clave, telefono: "954 000 0003" })).d, guardadas(env)[0].telefono], [{ ok: true }, "954 000 0002"]);
-  es("la trampa responde igual y no guarda", [(await proponer(env, { sitio: "https://x.test" })).d, guardadas(env).length, t.leer().length], [{ ok: true }, 1, 1]);
+  const telefonos = () => guardadas(env).map((x) => [x.telefono, x.atendida !== null]).sort();
+  es("ya atendida y repetida igual no se duplica", [(await proponer(env, { clave: PROPUESTA.clave, telefono: "954 000 0002" })).d, telefonos()], [{ ok: true }, [["954 000 0002", true]]]);
+  const corrige = () => proponer(env, { clave: PROPUESTA.clave, telefono: "954 000 0003" });
+  es("ya atendida no se cambia por fuera; si la corrigió llega como otra, una sola vez", [(await corrige()).d, (await corrige()).d, telefonos(), t.leer().length], [{ ok: true }, { ok: true }, [["954 000 0002", true], ["954 000 0003", false]], 2]);
+  es("la trampa responde igual y no guarda", [(await proponer(env, { sitio: "https://x.test" })).d, guardadas(env).length, t.leer().length], [{ ok: true }, 2, 2]);
 
   const falta = async (cambio) => { const x = await proponer(env, cambio); return x.estado === 422 ? x.d.campos : x.estado; };
   es("vacía", await falta({ para: "", empresa: "", ciudad: "", cuando: "", nombre: "", correo: "", telefono: "" }), ["para", "empresa", "ciudad", "cuando", "nombre", "correo"]);
@@ -3577,6 +3580,10 @@ await grupo("varios días: dos clientes quieren el mismo día de una temporada",
   await evento(env, "checkout.session.completed", { ...S.sesiones.get(st.id), id: "cs_test_repetida0001", payment_intent: "pi_repetido", customer: "cus_repetido" });
   const doble = env.DB.filas("SELECT id, estado FROM cotizaciones WHERE id LIKE 'doble-%'")[0];
   es("pagó dos veces", [doble.estado, extras(env, doble.id)], ["conflicto", dias(37, 44)]);
+  // Si después cambian los días del contrato y se vuelve a avisar del mismo pago, el aviso conserva los suyos.
+  await panel("POST", "mover", { id: t, fechas: dias(30, 38, 45), hora: estadoDe(env, t).hora, lugar: estadoDe(env, t).lugar });
+  await evento(env, "checkout.session.completed", { ...S.sesiones.get(st.id), id: "cs_test_repetida0001", payment_intent: "pi_repetido", customer: "cus_repetido" });
+  es("y no se le pegan los de después", [extras(env, t), extras(env, doble.id)], [dias(38, 45), dias(37, 44)]);
 });
 
 await grupo("varios días: no se pasa de las 50 llamadas de Cloudflare", async () => {
@@ -3630,6 +3637,11 @@ await grupo("varios días: cambiar fechas", async () => {
   es("mientras le quede un día no se borran sus datos", (await panel("POST", "olvidar", { contrato: b })).estado, 409);
   env.DB.filas("UPDATE cotizacion_dias SET fecha = ? WHERE cotizacion = ?", sumarDias(hoy, -1), b); env.DB.filas("UPDATE cotizaciones SET fecha = ? WHERE id = ?", sumarDias(hoy, -2), b);
   es("cuando pasaron todos ya no se mueve y sí se borran", [await mover(b, { fechas: dias(70) }), (await panel("POST", "olvidar", { contrato: b })).estado], [[409, "estado"], 200]);
+
+  // Con muchos días la factura no los dice todos: aunque diga lo mismo, al cambiar uno sale otra con su límite.
+  const larga = await pagada(dias(100, 101, 107, 108, 114)), primera = S.facturas.get(estadoDe(env, larga).factura);
+  const movida = await mover(larga, { fechas: dias(100, 101, 107, 108, 115) }), segunda = S.facturas.get(estadoDe(env, larga).factura);
+  es("temporada larga: cambiar el último también renueva la factura", [movida, primera.status, segunda.id !== primera.id, segunda.description === primera.description, segunda.enviada], [200, "void", true, true, 1]);
 
   // Pagó y se quedó sin fecha: se le ponen otras.
   const { id: e } = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: undefined, fechas: dias(50, 51) })).d, se = pagar((await abrirPago(env, e, "192.0.2.98")).id);

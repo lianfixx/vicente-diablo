@@ -1,5 +1,20 @@
 # Registro de cambios
 
+## 2027-01-01 · Formularios de contratación completos y contratos de varios días
+- Agente: Claude Code
+- Solicitud: Emi, 31/12/2026 y 01/01/2027. Que los formularios de contratación de las dos páginas, sobre todo el de festivales y bares, sean profesionales, completos, minimalistas y sirvan de verdad. Se terminan los arreglos de la revisión del 31/12/2026 que quedaron a medias.
+- `/contrataciones/`: pregunta cuándo pagan, orden de compra, exclusividad, grabación y uso de imagen, media hora, y el precio del boleto o la parte de la venta cuando el trato es por porcentaje. Cada dato sale solo si le toca a quien pide. Avisa qué fechas ya no están libres, qué dato falta para dar un precio más exacto y si una fecha es imposible. RFC, código postal y régimen se revisan y hay uso del CFDI. El resumen y la confirmación son la misma lista. Todo habla de tú.
+- Fiestas y dudas: lo escrito se guarda mientras no se cierre la pestaña y se borra al mandar. La confirmación repite lo pedido, el correo y qué sigue. Con precio publicado, la cotización parte de ese precio. Al pedir factura se abren sus datos. Junto al botón de pagar dice quién cobra. En Europa el calendario abre en la temporada en que está allá. Si el precio cambia a medio pago, se corrige en todas las monedas.
+- Contratos de varios días: una cotización puede llevar hasta 120 días, con un solo total, un anticipo y un saldo. Ningún día vendido lo puede pagar otro cliente. Los plazos se cuentan hasta el primer día y el calendario los marca todos. Tabla nueva `cotizacion_dias`.
+- Panel: la cotización nace con los días, el trato, el tiempo, el sonido, el viaje, la grabación, la exclusividad y la moneda que pidieron; con duda, pide elegir la moneda. Los datos de la factura viven con el contrato. Si pagan el saldo después de cancelar, ese dinero se suma a lo que falta devolver. Avisa si un día pedido ya está ocupado, si una presentación fuera de México no tiene días de viaje y si el buzón se está llenando. Para contestar van primero la cotización y el correo.
+- Buzón: las dudas y las solicitudes tienen topes aparte. Si se llena, se dice que vuelvan mañana y lo escrito no se pierde.
+- Condiciones y aviso de privacidad: con varios días los plazos se cuentan hasta el primero; los datos fiscales se guardan con el contrato; el navegador recuerda lo escrito en los formularios.
+- Pantalla: las palmas ya no se enciman en el título en tableta ni en el botón de empresas; letra al doble, foco del teclado, listas y zonas de toque parejas; los títulos en neerlandés ya no se leen pegados; la ciudad del concierto sale en el idioma de la página.
+- No se hizo: cobrar en línea después del evento. Si piden pagar a 15, 30 o 60 días o la mitad después, el panel lo avisa junto al anticipo, porque el sitio cobra el saldo antes del evento.
+- Archivos: `datos/0005_varios_dias.sql`, `functions/`, `sitio/`, `herramientas/generar.py`, `DESIGN.md`, `README.md`, `pruebas/`.
+- Verificación: `pruebas/servidor.mjs` (1,187), `pruebas/preguntas.mjs` (172), `pruebas/cuestionario.mjs` (42), `pruebas/verificar.py` y dos pruebas nuevas que corren la página real contra las funciones reales, `pruebas/contrataciones.mjs` (82) y `pruebas/contratar.mjs` (79). Una segunda revisión del dinero y las fechas, con pagos, cambios y cancelaciones al azar y a la vez, no encontró dos clientes con el mismo día ni devoluciones de más; lo que sí encontró está corregido. `pruebas/navegador.js` se actualizó y no se corrió: en este equipo no hay navegador.
+- Pendiente: mirar las pantallas en el sitio de prueba, en teléfono y computadora; correr `pruebas/navegador.js`.
+
 ## 2027-01-01 · Cuestionario terminado: no se pierde nada, cuentas claras y todos los precios a la vista
 - Agente: Claude Code
 - Solicitud: Emi, 01/01/2027. Terminar el cuestionario con las reglas y lo que ya había pedido, revisado y al día, siendo preciso con lo que pidió. Se parte de lo que encontró la revisión del 31/12/2026 y que no se alcanzó a arreglar.

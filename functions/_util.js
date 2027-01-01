@@ -115,10 +115,18 @@ export function sumarDias(fecha, dias) {
   return d.toISOString().slice(0, 10);
 }
 
+/** El mismo formateador se usa muchas veces: hacer uno nuevo para cada día se come el tiempo de cómputo de la petición. */
+const formateadores = new Map();
+export function formatear(local, opciones, fecha) {
+  const clave = local + JSON.stringify(opciones);
+  if (!formateadores.has(clave)) formateadores.set(clave, new Intl.DateTimeFormat(local, { ...opciones, timeZone: "UTC" }));
+  return formateadores.get(clave).format(new Date(`${fecha}T12:00:00Z`));
+}
+
 /** «5 de marzo de 2027», en el idioma de la persona. */
 export function fechaLarga(fecha, idioma) {
   const local = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" }[idioma] || "es-MX";
-  const s = new Intl.DateTimeFormat(local, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
+  const s = formatear(local, { dateStyle: "long" }, fecha);
   return idioma === "fr" ? s.replace(/^1 /, "1er ") : s;
 }
 

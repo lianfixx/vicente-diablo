@@ -405,6 +405,12 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .redes ul { display: grid; grid-template-columns: repeat(2, max-content); }
 }
 @media (min-width: 48rem) { .paso-doble:has(.trato > :not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* En tableta vertical las palmas caben en el alto que deja el título: con solo el ancho se le encimaban. */
+@media (min-width: 37.5rem) and (max-width: 59.99rem) {
+  .portada:not(.negocios) .escena { container-type: size; }
+  .palma-1 { width: min(46%, (100cqh - 1.8rem) * .87); }
+  .palma-2 { width: min(40%, (100cqh - 3.2rem) * .87); }
+}
 @media (max-width: 47.99rem) { .jardin svg:nth-child(n + 3):nth-child(-n + 6) { display: none; } }
 @media (min-width: 40rem) and (max-width: 59.99rem) { .redes ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; } }
 @media (min-width: 60rem) and (max-width: 85.29rem) {
@@ -502,7 +508,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
   .hoja { grid-column: 2; grid-row: 1 / 3; }
   .pacto h2 { font-size: clamp(3.2rem, 5.4vw, 5.2rem); }
   /* El título acompaña mientras se llena el formulario. */
-  .pacto { grid-column: 1; grid-row: 1 / 3; position: sticky; top: 8rem; }
+  .pacto { grid-column: 1; grid-row: 1 / 3; position: sticky; top: 8rem; margin-bottom: 4rem; } /* se detiene antes de las palmeras del pie */
   .pie { grid-template-columns: minmax(16rem, 26rem) 1fr; grid-template-rows: 1fr auto auto; align-items: end; padding-bottom: 4rem; }
   .pie .pie-logo { grid-row: 1 / 4; margin-bottom: 0; }
 }

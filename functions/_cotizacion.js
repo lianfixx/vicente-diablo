@@ -173,13 +173,13 @@ async function enConflicto(env, id, sesion, pago, cliente, fondo) {
  * Queda como fila aparte en «conflicto» para que se vea en el panel y se devuelva.
  */
 async function registrarPagoDoble(env, c, sesion, pago, cliente, fondo) {
-  const id = `doble-${(await huella(pago || sesion)).slice(0, 32)}`;
+  const id = `doble-${(await huella(pago || sesion)).slice(0, 32)}`, ahora = ahoraISO();
   const [{ results: [fila] }] = await env.DB.batch([
     env.DB.prepare(
       `INSERT OR IGNORE INTO cotizaciones (id, creado, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, estado, aceptado, sesion, pago, cliente, anticipo_pagado)
        SELECT ?1, ?2, nombre, correo, telefono, origen, region, formato, horas, musicos, sonido, fecha, hora, lugar, detalle, moneda, total, anticipo, idioma, 'conflicto', aceptado, ?3, ?4, ?5, ?2 FROM cotizaciones WHERE id = ?6 RETURNING *`,
-    ).bind(id, ahoraISO(), sesion, pago, cliente, c.id),
-    env.DB.prepare("INSERT OR IGNORE INTO cotizacion_dias (cotizacion, fecha) SELECT d.id, x.fecha FROM cotizaciones d, cotizacion_dias x WHERE d.id = ?1 AND x.cotizacion = ?2").bind(id, c.id),
+    ).bind(id, ahora, sesion, pago, cliente, c.id),
+    env.DB.prepare("INSERT OR IGNORE INTO cotizacion_dias (cotizacion, fecha) SELECT d.id, x.fecha FROM cotizaciones d, cotizacion_dias x WHERE d.id = ?1 AND d.creado = ?3 AND x.cotizacion = ?2").bind(id, c.id, ahora), // solo al crearla: después el contrato pudo cambiar de días
   ]);
   if (fila) contar(env, fondo, noticias.doble({ ...fila, dias: c.dias }));
 }
@@ -211,6 +211,8 @@ const T = {
 };
 
 const descripcionDe = (c) => (T[c.idioma] || T.es).descripcion(c);
+/** ¿La factura es de otros días, hora o lugar? Con muchos días no se dicen todos, así que la descripción sola no basta. */
+const esDeAntes = (f, c) => f.description !== descripcionDe(c) || Boolean(f.metadata?.movido && f.metadata.movido !== (c.movido || "no"));
 /** Pie de las dos facturas, la del anticipo y la del saldo: cómo aparece el cobro y la dirección privada de su contrato. */
 export const pieDeFactura = (origen, c) => (T[c.idioma] || T.es).pie(`${origen}/cotizacion/?c=${c.id}`, `${origen}/legal/terminos/`);
 
@@ -245,7 +247,7 @@ export async function facturarSaldo(env, c, origen, fondo) {
 async function mandarFactura(env, c, origen, fondo) {
   let f = c.factura ? await facturaVigente(env, c.factura) : null;
   // El contrato cambió de día, hora o lugar. Stripe no deja corregir el vencimiento de una factura abierta: se anula y sale otra.
-  if (f && !["paid", "void"].includes(f.status) && f.description !== descripcionDe(c)) {
+  if (f && !["paid", "void"].includes(f.status) && esDeAntes(f, c)) {
     await anularFactura(env, f.id);
     f = await facturaVigente(env, f.id); // si alcanzaron a pagarla, sigue ahí
   }
@@ -293,7 +295,7 @@ const conMarca = (f, c) => ({ ...f, metadata: { sitio: SITIO, tipo: "saldo", cot
 async function crearFactura(env, c, origen) {
   // Si ya se creó pero no alcanzó a guardarse en D1, se recupera del cliente (que es exclusivo de este pago).
   const previas = await stripe(env, "GET", "/v1/invoices", { customer: c.cliente, limit: 100 });
-  let f = previas.data.find((x) => esDelSitio(x) && x.metadata.tipo === "saldo" && x.metadata.cotizacion === c.id && x.status !== "void" && x.description === descripcionDe(c));
+  let f = previas.data.find((x) => esDelSitio(x) && x.metadata.tipo === "saldo" && x.metadata.cotizacion === c.id && x.status !== "void" && !esDeAntes(x, c));
   if (!f) {
     const vence = vencimiento(c.fecha);
     // En qué idioma le escribe Stripe. Si no se puede guardar, la factura sale igual.
@@ -318,7 +320,7 @@ export const parametrosFactura = (env, c, origen, vence, tipo = "saldo") => ({
   description: descripcionDe(c),
   footer: pieDeFactura(origen, c),
   statement_descriptor: EN_ESTADO_DE_CUENTA.completo,
-  metadata: { sitio: SITIO, tipo, cotizacion: c.id, fecha: c.fecha },
+  metadata: { sitio: SITIO, tipo, cotizacion: c.id, fecha: c.fecha, movido: c.movido || "no" },
 });
 
 const agregarConcepto = (env, c, f) => stripe(env, "POST", "/v1/invoiceitems", {

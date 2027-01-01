@@ -2,7 +2,7 @@
  * Vicente Diablo · los días de una contratación. El primero vive en `cotizaciones.fecha`; los demás, en `cotizacion_dias`.
  * De la cancelación y del saldo cuenta el primero; para saber si ya pasó, el último.
  */
-import { fechaLarga, fechaReal } from "./_util.js";
+import { fechaLarga, fechaReal, formatear } from "./_util.js";
 
 /** Cuántos días caben en una sola contratación. */
 export const TOPE_DIAS = 120;
@@ -34,7 +34,7 @@ const LOCAL = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" };
 const UNO_POR_UNO = 4;
 const ENTRE = { es: " y ", en: " and ", nl: " en ", fr: " et " };
 const unir = (partes, i) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")}${ENTRE[i]}${partes.at(-1)}`);
-const parte = (f, i, cual) => new Intl.DateTimeFormat(LOCAL[i], { [cual]: cual === "day" ? "numeric" : "long", timeZone: "UTC" }).format(new Date(`${f}T12:00:00Z`));
+const parte = (f, i, cual) => formatear(LOCAL[i], { [cual]: cual === "day" ? "numeric" : "long" }, f);
 const numero = (f, i) => { const n = Number(f.slice(8)); return i === "fr" && n === 1 ? "1er" : String(n); };
 
 /** «19, 20 y 21 de febrero de 2027»: el mes y el año se dicen una vez, al final de los suyos. En inglés el mes va antes. */

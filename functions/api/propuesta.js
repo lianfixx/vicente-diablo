@@ -9,7 +9,7 @@ import { ritmo } from "../_ritmo.js";
 import { idiomaValido } from "../_stripe.js";
 import { avisar } from "../_avisos.js";
 import { limpiarPropuestas, TOPES, APARTE } from "../_propuesta.js";
-import { json, manejar, exigirMismoSitio, leerJSON, texto, parrafo, limpiarCorreo, correoValido, esObjeto, ahoraISO, aleatorio, fechaReal, fechaLarga, hoyMexico, enSegundoPlano, Falla } from "../_util.js";
+import { json, manejar, exigirMismoSitio, leerJSON, texto, parrafo, limpiarCorreo, correoValido, esObjeto, ahoraISO, aleatorio, fechaReal, fechaLarga, hoyMexico, huella, enSegundoPlano, Falla } from "../_util.js";
 
 const LUGAR = ["empresa", "ciudad", "cuando", "nombre"];
 /** Lo que no puede faltar según para qué es, además del correo. Lo que no esté en `CAMPOS` se busca en `DATOS`. */
@@ -94,12 +94,19 @@ export const onRequestPost = manejar(async (contexto) => {
   const aparte = enSegundoPlano(contexto);
   aparte(limpiarPropuestas(env));
   const clave = typeof d.clave === "string" && /^[0-9a-f]{32}$/i.test(d.clave) ? d.clave.toLowerCase() : aleatorio(24);
-  await hacerLugar(env, clave, para);
-  const id = aleatorio(9);
-  const fila = await env.DB.prepare(
+  const id = aleatorio(9), valores = CAMPOS.map((k) => p[k]);
+  const guardarCon = (clave) => env.DB.prepare(
     `INSERT INTO propuestas (id, clave, creado, ${CAMPOS.join(", ")}) VALUES (?, ?, ?, ${CAMPOS.map(() => "?").join(", ")})
      ON CONFLICT (clave) DO UPDATE SET ${CAMPOS.map((k) => `${k} = excluded.${k}`).join(", ")} WHERE propuestas.atendida IS NULL RETURNING id`,
-  ).bind(id, clave, ahoraISO(), ...CAMPOS.map((k) => p[k])).first();
+  ).bind(id, clave, ahoraISO(), ...valores).first();
+  await hacerLugar(env, clave, para);
+  let fila = await guardarCon(clave);
+  // Ya la habían atendido. Si la corrigió y la mandó otra vez es una solicitud nueva; su clave sale de lo escrito, para que repetirla no la duplique.
+  if (!fila && !(await env.DB.prepare(`SELECT 1 AS si FROM propuestas WHERE clave = ? AND ${CAMPOS.map((k) => `${k} = ?`).join(" AND ")}`).bind(clave, ...valores).first())) {
+    const otra = (await huella(clave + JSON.stringify(valores))).slice(0, 32);
+    await hacerLugar(env, otra, para);
+    fila = await guardarCon(otra);
+  }
   // Si ya existía, conserva su id: de esa ya se avisó.
   const detalle = sinPunto((fechaReal(p.cuando) ? fechaLarga(p.cuando, "es") : p.cuando) || opcionales.interes || (para === "propina" ? opcionales.presupuesto : ""));
   if (fila?.id === id) aparte(avisar(env, {
