@@ -1552,6 +1552,14 @@ await grupo("pantalla del panel: precios y cantidades", async () => {
   await guardar("18.45");
   const pregunta = await p.confirmar("[data-foco=cobros]", "click", false);
   es("antes de encender dice lo que falta y pide confirmar", [/^¿Encender los cobros\?/.test(pregunta), pregunta.includes("Vicente no ha mandado el cuestionario."), pregunta.includes("No has guardado sus precios"), (await panel("GET", "datos")).d.cobros], [true, true, false, false]);
+  // Lo que contestó Vicente y la reserva en línea todavía no aplica.
+  const contesto = (r) => { env.DB.filas("DELETE FROM cuestionario"); env.DB.filas("INSERT INTO cuestionario (id, respuestas, actualizado, terminado) VALUES (1, ?, ?, ?)", JSON.stringify(r), new Date().toISOString(), new Date().toISOString()); };
+  const dice = async (r) => { contesto(r); return (await pantalla(env, panel, "#ajustes")).confirmar("[data-foco=cobros]", "click", false); };
+  const cuida = await dice({ rebaja: { ops: ["De lunes a jueves", "A quien ya me contrató antes", "Si pagan todo al apartar"], cuanto: "10 %" }, fechas_altas: { ops: ["Ninguna"], adelante: "5 % más" }, zona_costa: { ops: ["Huatulco", "Chacahua y Río Grande"], resto: "No voy" } });
+  es("descuentos, 2028 y hasta dónde vale su precio de la costa", ["Vicente descuenta 10 % de lunes a jueves, a quien ya lo contrató antes y si pagan todo al apartar, y en línea se aparta al precio normal.", "Para fechas de 2028 Vicente cobra 5 % más, y en línea se aparta al precio de hoy.", "Vicente solo lo da en Puerto Escondido, Huatulco y Chacahua y Río Grande."].map((x) => cuida.includes(x)), [true, true, true]);
+  const nada = await dice({ rebaja: { ops: ["Ninguno"] }, fechas_altas: { ops: ["Ninguna"], adelante: "Lo mismo" }, zona_costa: { ops: ["Chacahua y Río Grande", "Mazunte, San Agustinillo y Zipolite", "Puerto Ángel y Pochutla", "Huatulco", "Pinotepa Nacional", "Oaxaca de Juárez"] } });
+  es("si no hay nada que cuidar, no lo dice", /descuenta|2028|solo lo da/.test(nada), false);
+  env.DB.filas("DELETE FROM cuestionario");
   await p.confirmar("[data-foco=cobros]");
   es("al encender los cobros ya no dice que falta encenderlos", [/^Cobros encendidos/.test(p.texto("#b-cobros .resultado")), p.texto("#b-tarifas .resultado"), p.texto("#precios-como").startsWith("Con estos precios la gente reserva")], [true, null, true]);
   await p.tocar("#b-cantidades form", "submit");
@@ -2426,6 +2434,11 @@ await grupo("revisión diaria: una vez al día, sin tardar ni fallar", async () 
   const panel = await panelDe(env);
   await panel("GET", "datos"); await visita();
   es("al día siguiente otra vez, y también la dispara el panel", revisiones(), 2);
+  // Una cotización que nadie pagó se borra a los 12 meses aunque su fecha no haya llegado: ya no se puede pagar.
+  const sinPagar = async (creada) => { const { id } = (await panel("POST", "cotizacion", { ...COTIZACION, fecha: sumarDias(hoyMexico(), 200) })).d; env.DB.filas("UPDATE cotizaciones SET creado = ? WHERE id = ?", haceDias(creada), id); return id; };
+  const [deHaceUnAnio, deEsteAnio] = [await sinPagar(366), await sinPagar(360)];
+  porRevisar(env); await visita();
+  es("las cotizaciones sin pagar se borran a los 12 meses", [deHaceUnAnio, deEsteAnio].map((id) => Boolean(estadoDe(env, id))), [false, true]);
   // Stripe tarda: la portada responde sin esperarlo.
   porRevisar(env);
   let soltar;
@@ -3155,9 +3168,10 @@ await grupo("propuesta: qué guarda, qué rechaza y a quién avisa", async () =>
   es("lo que se elige de una lista sale de ella", [await fechas({ moneda: "EUR", plazo: "A 30 días", exclusividad: "Tres meses", orden: "Sí" }), await fechas({ moneda: "GBP" }), await fechas({ plazo: "Cuando se pueda" }), await fechas({ exclusividad: "Un año" }), await fechas({ orden: "No" })], [200, ["moneda"], ["plazo"], ["exclusividad"], ["orden"]]);
   const fiscal = (datos) => fechas({ factura: true, ...datos });
   es("una factura mexicana lleva RFC, código postal, régimen y uso de verdad", [await fiscal({ moneda: "MXN", rfc: "BUN010101AA1", cp: "68000", regimen: "601 General de Ley Personas Morales", cfdi: "G03 Gastos en general" }), await fiscal({ moneda: "MXN", rfc: "XAXX010101000" }), await fiscal({ moneda: "MXN", rfc: "xx", cp: "abc" }), await fiscal({ moneda: "MXN", rfc: "BUN011301AA1" }), await fiscal({ regimen: "699 Otro" }), await fiscal({ cfdi: "Z01" }), await fiscal({ moneda: "USD", regimen: "626", rfc: "NL123456789B01" })], [200, 200, ["rfc", "cp"], ["rfc"], ["regimen"], ["cfdi"], ["rfc"]]);
-  es("en una fiesta se guardan como los escriben", await falta({ para: "fiesta", ciudad: "Mazunte", nombre: "Leo", datos: { factura: true, moneda: "MXN", regimen: "Sueldos y salarios", rfc: "GALE900101AB", cfdi: "G03 Gastos en general" } }), 200);
+  es("en una fiesta también se revisan", [await falta({ para: "fiesta", ciudad: "Mazunte", nombre: "Leo", datos: { factura: true, moneda: "MXN", regimen: "Sueldos y salarios", rfc: "GALE900101AB", cfdi: "G03 Gastos en general" } }), await falta({ para: "fiesta", ciudad: "Mazunte", nombre: "Leo", datos: { factura: true, moneda: "MXN", regimen: "616 Sin obligaciones fiscales", rfc: "GALE900101AB1", cp: "70902" } })], [["regimen", "rfc"], 200]);
   es("la de otro país trae lo suyo, y ninguno es obligatorio", [await fiscal({ moneda: "EUR", rfc: "NL123456789B01", cp: "1012 AB" }), await fiscal({ moneda: "USD", rfc: "12-3456789", cp: "90210" }), await fiscal({ moneda: "EUR", rfc: "xx", cp: "?" }), await fiscal({ moneda: "MXN" })], [200, 200, ["rfc", "cp"], 200]);
   const guarda = async (datos) => { const empresa = `G${red4}`; await proponer(env, { empresa, datos }); return JSON.parse(guardadas(env).find((x) => x.empresa === empresa).datos); };
+  es("un RFC con eñe o con & sirve aunque no se haya dicho la moneda", [await falta({ datos: { factura: true, rfc: "MUÑO750101AB1" } }), (await guarda({ factura: true, moneda: "USD", rfc: "h&m-010101-ab1" })).rfc], [200, "H&M010101AB1"]);
   es("el RFC se guarda como lo pide el SAT", (await guarda({ factura: true, moneda: "MXN", rfc: " bun-010101 aa1 " })).rfc, "BUN010101AA1");
   es("el precio del boleto solo va con porcentaje de la entrada, y el uso del CFDI con factura", [await guarda({ trato: "Cantidad fija y porcentaje", boleto: "250 MXN" }), await guarda({ trato: "Porcentaje de la venta", boleto: "250 MXN", cfdi: "G03 Gastos en general" })], [{ trato: "Cantidad fija y porcentaje", boleto: "250 MXN" }, { trato: "Porcentaje de la venta" }]);
   es("y lleva una cantidad", await fechas({ trato: "Porcentaje de la entrada", boleto: "caro" }), ["boleto"]);
@@ -3813,9 +3827,27 @@ await grupo("pantalla del panel: moneda, idioma y porcentaje de una solicitud", 
     es(`qué incluye, en ${idioma}`, (await abrir({ ...base, para: "bar", idioma, datos: { formato: "Que él proponga", duracion: "2 horas", trato: "Porcentaje de la venta", porciento: "20 %", plazo: "Todo antes" } })).$("#detalle").value, dice);
   }
   es("sin decir cuánto, se avisa", (await abrir({ ...base, para: "bar", datos: { trato: "Porcentaje de la entrada" } })).$("#contenido").textContent.includes("Pidió un porcentaje de la entrada. Aquí va la cantidad garantizada, que es lo que se cobra en línea. El porcentaje escríbelo en «Qué incluye»."));
+  es("en Europa, los pesos que nadie escribió no se dan por buenos", [await moneda({ ...base, ciudad: "Madrid, España", datos: { moneda: "MXN" } }), await moneda({ ...base, ciudad: "Madrid, España", datos: { moneda: "MXN", presupuesto: "9,000 MXN" } }), await moneda({ ...base, ciudad: "Mazunte", datos: { moneda: "MXN" } })], ["", "mxn", "mxn"]);
+  // Una marca no es un lugar, y de lo que Vicente cobra aparte se avisa junto al precio.
+  const marca = await abrir({ ...base, para: "marca", empresa: "Mezcal X", idioma: "en", datos: { formato: "Dúo", duracion: "1 hora y media", espacio: "Terraza", imagen: "En anuncios pagados", exclusividad: "Un mes" } });
+  es("la marca va en lo que incluye y no en el lugar", [marca.$("#lugar").value, marca.$("#detalle").value.split("\n").slice(0, 2)], ["Terraza, Centro", ["For Mezcal X.", "Vicente Diablo as a duo, an hour and a half."]]);
+  es("y avisa de lo que se cobra aparte", marca.$("#contenido").textContent.includes("Pidió exclusividad en la ciudad y usar su imagen en anuncios pagados. Se cobra aparte, así que súmalo al precio o quítalo de «Qué incluye»."));
+  es("lo que ofrece con varios días es por día", ((x) => x.$("#contenido").textContent.includes("Ofrece por día$5,000 MXN") || x.$("#contenido").textContent.includes("Ofrece por día5,000 MXN"))(await abrir({ ...base, datos: { desde: dias(20)[0], hasta: dias(22)[0], presupuesto: "5,000 MXN" } })));
+  es("el nombre solo no dice qué incluye", (await abrir({ ...base, para: "gobierno", empresa: "Ayuntamiento X", datos: { formato: "Que él proponga" } })).$("#detalle").value, "");
+  // Una fiesta parte del precio que el sitio ya le enseñó.
+  await panel("POST", "ajustes", { tarifas: TARIFAS });
+  const fiesta = await abrir({ ...base, para: "fiesta", empresa: "", datos: { zona: "Costa de Oaxaca", formato: "Con banda", moneda: "MXN" } });
+  es("en una fiesta dice cuánto cuesta en el sitio y por cuántas horas", [fiesta.$("#contenido").textContent.replaceAll("\u00a0", " ").includes("En el sitio esto cuesta $20,000 MXN, 3 horas y el sonido lo pone quien contrata."), fiesta.$("#detalle").value, fiesta.$("#total").value], [true, "Vicente Diablo con banda, 3 horas.", ""]);
+  const enDolares = await abrir({ ...base, para: "fiesta", empresa: "", idioma: "en", datos: { zona: "Costa de Oaxaca", formato: "Con banda", moneda: "USD" } });
+  es("y en la moneda que vio", enDolares.$("#contenido").textContent.replaceAll("\u00a0", " ").match(/En el sitio esto cuesta ([^,]*(?:,\d{3})?[^,]*),/)?.[1], `US$${(precioEn(TARIFAS, "costa", "banda", "usd") / 100).toLocaleString("en-US")}`);
+  const sinPrecio = await abrir({ ...base, para: "fiesta", empresa: "", datos: { zona: "Otro país", formato: "Con banda" } });
+  es("donde no hay precio publicado, no dice nada", sinPrecio.$("#contenido").textContent.includes("En el sitio esto cuesta"), false);
   // Hoy: una solicitud pide cotización; propuesta, solo la de una disquera.
+  solicitud(env, { ...base, creado: new Date(Date.now() + 500).toISOString() });
   solicitud(env, { para: "disquera", empresa: "Sello Y", ciudad: "", creado: new Date(Date.now() + 1000).toISOString(), datos: { interes: "Publicar música con él" } });
   const hoy = (await pantalla(env, panel, "#hoy")).$("#b-atencion").textContent;
+  const disquera = env.DB.filas("SELECT id FROM propuestas WHERE para = 'disquera'")[0].id;
+  es("a una disquera se le contesta, no se le cotiza un día", (await pantalla(env, panel, "#contratos")).$(`#c-${disquera}`).querySelectorAll(".acciones a, .acciones button").map((x) => x.textContent), ["Correo", "Atendida", "Borrar"]);
   es("cada cosa por su nombre", [hoy.includes("Llegó una propuesta de Sello Y."), hoy.includes("Ver la propuesta"), /Festival Z, Centro, pide una cotización\./.test(hoy), (hoy.match(/propuesta/g) || []).length], [true, true, true, 2]);
 });
 

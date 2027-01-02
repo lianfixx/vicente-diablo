@@ -47,8 +47,8 @@ export const onRequestPost = manejar(async (contexto) => {
     await limpiar(c);
     const antes = await env.DB.prepare(
       `UPDATE cotizaciones SET estado = 'cancelada', por_cobrar = CASE WHEN saldo_pagado IS NULL THEN ?1 ELSE por_cobrar END${toca ? ", cancelo = ?3, por_devolver = ?4, compensar = ?5" : ""}
-       WHERE id = ?2 AND saldo_pagado IS ?6 RETURNING ${FILA}`,
-    ).bind(cobrar ? 1 : 0, c.id, ...(toca ? [quien, metaDe(c, toca), toca.compensar] : [null, null, null]), c.saldo_pagado).first();
+       WHERE id = ?2 AND saldo_pagado IS ?6 AND estado = ?7 AND movido IS ?8 RETURNING ${FILA}`,
+    ).bind(cobrar ? 1 : 0, c.id, ...(toca ? [quien, metaDe(c, toca), toca.compensar] : [null, null, null]), c.saldo_pagado, c.estado, c.movido).first();
     if (!antes) throw new Falla("estado", 409); // pagó el saldo en ese instante: que quien cancela lo vea primero
     // Si mientras tanto llegó un pago o se creó la factura, también se atiende.
     await limpiar({

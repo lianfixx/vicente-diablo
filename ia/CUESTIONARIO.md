@@ -1,6 +1,6 @@
 # Cómo se usa lo que contesta Vicente
 
-En `/cuestionario/` se le promete a Vicente que lo personal lo lee **Claude**, que se guarda en la cuenta de Emi sin salirle en su panel, que no se publica y que se borra de ahí a más tardar 60 días después de mandarlo. Esto es lo que hace que sea cierto.
+En `/cuestionario/` se le promete a Vicente que lo personal lo lee **Claude**, que se guarda en la cuenta de Emi sin salirle en su panel, que no se publica tal cual y que se borra de ahí a más tardar 60 días después de mandarlo. Esto es lo que hace que sea cierto.
 
 No se le dice que «solo» lo lee Claude ni que nadie más puede verlo. Las respuestas viven en la cuenta de Cloudflare de Emi y quien administra esa cuenta podría abrir la tabla; que no lo haga depende de las reglas de abajo, no del código. Si se cambia el texto de la pantalla, que siga diciendo solo lo que la página cumple (`pruebas/preguntas.mjs` lo revisa).
 

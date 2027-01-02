@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 2027-01-01 · Auditoría a fondo: la portada más limpia y fallas corregidas en formularios, panel y cuestionario
+- Agente: Claude Code
+- Solicitud: Emi, 01/01/2027. Auditar a fondo que se cumpla todo lo pedido y que esté bien razonado, corregir lo que falle sin agregar funciones, y quitar de la portada, debajo del botón de pagar, quién cobra, los cinco días hábiles y «Cambios, cancelaciones y quién te cobra», y de las propinas la frase de quién cobra, para que se vea ordenado.
+- Portada, en los cuatro idiomas: debajo del botón de pagar ya solo van el aviso de datos y la cotización. Quién cobra, los plazos y los cinco días siguen en las condiciones de contratación, que se aceptan con la casilla. La nota de las propinas dice nada más que es un solo pago. Las condiciones dicen que el nombre de quien cobra se ve en la página donde se paga.
+- Solicitud de negocios: «Cuándo pagas» ofrece primero la forma en que cobra el sitio y avisa si se elige otra. Con varios días el presupuesto es por día. Sin fecha, la confirmación ya no promete un enlace para apartarla.
+- Factura: en una fiesta el RFC y el código postal se revisan y se dice qué les falta, el régimen sale de una lista, y el servidor revisa lo mismo que la pantalla. Un RFC con Ñ o & sirve en cualquier moneda.
+- Panel: a una disquera no se le ofrece una cotización que aparta fechas. La marca o el gobierno van en «Qué incluye» y no en el lugar. En una fiesta dice cuánto cuesta en el sitio, en la moneda que vio el cliente. Avisa si pidieron algo que se cobra aparte. Con un evento en Europa y pesos que nadie escribió, pide elegir la moneda. La extensión de un teléfono ya no entra en el enlace de WhatsApp. Antes de encender los cobros avisa de descuentos, del precio de 2028 y de hasta dónde vale el precio de la costa. Los mensajes en inglés llevan fechas y cantidades como se usan en Estados Unidos.
+- Dinero: una cancelación solo se guarda si el contrato sigue como se leyó, y ya no queda una factura de más o sin dueño si algo cambia o falla a medio camino. Una cotización sin pagar se borra a los 12 meses aunque su fecha no haya pasado, como dice el aviso de privacidad.
+- Cuestionario: un precio o unas horas que no se leen como cantidad ya no cuentan como contestados. Lo personal escrito desde dos teléfonos no se pierde, tampoco si se va la señal. Si el teléfono no deja guardar, el aviso lo dice.
+- Pantalla: fecha y hora en iPhone, foco del teclado visible, contraste de los días no disponibles.
+- Archivos: `sitio/`, `functions/`, `herramientas/`, `documentos/cuestionario-vicente.md`, `ia/CUESTIONARIO.md`, `DESIGN.md`, `README.md`, `pruebas/`.
+- Verificación: `pruebas/servidor.mjs` (1,200), `pruebas/preguntas.mjs` (182), `pruebas/cuestionario.mjs` (47), `pruebas/contrataciones.mjs` (86), `pruebas/contratar.mjs` (85) y `pruebas/verificar.py`. Nueve revisiones independientes antes de corregir y dos después; una probó el dinero con miles de operaciones cruzadas al azar y nunca se vendió un día dos veces. `pruebas/navegador.js` se actualizó y no se corrió, porque en este equipo no hay navegador.
+- Pendiente: la versión final del cuestionario, que va en la siguiente entrada; el PDF para imprimir es de la versión anterior.
+
 ## 2027-01-01 · Formularios de contratación completos y contratos de varios días
 - Agente: Claude Code
 - Solicitud: Emi, 31/12/2026 y 01/01/2027. Que los formularios de contratación de las dos páginas, sobre todo el de festivales y bares, sean profesionales, completos, minimalistas y sirvan de verdad. Se terminan los arreglos de la revisión del 31/12/2026 que quedaron a medias.

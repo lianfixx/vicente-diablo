@@ -113,7 +113,7 @@
       <div class="campo espera" id="donar-espera" hidden><label for="donar-correo" data-t="donar.correo">Ton e-mail</label><input id="donar-correo" type="email" maxlength="120" autocomplete="email" spellcheck="false" aria-describedby="donar-falla"></div>
       <p class="falla" id="donar-falla" role="alert" hidden></p>
       <button class="boton-dar" id="dar" type="submit">Donner 10 € au Diable</button>
-      <p class="nota"><span id="donar-nota" data-t="donar.nota">Un seul paiement par carte, Apple Pay ou Google Pay. Sistemas Digitales l’encaisse pour le compte de Vicente, avec Stripe.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Conditions</a></p>
+      <p class="nota"><span id="donar-nota" data-t="donar.nota">Un seul paiement par carte, Apple Pay ou Google Pay.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Conditions</a></p>
       <p class="atajos"><a href="#contratar" data-t="donar.atajo">Invite-le à ta fête</a> <a href="/contrataciones/" data-t="nav.negocio">Pros et festivals</a></p>
     </form>
   </section>
@@ -241,9 +241,9 @@
         <label class="casilla campo-ancho" data-pide hidden><input type="checkbox" id="r-factura" name="factura"><span data-t="contratar.factura">J’ai besoin d’une facture</span></label>
         <div class="datos campo-ancho" id="r-fiscal" hidden>
           <div class="campo campo-ancho"><label for="r-razon"><span data-t="contratar.razon">Raison sociale</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><input id="r-razon" name="razon" type="text" maxlength="120" autocomplete="organization"></div>
-          <div class="campo"><label for="r-rfc"><span data-t="contratar.rfc">Numéro fiscal ou de TVA</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><input id="r-rfc" name="rfc" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-          <div class="campo"><label for="r-regimen"><span data-t="contratar.regimen">Régime fiscal (Mexique seulement)</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><input id="r-regimen" name="regimen" type="text" maxlength="80" autocomplete="off"></div>
-          <div class="campo"><label for="r-cp"><span data-t="contratar.cp">Code postal de facturation</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><input id="r-cp" name="cp" type="text" maxlength="10" autocomplete="postal-code"></div>
+          <div class="campo"><label for="r-rfc"><span data-t="contratar.rfc">Numéro fiscal ou de TVA</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><input id="r-rfc" name="rfc" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="r-rfc-f"><p class="falla" id="r-rfc-f" hidden></p></div>
+          <div class="campo"><label for="r-regimen"><span data-t="contratar.regimen">Régime fiscal (Mexique seulement)</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><select id="r-regimen" name="regimen"><option value="" data-t="contratar.cfdi.0">À définir</option><option lang="es">605 Sueldos y Salarios e Ingresos Asimilados a Salarios</option><option lang="es">616 Sin obligaciones fiscales</option><option lang="es">626 Régimen Simplificado de Confianza</option><option lang="es">612 Personas Físicas con Actividades Empresariales y Profesionales</option><option lang="es">606 Arrendamiento</option><option lang="es">601 General de Ley Personas Morales</option><option lang="es">603 Personas Morales con Fines no Lucrativos</option><option lang="es">620 Sociedades Cooperativas de Producción</option><option lang="es">621 Incorporación Fiscal</option><option lang="es">622 Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras</option><option lang="es">623 Opcional para Grupos de Sociedades</option><option lang="es">624 Coordinados</option><option lang="es">625 Plataformas Tecnológicas</option></select></div>
+          <div class="campo"><label for="r-cp"><span data-t="contratar.cp">Code postal de facturation</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><input id="r-cp" name="cp" type="text" maxlength="10" autocomplete="postal-code" aria-describedby="r-cp-f"><p class="falla" id="r-cp-f" hidden></p></div>
           <div class="campo"><label for="r-cfdi"><span data-t="contratar.cfdi">Usage du CFDI (Mexique seulement)</span> <span class="opcional" data-t="opcional">(facultatif)</span></label><select id="r-cfdi" name="cfdi"><option value="" data-t="contratar.cfdi.0">À définir</option><option lang="es">G03 Gastos en general</option><option lang="es">S01 Sin efectos fiscales</option></select></div>
         </div>
         <div class="campo campo-ancho trampa" aria-hidden="true"><label for="r-sitio">Sitio web</label><input id="r-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
@@ -253,16 +253,7 @@
       <p class="falla" id="r-falla" role="alert" hidden></p>
       <div class="cierre">
         <button class="boton-dar" id="r-pagar" type="submit" data-t="contratar.boton.fecha">Choisis un jour</button>
-        <p class="nota" data-t="contratar.cobra" data-pago>Sistemas Digitales encaisse le paiement pour le compte de Vicente.</p>
-        <p class="nota" id="r-nota" data-t="contratar.nota">Si tu changes d’avis dans les cinq premiers jours ouvrés, on te rend tout.</p>
-        <details class="mas" data-pago><summary data-t="contratar.cambios">Changements, annulation et qui encaisse</summary>
-          <dl class="plazos">
-            <div><dt data-t="contratar.plazo.1">Plus de 30 jours avant</dt><dd data-t="contratar.plazo.1.p">Tu changes la date ou on te rembourse, moins les frais déjà payés à des tiers.</dd></div>
-            <div><dt data-t="contratar.plazo.2">De 30 à 8 jours avant</dt><dd data-t="contratar.plazo.2.p">Tu perds l’acompte.</dd></div>
-            <div><dt data-t="contratar.plazo.3">7 jours avant ou moins</dt><dd data-t="contratar.plazo.3.p">Tu paies tout.</dd></div>
-          </dl>
-          <p class="nota" id="r-quien"></p>
-        </details>
+        <p class="nota" id="r-nota" data-t="contratar.nota.pide" data-pide hidden>On te répond par e-mail ou WhatsApp, avec un lien pour tout vérifier et réserver la date.</p>
         <p class="nota"><span data-t="contratar.datos">Vicente García Torres est responsable de tes données. Elles servent seulement à ton événement et à ton paiement.</span> <a href="/legal/privacidad/" target="_blank" rel="noopener" data-t="pie.privacidad">Confidentialité</a></p>
         <p class="cotizar" id="r-cotizar" hidden><button type="button" class="enlace" data-t="contratar.cotizar">Besoin d’une facture ou d’autre chose ? Demande un devis</button></p>
       </div>

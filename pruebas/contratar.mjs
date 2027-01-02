@@ -215,11 +215,12 @@ await grupo("el aviso del día sale junto al calendario", async () => {
 await grupo("con precio publicado se pide una cotización, no el precio", async () => {
   const { env, guardadas } = entorno(), p = pestana(), v = await abrir("/es/", { p, estado: ESTADO, env });
   await v.dia("2027-03-20");
-  es("junto al botón de pagar se dice quién cobra", v.ve('[data-t="contratar.cobra"]') && !v.$('[data-t="contratar.cobra"]').closest("details") && v.texto('[data-t="contratar.cobra"]'), "Cobra Sistemas Digitales por encargo de Vicente.");
+  const cierre = () => v.$(".cierre").textContent;
+  es("debajo del botón de pagar no va quién cobra, ni los plazos, ni el aviso de la cotización", [/Sistemas Digitales|cinco días|Cambios, cancelaciones/.test(cierre()), v.ve("#r-nota")], [false, false]);
   await v.toca("#r-cotizar button");
   es("el botón y lo que se explica", [v.texto("#r-pagar"), v.dice("#trato-aviso")], ["Pedir cotización", "Cuéntanos qué necesitas y te llega una cotización."]);
   es("el precio se queda como referencia, sin lo que se pagaría hoy", [v.dice("#trato-titulo"), v.dice("#trato-total"), v.ve("#trato-hoy"), v.ve("#trato-resto"), v.ve('[data-t="contratar.resto.enlace"]'), v.ve('[data-t="contratar.resto.p"]')], ["Precio de referencia", "$9,500 MXN", false, false, false, true]);
-  es("el teléfono pasa a ser opcional y quien cobra ya no se menciona", [v.ve('[for="r-telefono"] .opcional'), v.ve('[data-t="contratar.cobra"]')], [true, false]);
+  es("el teléfono pasa a ser opcional y se dice cómo llega la respuesta", [v.ve('[for="r-telefono"] .opcional'), v.dice("#r-nota")], [true, "Te contestamos por correo o por WhatsApp, con un enlace para revisar todo y apartar la fecha."]);
   es("los datos fiscales no salen hasta pedir factura", v.ve("#r-razon"), false);
   await v.escribe({ ...DATOS, "#r-telefono": "", "#r-factura": true });
   es("al pedirla, sí", ["razon", "rfc", "regimen", "cp", "cfdi"].map((n) => v.ve(`#r-${n}`)), Array(5).fill(true));
@@ -239,6 +240,22 @@ await grupo("con precio publicado se pide una cotización, no el precio", async 
   const s = await abrir("/es/", { estado: ESTADO });
   await s.elige("region", "otro"); es("sin precio, se pide el precio", [s.texto("#r-pagar"), s.ve("#trato-cuentas")], ["Pedir el precio", false]);
   await s.elige("region", "costa"); await s.dia("2027-01-05"); es("con pocos días se pide una cotización, con el precio a la vista", [s.texto("#r-pagar"), s.dice("#trato-total"), /Falta poco/.test(s.dice("#trato-aviso"))], ["Pedir cotización", "$9,500 MXN", true]);
+});
+
+await grupo("lo que se escribe a mano para una fiesta", async () => {
+  const { env, guardadas } = entorno(), v = await abrir("/es/", { estado: ESTADO, env });
+  await v.toca("#r-cotizar button"); await v.escribe({ ...DATOS, "#r-telefono": "", "#r-factura": true, "#r-rfc": "GALE75", "#r-cp": "709" }); await v.manda("#reserva");
+  es("un RFC o un código postal que no sirve se dice ahí mismo y no se manda", [v.dice("#r-rfc-f"), v.dice("#r-cp-f"), v.red.enviado.length], ["El RFC lleva 12 o 13 letras y números. Si es de otro país, cambia la moneda y no elijas uso del CFDI. Si no lo tienes a la mano, déjalo en blanco.", "El código postal lleva 5 números.", 0]);
+  const regimenes = v.$("#r-regimen").querySelectorAll("option").map((o) => o.textContent);
+  es("el régimen se elige, también el de quien no es empresa", [regimenes.length > 10, ["605", "616", "626", "601"].every((n) => regimenes.some((x) => x.startsWith(n)))], [true, true]);
+  await v.escribe({ "#r-rfc": "gale-750101-ab1", "#r-cp": "70902", "#r-regimen": regimenes[2] }); await v.manda("#reserva");
+  es("el RFC se guarda como lo pide el SAT", guardadas().map((x) => [x.datos.regimen, x.datos.rfc]), [["616 Sin obligaciones fiscales", "GALE750101AB1"]]);
+  es("sin día, no promete un enlace para apartarlo", v.dice("#r-listo-p"), "Te contestamos a ana@example.com con el precio. Cuando tengas el día, lo apartas en línea.");
+  const valen = []; for (const x of regimenes.slice(1)) { const o = entorno(), t = await abrir("/es/", { estado: ESTADO, env: o.env }); await t.toca("#r-cotizar button"); await t.escribe({ ...DATOS, "#r-telefono": "", "#r-factura": true, "#r-regimen": x }); await t.manda("#reserva"); valen.push(o.guardadas()[0]?.datos.regimen); }
+  es("el servidor acepta todos los de la lista", valen, regimenes.slice(1));
+  // Diez dígitos sin clave son de México solo si la fiesta es aquí.
+  const tel = async (region) => { const t = await abrir("/es/", { estado: ESTADO }); await t.elige("region", region); if (t.ve("#r-cotizar button") && t.texto("#r-pagar") !== "Pedir cotización") await t.toca("#r-cotizar button"); await t.escribe({ ...DATOS, "#r-telefono": "612 345 6789" }); await t.manda("#reserva"); return t.red.enviado[0]?.d.telefono ?? t.dice("#r-telefono-f"); };
+  es("a un teléfono de otro país no se le pone la clave de México", [await tel("costa"), await tel("otro")], ["+52 612 345 6789", "Escribe tu número completo, con clave de país."]);
 });
 
 await grupo("en Europa el calendario abre cuando Vicente está allá", async () => {

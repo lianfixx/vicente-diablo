@@ -19,7 +19,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITIO = RAIZ / "sitio"
 DOMINIO = "https://vicente-diablo.pages.dev"
 # La versión de las condiciones va igual en CONDICIONES (functions/_pago.js): es la que acepta quien contrata.
-VERSION = {"privacidad": "1 de enero de 2027", "terminos": "1 de enero de 2027", "propinas": "30 de diciembre de 2026"}
+VERSION = {"privacidad": "1 de enero de 2027", "terminos": "1 de enero de 2027", "propinas": "1 de enero de 2027"}
 MODIFICADO = "2026-12-31"
 LOCAL = {"es": "es-MX", "en": "en-US", "nl": "nl-NL", "fr": "fr-FR"}
 
@@ -169,7 +169,7 @@ LEGAL = {
         secciones=[
             ("Quién toca y quién cobra", [
                 f"Quien toca es {R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. Para cualquier duda o queja<span data-sin-domicilio>, o si necesitas el domicilio completo</span>, escribe en {CONTACTO}{LLAMAR}. El enlace está también al pie de cada página.",
-                "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Verás ese nombre junto al botón de pagar. En tu estado de cuenta el cargo aparece como SISDIG VICENTE DIABLO.",
+                "Quien cobra es Sistemas Digitales, que administra el sitio y los cobros por encargo de Vicente. Verás ese nombre en la página donde pagas. En tu estado de cuenta el cargo aparece como SISDIG VICENTE DIABLO.",
             ]),
             ("Cómo se aparta una fecha", [
                 "En la portada eliges la zona, cuántos músicos quieres y el día; ves el precio total y pagas la mitad en ese momento. Si necesitas factura o algo distinto, falta poco para el evento o es en otro país, mandas tus datos en ese mismo formulario y recibes una cotización en línea con todo el detalle.",
@@ -215,7 +215,7 @@ LEGAL = {
         entrada="Una propina es una forma de agradecer la música que Vicente ya compartió. Das lo que quieras, una sola vez.",
         secciones=[
             ("Para quién es", [
-                f"Es para {R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; verás ese nombre junto al botón de pagar. En tu estado de cuenta el cargo aparece como SISDIG VICENTE DIABLO.",
+                f"Es para {R}, conocido como Vicente Diablo, con domicilio en <span data-domicilio>{DOM}</span>. La cobra por su encargo Sistemas Digitales, que administra el sitio y los cobros; verás ese nombre en la página donde pagas. En tu estado de cuenta el cargo aparece como SISDIG VICENTE DIABLO.",
                 "Una propina no aparta fechas ni es un donativo deducible de impuestos.",
             ]),
             ("Cuánto y cómo", [
@@ -359,7 +359,8 @@ def contrataciones():
               elegir("exclusividad", ("Dos semanas", "Un mes", "Tres meses"), vacio="sol.exclusividad.0", q="festival casino"), q=todos),
         grupo("pago",
               elegir("trato", ("Cantidad fija", "Porcentaje de la entrada", "Cantidad fija y porcentaje", "Porcentaje de la venta"), q="festival bar"),
-              elegir("plazo", ("Todo antes", "Mitad antes y mitad ese día", "Mitad antes y mitad después", "A 15 días", "A 30 días", "A 60 días"), q=todos),
+              elegir("plazo", ("Mitad al apartar, resto 7 días antes", "Todo antes", "Mitad antes y mitad ese día", "Mitad antes y mitad después", "A 15 días", "A 30 días", "A 60 días"), q=todos),
+              '<p class="nota campo-ancho" id="p-plazo-nota" data-t="sol.plazo.nota" hidden></p>',
               escribir("porciento", 5, 'inputmode="numeric" autocomplete="off"', True, clase=" sola"),
               escribir("boleto", 14, 'inputmode="decimal" autocomplete="off"', revisa=True, opcional=True),
               escribir("presupuesto", 14, 'inputmode="decimal" autocomplete="off"', revisa=True, opcional=True),
@@ -429,7 +430,7 @@ def contrataciones():
 <button class="boton-dar" id="p-enviar" type="submit" data-t="frase.boton"></button>
 <p class="nota"><span data-t="sol.nota"></span> <a href="/legal/privacidad/" data-t="pie.privacidad"></a></p>
 </form>
-<div class="listo" id="p-listo" hidden><h2 tabindex="-1" data-t="sol.listo.t"></h2><p id="p-listo-p"></p><p{para(todos)} data-t="sol.listo.sigue"></p><dl class="resumen" id="p-listo-r"></dl><button class="boton-claro" id="p-otra" type="button" data-t="sol.listo.otra"></button></div>
+<div class="listo" id="p-listo" hidden><h2 tabindex="-1" data-t="sol.listo.t"></h2><p id="p-listo-p"></p><p id="p-listo-sigue"{para(todos)}></p><dl class="resumen" id="p-listo-r"></dl><button class="boton-claro" id="p-otra" type="button" data-t="sol.listo.otra"></button></div>
 </section>"""
     destino = SITIO / "contrataciones" / "index.html"
     destino.parent.mkdir(parents=True, exist_ok=True)

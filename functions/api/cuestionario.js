@@ -20,6 +20,17 @@ const SUYAS = ["_paso", "_medias"];
 const sinNulos = (v) => (esObjeto(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, sinNulos(x)])) : v);
 /* Lo nuevo encima de lo que había, campo por campo. */
 const juntar = (hay, nuevo) => (esObjeto(nuevo) ? sinNulos({ ...(esObjeto(hay) ? hay : {}), ...nuevo }) : nuevo);
+/*
+ * Lo personal que otro aparato contestó mientras esta ventana creía que estaba vacío. Aquí no se le enseña, así que se junta:
+ * un campo que aquí nunca se vio no se borra por venir vacío, y un texto libre se agrega debajo del que había.
+ */
+function sinPisar(hay, nuevo, vio) {
+  if (esObjeto(nuevo)) return Object.fromEntries(Object.entries(nuevo).filter(([k, x]) => x !== null || vio.some((v) => v?.[k] != null)));
+  if (typeof nuevo !== "string" || typeof hay !== "string" || nuevo.includes(hay)) return nuevo;
+  const en = (v) => `\n${hay}\n`.lastIndexOf(`\n${v}\n`);
+  const mio = vio.filter((v) => typeof v === "string" && v && en(v) >= 0).sort((a, b) => b.length - a.length)[0];
+  return mio ? hay.slice(0, en(mio)) + nuevo + hay.slice(en(mio) + mio.length) : `${hay}\n${nuevo}`;
+}
 /* Dos respuestas son la misma aunque sus campos vengan en otro orden. */
 const enOrden = (v) => (Array.isArray(v) ? v.map(enOrden) : esObjeto(v) ? Object.keys(v).filter((k) => v[k] !== null).sort().map((k) => [k, enOrden(v[k])]) : v ?? null);
 const iguales = (a, b) => JSON.stringify(enOrden(a)) === JSON.stringify(enOrden(b));
@@ -68,7 +79,7 @@ export const onRequestPut = manejar(async ({ request, env }) => {
       if (ve && Array.isArray(vio?.[k]) && !iguales(hay, nuevo) && !vio[k].some((x) => iguales(hay, x))) { cambiadas[k] = hay; continue; }
       contesto = true; // pasar de una pregunta a otra guarda solo dónde va (`_paso`): eso no es cambiar una respuesta
       if (nuevo === null) { delete r[k]; delete de[k]; delete cuando[k]; continue; }
-      r[k] = suya ? juntar(r[k], nuevo) : sinNulos(nuevo);
+      r[k] = suya ? juntar(r[k], !ve && Array.isArray(vio?.[k]) ? sinPisar(hay, nuevo, vio[k]) : nuevo) : sinNulos(nuevo);
       // Lo que se escribió desde dos aparatos no se abre en ninguno.
       if (suya) { de[k] = [undefined, aparato].includes(de[k]) ? aparato : "varios"; cuando[k] = ahora; }
     }

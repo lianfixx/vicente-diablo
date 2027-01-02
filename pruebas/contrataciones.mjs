@@ -180,7 +180,7 @@ await grupo("lo mínimo se manda, y antes dice con qué sale mejor el precio", a
   await v.pon({ aforo: "", duracion: "", sonido: "", hospedaje: "" }); await v.manda();
   es("no estorba para mandar", [v.enviado, e.guardadas().length], [true, 1]);
   es("se guarda lo que se contestó y la moneda a la vista", e.guardadas()[0].datos, { formato: "Que él proponga", moneda: "MXN" });
-  es("la confirmación", [v.$("h2[tabindex]").textContent, v.dice("listo-p"), v.$("[data-t='sol.listo.sigue']").seVe, v.lista("#p-listo-r"), v.doc.activeElement.tag], ["Ya tenemos tu solicitud", "La respuesta llega a ana@ejemplo.com.", true, [["Evento", "Festival Sol, Mérida, México"], ["Cuándo", corta(LUNES)]], "h2"]);
+  es("la confirmación", [v.$("h2[tabindex]").textContent, v.dice("listo-p"), v.dice("listo-sigue"), v.lista("#p-listo-r"), v.doc.activeElement.tag], ["Ya tenemos tu solicitud", "La respuesta llega a ana@ejemplo.com.", "Te mandamos un enlace con el precio y todo lo que incluye, y ahí mismo apartas la fecha.", [["Evento", "Festival Sol, Mérida, México"], ["Cuándo", corta(LUNES)]], "h2"]);
 });
 
 await grupo("todo lo que se contesta llega y se lee igual antes y después", async () => {
@@ -191,7 +191,7 @@ await grupo("todo lo que se contesta llega y se lee igual antes y después", asy
   await v.pon({ trato: "Cantidad fija y porcentaje", plazo: "Mitad antes y mitad ese día", porciento: "30%", boleto: "250", presupuesto: "12,500", factura: true });
   await v.pon({ razon: "Bar Uno SA de CV", rfc: "bun-010101-aa1", regimen: "601 General de Ley Personas Morales", cp: "97000", cfdi: "G03 Gastos en general", nombre: "Ana Ruiz", puesto: "Gerente", correo: "ana@ejemplo.com", telefono: "+52 999 000 0000", mas: "Hay terraza" });
   const antes = v.lista("#p-resumen dl"), anio = LUNES.slice(0, 4) !== DIA(60).slice(0, 4), cuando = `Jueves y viernes, del ${corta(LUNES, "es-MX", anio)} al ${corta(DIA(60))}`;
-  es("el resumen", antes, [["Evento", "Bar Uno, Mérida, México"], ["Cuándo", `${cuando}, 21:30`], ["Presentación", "Trío, 2 horas"], ["Público", "De 101 a 300"], ["Entrada", "Con boleto, $250 MXN"], ["Escenario", "Terraza"], ["Sonido", "Que los lleve Vicente"], ["Viaje", "Que vayan en el precio"], ["Grabación", "Todo, grabado o en vivo"], ["Pago", "Cantidad fija y porcentaje, 30 %, mitad antes, resto ese día"], ["Presupuesto", "$12,500 MXN"], ["Factura", "Bar Uno SA de CV, BUN010101AA1, 601 General de Ley Personas Morales, 97000, G03 Gastos en general"]]);
+  es("el resumen", antes, [["Evento", "Bar Uno, Mérida, México"], ["Cuándo", `${cuando}, 21:30`], ["Presentación", "Trío, 2 horas"], ["Público", "De 101 a 300"], ["Entrada", "Con boleto, $250 MXN"], ["Escenario", "Terraza"], ["Sonido", "Que los lleve Vicente"], ["Viaje", "Que vayan en el precio"], ["Grabación", "Todo, grabado o en vivo"], ["Pago", "Cantidad fija y porcentaje, 30 %, mitad antes, resto ese día"], ["Presupuesto por día", "$12,500 MXN"], ["Factura", "Bar Uno SA de CV, BUN010101AA1, 601 General de Ley Personas Morales, 97000, G03 Gastos en general"]]);
   await v.manda(); const [g] = e.guardadas();
   es("la confirmación repite la lista", v.lista("#p-listo-r"), antes);
   es("se guarda en español y con sus claves", [g.para, g.cuando, g.datos], ["bar", cuando, { desde: LUNES, hasta: DIA(60), dias: "jueves, viernes", hora: "21:30", formato: "Trío", duracion: "2 horas", aforo: "De 101 a 300", entrada: "Con boleto", espacio: "Terraza", sonido: "Que los lleve Vicente", hospedaje: "Que vayan en el precio", imagen: "Todo el show, grabado o en vivo", trato: "Cantidad fija y porcentaje", plazo: "Mitad antes y mitad ese día", porciento: "30 %", boleto: "250 MXN", presupuesto: "12,500 MXN", moneda: "MXN", puesto: "Gerente", razon: "Bar Uno SA de CV", rfc: "BUN010101AA1", regimen: "601 General de Ley Personas Morales", cp: "97000", cfdi: "G03 Gastos en general", factura: true, mas: "Hay terraza" }]);
@@ -213,7 +213,7 @@ await grupo("una disquera manda una propuesta", async () => {
   await v.pon({ empresa: "Sello Y", interes: "Usar una canción", cancion: "Dirt Surf", uso: "Serie, México, dos años", cuando: "Marzo", nombre: "Leo", correo: "leo@ejemplo.com" });
   es("el resumen", [v.dice("resumen-t"), v.lista("#p-resumen dl"), v.dice("exacto")], ["Tu propuesta", [["Empresa", "Sello Y"], ["Qué necesitas", "Usar una canción"], ["Canción o disco", "Dirt Surf"], ["Medio, país y plazo", "Serie, México, dos años"], ["Para cuándo", "Marzo"]], ""]);
   await v.manda();
-  es("la confirmación", [v.$("h2[tabindex]").textContent, v.$("#p-otra").textContent, v.$("[data-t='sol.listo.sigue']").seVe], ["Ya tenemos tu propuesta", "Mandar otra propuesta", false]);
+  es("la confirmación", [v.$("h2[tabindex]").textContent, v.$("#p-otra").textContent, v.$("#p-listo-sigue").seVe], ["Ya tenemos tu propuesta", "Mandar otra propuesta", false]);
   es("y se guarda", [e.guardadas()[0].cuando, e.guardadas()[0].datos], ["Marzo", { moneda: "MXN", interes: "Usar una canción", cancion: "Dirt Surf", uso: "Serie, México, dos años" }]);
 });
 
@@ -225,6 +225,18 @@ await grupo("la moneda", async () => {
   const b = await abrir({ ...e, pestana: a.pestana, lengua: "nl-NL" }); es("si nadie la tocó, al volver sigue al idioma", [b.campo("empresa").value, b.campo("moneda").value], ["Foro", "EUR"]);
   await b.pon({ moneda: "USD" }); const c = await abrir({ ...e, pestana: b.pestana }); await c.idioma("fr"); es("y ya no cambia, ni al volver ni con el idioma", c.campo("moneda").value, "USD");
   await c.pon(LLENO); es("sale en el resumen si no hay cantidad", c.lista("#p-resumen dl").at(-1), ["Devise", "Dollars (USD)"]);
+});
+
+await grupo("cuándo paga, el presupuesto por día y una fecha por definir", async () => {
+  const e = entorno(), v = await abrir(e), nota = () => v.$("#p-plazo-nota").seVe;
+  const [en] = v.opciones("plazo").slice(1), dice = [nota()]; for (const x of v.opciones("plazo").slice(1)) { await v.pon({ plazo: x }); dice.push(nota()); }
+  es("la primera es como cobra el sitio; de las que no, avisa", [en, dice], ["Mitad al apartar, resto 7 días antes", [false, false, false, true, true, true, true, true]]);
+  await v.pon({ ...LLENO, plazo: en, presupuesto: "20000" }); await v.manda();
+  es("y el servidor la acepta", e.guardadas()[0].datos.plazo, en);
+  const b = await abrir(entorno()); const de = () => b.$("#p-presupuesto-d").textContent, uno = de(); await b.marca("modo", "varios"); const varios = de(); await b.marca("modo", "semana"); const semana = de(); await b.marca("modo", "sin");
+  es("con varios días se pide por día", [uno, varios, semana, de()], ["Presupuesto", "Presupuesto por día", "Presupuesto por día", "Presupuesto"]);
+  await b.pon({ empresa: "Foro", ciudad: "Mérida, México", cuando: "Primavera", nombre: "Ana Ruiz", correo: "ana@ejemplo.com" }); await b.manda();
+  es("sin día, no promete un enlace para apartarlo", b.dice("listo-sigue"), "Te mandamos el precio y todo lo que incluye. Cuando tengas el día, lo apartas en línea.");
 });
 
 await grupo("los días ocupados se avisan y no estorban", async () => {
@@ -272,14 +284,14 @@ await grupo("una fecha de dentro de muchos años", async () => {
 await grupo("el pago y la factura", async () => {
   const e = entorno(), v = await abrir(e);
   await v.pon({ ...LLENO, trato: "Porcentaje de la entrada", porciento: "140", boleto: "caro", factura: true }); await v.pon({ rfc: "xx", cp: "abc" }); await v.manda();
-  es("señala lo que no sirve", [v.faltan, v.dice("rfc-f"), v.dice("cp-f"), v.red.envios.length], [["porciento", "boleto", "rfc", "cp"], "El RFC lleva 12 o 13 letras y números. Si no tienes, déjalo en blanco.", "El código postal lleva 5 números.", 0]);
+  es("señala lo que no sirve", [v.faltan, v.dice("rfc-f"), v.dice("cp-f"), v.red.envios.length], [["porciento", "boleto", "rfc", "cp"], "El RFC lleva 12 o 13 letras y números. Si tu empresa es de otro país, cambia la moneda y no elijas uso del CFDI. Si no tienes, déjalo en blanco.", "El código postal lleva 5 números.", 0]);
   es("cada aviso está ligado a su campo", v.faltan.every((n) => v.campo(n).getAttribute("aria-describedby") === `p-${n}-f` && v.campo(n).getAttribute("aria-invalid") === "true"));
   await v.pon({ porciento: "30 %", boleto: "$1,250.50", rfc: "GALE 900101 AB1", cp: "71980" }); es("corregido, se quitan", v.faltan, []);
   await v.pon({ rfc: "", cp: "" }); await v.manda(); es("y nada de la factura es obligatorio", [v.enviado, e.guardadas()[0].datos.boleto, e.guardadas()[0].datos.porciento, v.lista("#p-listo-r").at(-1)], [true, "1,250.50 MXN", "30 %", ["Factura", "Sí"]]);
   const w = await abrir({ ...e, lengua: "nl-NL" }); await w.pon({ ...LLENO, empresa: "Zomerfest", factura: true });
   es("a un negocio de otro país no se le pide régimen ni CFDI", [w.pregunta.includes("regimen"), w.pregunta.includes("cfdi"), w.pregunta.includes("rfc")], [false, false, true]);
   await w.pon({ rfc: "x", cp: "1012 AB" }); await w.manda(); es("su número también se revisa", [w.faltan, w.dice("rfc-f")], [["rfc"], "Controleer het nummer. Heb je er geen, laat het dan leeg."]);
-  await w.pon({ moneda: "MXN" }); es("si cambia a pesos, el aviso también", [w.dice("rfc-f"), w.dice("cp-f")], ["Een RFC heeft 12 of 13 letters en cijfers. Heb je er geen, laat het dan leeg.", ""]); await w.pon({ moneda: "EUR" });
+  await w.pon({ moneda: "MXN" }); es("si cambia a pesos, el aviso también", [w.dice("rfc-f"), w.dice("cp-f")], ["Een RFC heeft 12 of 13 letters en cijfers. Komt je bedrijf uit een ander land, kies dan een andere valuta en geen CFDI-gebruik. Heb je er geen, laat het dan leeg.", ""]); await w.pon({ moneda: "EUR" });
   await w.pon({ rfc: "NL123456789B01" }); await w.manda(); es("y se guarda como es", [w.enviado, e.guardadas().at(-1).datos.rfc, e.guardadas().at(-1).datos.cp], [true, "NL123456789B01", "1012 AB"]);
 });
 

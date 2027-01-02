@@ -6,7 +6,7 @@
  *   2. Concilia: registra las propinas y los anticipos pagados cuyo aviso no llegó.
  *   3. Revisa las facturas vencidas, por si ya se pagaron, y avisa al teléfono de las que no.
  *   4. Vuelve a intentar las facturas del saldo que no pudieron salir.
- *   5. Borra las cotizaciones del panel que nadie pagó, 12 meses después de hechas y con la fecha pasada.
+ *   5. Borra las cotizaciones del panel que nadie pagó, 12 meses después de hechas: valen 30 días, así que ninguna se puede pagar ya.
  *   6. Borra lo personal que contestó Vicente en el cuestionario, en el plazo que se le prometió. Es lo único que no espera a la llave de Stripe.
  *
  * Borrar las reservas que nadie pagó (`limpiarReservas`) no espera a esto: corre en todas las visitas.
@@ -132,6 +132,6 @@ async function facturar(env, origen, fondo) {
 }
 
 /** Lo mismo que dice el aviso de privacidad: sin pago no hay nada que conservar. */
-const limpiarCotizaciones = (env, origen, fondo, hoy) => env.DB.prepare(
-  "DELETE FROM cotizaciones WHERE origen <> 'sitio' AND pago IS NULL AND estado IN ('pendiente','cancelada') AND fecha < ?1 AND creado < ?2",
-).bind(hoy, new Date(Date.now() - 365 * 86_400_000).toISOString()).run();
+const limpiarCotizaciones = (env) => env.DB.prepare(
+  "DELETE FROM cotizaciones WHERE origen <> 'sitio' AND pago IS NULL AND estado IN ('pendiente','cancelada') AND creado < ?1",
+).bind(new Date(Date.now() - 365 * 86_400_000).toISOString()).run();

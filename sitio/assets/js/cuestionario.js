@@ -37,7 +37,8 @@
   /* Respaldo en este teléfono. Otra ventana puede tener ahí lo suyo, así que cada quien toca solo sus preguntas. */
   const local = {
     leer() { try { return JSON.parse(localStorage.getItem(PENDIENTE)) || {}; } catch { return {}; } },
-    poner(v) { try { if (Object.keys(v).length) localStorage.setItem(PENDIENTE, JSON.stringify(v)); else localStorage.removeItem(PENDIENTE); } catch { /* sin almacenamiento: queda en memoria */ } },
+    cabe: true, // si este teléfono no deja guardar nada, lo escrito solo vive mientras la página siga abierta
+    poner(v) { try { if (Object.keys(v).length) localStorage.setItem(PENDIENTE, JSON.stringify(v)); else localStorage.removeItem(PENDIENTE); this.cabe = true; } catch { this.cabe = false; } },
     respaldar() { this.poner({ ...this.leer(), ...pendientes }); },
     quitar(ids) { const v = this.leer(); for (const id of ids) delete v[id]; this.poner(v); },
   };
@@ -58,7 +59,7 @@
   let dudoso = false; // falló un envío: antes del siguiente se vuelve a leer lo que tiene el servidor
   const hayPendientes = () => Object.keys(pendientes).length > 0;
   const estado = (texto, mal) => { const g = $("#guardado"); if (g.textContent !== texto) g.textContent = texto; g.classList.toggle("mal", !!mal); };
-  const SIN_RED = "Sin conexión. Lo que escribes se queda en este teléfono y se guarda solo cuando vuelva.";
+  const sinRed = () => (local.cabe ? "Sin conexión. Lo que escribes se queda en este teléfono y se guarda solo cuando vuelva." : "Sin conexión. No cierres esta página hasta que vuelva, para no perder lo que escribiste.");
   const avisa = (texto) => { if (falla.textContent !== texto) falla.textContent = texto; falla.hidden = !texto; };
   const sinAcceso = (r) => r.status === 401 || r.status === 404;
   /* Trae lo guardado; devuelve null si el enlace ya no sirve. */
@@ -84,7 +85,7 @@
     if (aqui == null) return alla; // la quitó aquí y la cambiaron allá: se queda lo escrito
     const p = VD_PREGUNTAS.find((x) => x.id === id), esLista = Array.isArray;
     if (esLista(aqui) && esLista(alla)) return juntarLista(esLista(base) ? base : [], aqui, alla);
-    if (typeof aqui === "string" && typeof alla === "string") return id[0] === "_" || aqui.includes(alla) ? aqui : alla.includes(aqui) ? alla : `${alla}\n${aqui}`.slice(0, LARGO);
+    if (typeof aqui === "string" && typeof alla === "string") return id[0] === "_" || aqui.includes(alla) ? aqui : alla.includes(aqui) ? alla : `${alla}\n${aqui}`;
     if (typeof aqui !== "object" || typeof alla !== "object" || ["confirma", "tabla"].includes(p?.tipo)) return aqui;
     const antes = base && typeof base === "object" ? base : {}, todo = {};
     for (const k of new Set([...Object.keys(alla), ...Object.keys(aqui)])) {
@@ -122,14 +123,15 @@
     const cambios = {}, vio = {};
     for (const [id, p] of Object.entries(lista)) {
       if (!vacia(id, p)) cambios[id] = completo(id, p.valor);
-      if (id[0] !== "_" && cambios[id] !== undefined && !R._guardadas?.includes(id)) vio[id] = p.antes.slice();
+      if (id[0] !== "_" && cambios[id] !== undefined && !p.encima) vio[id] = p.antes.slice();
       p.antes = [p.antes[0], ...p.antes.slice(1).slice(-2), p.valor]; // aunque no llegue la respuesta, pudo guardarse
     }
     return fetch("/api/cuestionario", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ cambios, vio, ...(fin && { terminado: true }) }), ...mas });
   }
   function cambio(id) {
     if (!pendientes[id] && igual(R[id] ?? null, servidor[id] ?? null)) return; // eligió otra vez lo mismo
-    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null], ...(pendientes[id]?.fallo && { fallo: true }) };
+    // Lo que contesta otra vez encima de algo que aquí no se ve cuenta como sin guardar hasta que el servidor diga que sí.
+    pendientes[id] = { valor: R[id] ?? null, antes: pendientes[id]?.antes || [servidor[id] ?? null], ...((pendientes[id]?.fallo || R._guardadas?.includes(id)) && { fallo: true }), ...((pendientes[id] ? pendientes[id].encima : R._guardadas?.includes(id)) && { encima: true }) };
     local.respaldar(); // aunque el teléfono cierre la página de golpe
     clearTimeout(espera); espera = setTimeout(guardar, 900);
   }
@@ -151,7 +153,7 @@
   }
   const fallaron = () => { for (const p of Object.values(pendientes)) p.fallo = true; local.respaldar(); };
   async function mandar(fin) {
-    const noSirvio = () => { fallaron(); estado("Falta guardar", true); avisa("Este enlace ya no sirve. Pídele otro a Emi, lo que escribiste sigue en este teléfono."); return false; };
+    const noSirvio = () => { fallaron(); estado("Falta guardar", true); avisa(`Este enlace ya no sirve. Pide otro a quien te lo pasó. ${local.cabe ? "Lo que escribiste sigue en este teléfono." : "No cierres esta página, para no perder lo que escribiste."}`); return false; };
     let lista, r;
     try {
       if (dudoso) { if (!await leerServidor()) return noSirvio(); if (conciliar(pendientes)) repintar(); }
@@ -162,7 +164,7 @@
       if (!r.ok) throw new Error(String(r.status));
     } catch {
       dudoso = true; fallaron();
-      estado("Falta guardar", true); avisa(SIN_RED);
+      estado("Falta guardar", true); avisa(sinRed());
       reintento = setTimeout(guardar, 8000);
       return false;
     }
@@ -178,7 +180,7 @@
         if (id === paso && !igual(valor, aqui)) { repintar(); cruzada = true; }
         continue;
       }
-      if (!vacia(id, p)) servidor[id] = p.valor;
+      if (!vacia(id, p) && !no_quitadas.includes(id)) servidor[id] = p.valor;
       // Si se siguió escribiendo mientras se guardaba, esa pregunta queda pendiente.
       if (pendientes[id] === p) delete pendientes[id]; else pendientes[id].antes = [p.valor];
     }
@@ -478,7 +480,7 @@
         h("ul", { class: "conocido" }, pide.map((x) => h("li", {}, x[0]))),
         h("div", { class: "acciones" }, h("a", { class: "boton", href: `https://wa.me/?text=${encodeURIComponent(mensaje)}`, target: "_blank", rel: "noopener" }, "Abrir WhatsApp"), h("button", { type: "button", class: "enlace", onclick: () => ir("revision") }, faltan > 1 ? `Contestar las ${faltan} que faltan` : faltan ? "Contestar la que falta" : "Ver mis respuestas")),
         h("p", { class: "nota" }, "Si alguien te busca por fuera, mándale tu página. Si te cambian o te cancelan un día, avísale a Emi ese mismo día."),
-        h("p", { class: "nota con-candado" }, candado(), R._borradas?.length && !R._guardadas?.length ? "Lo personal ya se borró." : borra ? `Lo personal ya no se abre y se borra a más tardar el ${dias(borra)}.` : "Lo personal ya no se abre con este enlace.")));
+        h("p", { class: "nota con-candado" }, candado(), R._borradas?.length && !R._guardadas?.length ? "Lo personal ya se borró." : `Lo personal${todas.some((x) => x.borra && aMedias(x, R)) ? " que terminaste" : ""} ya no se abre${borra ? ` y se borra a más tardar el ${dias(borra)}` : " con este enlace"}.`)));
     }
     if (paso === "revision" || paso === "partes") {
       const fin = paso === "revision", faltan = faltantes(); avance();
@@ -486,7 +488,7 @@
       if (R._paso !== "revision" && fin) { R._paso = "revision"; cambio("_paso"); }
       const abierta = todas.find((x) => x.id === (fin ? "" : iba))?.parte || faltan[0]?.parte;
       return pantalla({ avance: true, pie: true }, h("h1", {}, fin ? "Revisa y envía" : "Lo que llevas"), h("p", { class: "nota" }, fin && !faltan.length ? "Ya está todo. Toca una respuesta para cambiarla." : "Toca una respuesta para cambiarla."),
-        fin && todas.some((x) => x.borra && R[x.id] != null && contestada(x)) && h("p", { class: "nota con-candado" }, candado(), "Lo personal ya no se abre después de enviarlo."),
+        fin && todas.some((x) => x.borra && R[x.id] != null && contestada(x)) && h("p", { class: "nota con-candado" }, candado(), `Lo personal${faltan.some((x) => x.borra && R[x.id] != null) ? " que ya terminaste" : ""} no se abre después de enviarlo.`),
         h("form", { id: "pregunta", class: "revision", novalidate: true, onsubmit: (e) => { e.preventDefault(); if (!fin) return ir(todas.some((x) => x.id === iba) ? iba : "revision"); if (!faltan.length) return terminar(); ir(faltan[0].id, [["faltan"]]); } }, porPartes(abierta),
           fin && faltan.length > 0 && h("button", { type: "button", class: "enlace", onclick: terminar }, "Enviar así y terminar después")));
     }
@@ -525,7 +527,7 @@
       if (mandadas.length || !borra) borra = new Date(Date.now() + DIAS_PERSONAL * 864e5 - 216e5).toISOString().slice(0, 10); // día en México
       return ir("fin");
     }
-    falla.textContent = "No se pudo enviar. Tus respuestas siguen en este teléfono. Revisa la conexión e intenta de nuevo."; falla.hidden = false;
+    falla.textContent = `No se pudo enviar. ${local.cabe ? "Tus respuestas siguen en este teléfono." : "No cierres esta página, para no perder tus respuestas."} Revisa la conexión e intenta de nuevo.`; falla.hidden = false;
   }
   function ir(destino, de = [], reemplaza = false) {
     paso = destino; regreso = de;
@@ -566,7 +568,7 @@
     try {
       if (!await leerServidor()) return noSirve();
     } catch {
-      return pantalla({}, h("h1", {}, "No se pudieron abrir las preguntas"), h("div", { class: "pregunta" }, h("p", {}, "Revisa tu conexión. Lo que ya contestaste está guardado."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: abrir }, "Intentar de nuevo"))));
+      return pantalla({}, h("h1", {}, "No se pudieron abrir las preguntas"), h("div", { class: "pregunta" }, h("p", {}, "Revisa tu conexión. Lo que ya contestaste está guardado."), h("div", { class: "acciones" }, h("button", { type: "button", class: "boton", onclick: (e) => { const b = e.currentTarget; if (b.getAttribute("aria-busy")) return; b.setAttribute("aria-busy", "true"); abrir(); } }, "Intentar de nuevo"))));
     }
     // De lo personal que el servidor ya no enseña no se puede saber cuál es más nueva: vale la que está allá, salvo lo que aquí no se alcanzó a guardar.
     const respaldo = local.leer();
@@ -579,6 +581,6 @@
     history.replaceState({ paso, regreso }, "");
     pintar();
   }
-  function noSirve() { pantalla({}, h("h1", {}, "Este enlace no sirve"), h("div", { class: "pregunta" }, h("p", {}, "Puede que esté incompleto o que ya te hayan mandado otro más nuevo. Pide uno a quien te lo pasó."))); }
+  function noSirve() { pantalla({}, h("h1", {}, "Este enlace no sirve"), h("div", { class: "pregunta" }, h("p", {}, "Puede que esté incompleto, que ya se haya vencido o que te hayan mandado otro más nuevo. Pide uno a quien te lo pasó."))); }
   abrir();
 })();

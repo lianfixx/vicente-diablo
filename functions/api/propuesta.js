@@ -27,10 +27,10 @@ const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "
 /** Lo que se elige de una lista: otra cosa no salió de la página. Del SAT basta la clave (catálogos c_RegimenFiscal y c_UsoCFDI). */
 const LISTAS = {
   moneda: /^(MXN|USD|EUR)$/, orden: /^Sí$/, exclusividad: /^(Dos semanas|Un mes|Tres meses)$/,
-  plazo: /^(Todo antes|Mitad antes y mitad (ese día|después)|A (15|30|60) días)$/,
+  plazo: /^(Mitad al apartar, resto 7 días antes|Todo antes|Mitad antes y mitad (ese día|después)|A (15|30|60) días)$/,
   regimen: /^6(0[135678]|1[0-24-6]|2[0-6])\b/, cfdi: /^(G0[1-3]|I0[1-8]|D(0[1-9]|10)|S01|CP01|CN01)\b/,
 };
-/** RFC y código postal de México, o los de otro país, que solo se revisan por encima. La misma regla está en contrataciones.js. */
+/** RFC y código postal de México, o los de otro país, que solo se revisan por encima. La misma regla está en contrataciones.js y en contratar.js. */
 const FISCAL = {
   rfc: [/^[A-ZÑ&]{3,4}\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z\d]{2}[A\d]$/, /^(?=(.*\d){5})[A-Z\d][A-Z\d .\/-]{5,18}[A-Z\d]$/i],
   cp: [/^\d{5}$/, /^[A-Z\d][A-Z\d -]{1,8}[A-Z\d]$/i],
@@ -74,9 +74,8 @@ export const onRequestPost = manejar(async (contexto) => {
   const negocio = NEGOCIO.includes(para), { desde, hasta, porciento } = opcionales, hoy = hoyMexico(), tope = `${Number(hoy.slice(0, 4)) + ANIOS}${hoy.slice(4)}`;
   const parece = (f) => /^\d{4,6}-\d\d-\d\d$/.test(f || ""), malas = negocio && [desde, parece(p.cuando) && p.cuando].some((f) => f && !(fechaReal(f) && f > hoy && f <= tope));
   const sinFecha = negocio && hasta && !(fechaReal(hasta) && hasta <= tope && desde && hasta > desde), parte = porciento && !(/^\d{1,3}( ?%)?$/.test(porciento) && parseInt(porciento, 10) >= 1 && parseInt(porciento, 10) <= 100);
-  // En una fiesta los datos de la factura se escriben a mano y se guardan como vienen: su formulario no señala cuál está mal.
-  const fiscal = ["regimen", "cfdi", "rfc", "cp"], bienFiscal = (k) => (LISTAS[k] || FISCAL[k][mexicana ? 0 : 1]).test(o[k]);
-  const otros = [...Object.keys(LISTAS).filter((k) => o[k] && !fiscal.includes(k) && !LISTAS[k].test(o[k])), ...fiscal.filter((k) => o[k] && para !== "fiesta" && !bienFiscal(k)), o.boleto && !/^\d[\d.,]*( (MXN|USD|EUR))?$/.test(o.boleto) && "boleto"];
+  const fiscal = ["regimen", "cfdi", "rfc", "cp"], bienFiscal = (k) => (LISTAS[k] ? LISTAS[k].test(o[k]) : FISCAL[k][0].test(o[k]) || (!mexicana && FISCAL[k][1].test(o[k]))); // el RFC de aquí ya viene sin guiones
+  const otros = [...Object.keys(LISTAS).filter((k) => o[k] && !fiscal.includes(k) && !LISTAS[k].test(o[k])), ...fiscal.filter((k) => o[k] && !bienFiscal(k)), o.boleto && !/^\d[\d.,]*( (MXN|USD|EUR))?$/.test(o.boleto) && "boleto"];
   const digitos = p.telefono.replace(/\D/g, "").length;
   const campos = [
     !para && "para",

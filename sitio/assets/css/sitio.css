@@ -114,7 +114,7 @@ h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.05; }
 .pua[aria-pressed="true"] { color: #fff; }
 .pua[aria-pressed="true"]::before { background: var(--rojo); }
 .pua:active { translate: 0 4px; }
-.pua:focus-visible { outline-offset: -2px; }
+.pua:focus-visible { outline-offset: 2px; }
 #dar { width: 100%; max-width: 24rem; min-height: 3.6rem; margin-top: .75rem; font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.45rem; border-radius: 1rem; }
 #propina .nota { margin-top: .6rem; max-width: 24rem; text-align: center; font-size: .9375rem; line-height: 1.4; }
 #propina .nota a { display: inline-block; padding-block: .2rem; }
@@ -271,7 +271,7 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .calendario td { padding: 0; text-align: center; }
 .calendario button { width: 100%; height: 2.95rem; padding: 0; border: 1px solid transparent; border-radius: 1rem; background: none; background-clip: padding-box; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color .15s; }
 .calendario button:hover { background: var(--sal); }
-.calendario button[aria-disabled="true"] { color: #8D8085; font-weight: 450; cursor: not-allowed; }
+.calendario button[aria-disabled="true"] { color: #7C6F74; font-weight: 450; cursor: not-allowed; }
 .calendario button.ocupado { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--rojo); }
 .calendario button[aria-pressed="true"] { background: var(--rojo); color: #fff; }
 .cuando .nota { margin-top: .5rem; }
@@ -302,9 +302,6 @@ dialog.video::backdrop { background: rgb(31 11 18 / .82); }
 .cierre { display: grid; gap: .8rem; }
 .cierre .nota { max-width: 68ch; }
 #r-falla { margin-bottom: -1rem; }
-.plazos { display: grid; gap: .9rem; margin: .4rem 0 1rem; }
-.plazos dt { font-weight: 650; }
-.plazos dd { margin: 0; }
 
 /* ---------- Pie ---------- */
 .pie { position: relative; overflow-x: clip; display: grid; gap: .6rem 3rem; padding: 4rem var(--margen) 8rem; background: var(--tinta); color: #D9CBCF; font-size: 1rem; }
@@ -737,6 +734,7 @@ html { scroll-padding-bottom: 6rem; }
 .solicitud .campo :is(input, select, textarea):hover { border-color: var(--tinta); }
 .solicitud .campo textarea { field-sizing: content; }
 .solicitud .campo-ancho.nota { margin-bottom: 1.1rem; }
+.solicitud .datos { grid-auto-flow: dense; } /* el aviso de «Cuándo pagas» va a lo ancho y lo que sigue sube a su lado */
 .solicitud .datos .datos { margin-bottom: 0; }
 .resumen { padding: 1.2rem 1.3rem 1.3rem; border-radius: var(--radio); background: var(--sal); }
 .resumen h3 { font-family: var(--titular); font-weight: 400; font-stretch: 100%; font-size: 1.35rem; }
@@ -747,9 +745,6 @@ html { scroll-padding-bottom: 6rem; }
 .resumen dt { flex: 0 0 7.5rem; color: var(--gris); font-size: .95rem; }
 .resumen dd { flex: 1 1 9rem; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .resumen .nota { max-width: none; margin-top: .6rem; }
-.mas summary { width: fit-content; padding-block: .6rem; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; list-style: none; cursor: pointer; }
-.mas summary::-webkit-details-marker { display: none; }
-.mas summary:hover { color: var(--rojo); }
 #p-enviar { max-width: none; }
 #propuesta-forma > .nota { max-width: 68ch; margin-top: -.6rem; }
 .listo { grid-column: 1 / -1; }

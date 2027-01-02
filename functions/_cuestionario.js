@@ -1,7 +1,7 @@
 /*
  * Vicente Diablo · lo que se queda y lo que se borra de sus respuestas.
  *
- * En la pantalla se le promete que lo personal lo lee Claude, que no se publica, que se guarda en la cuenta de Emi sin
+ * En la pantalla se le promete que lo personal lo lee Claude, que no se publica tal cual, que se guarda en la cuenta de Emi sin
  * salirle en el panel ni al abrir el enlace, y que se borra de ahí a más tardar 60 días después de mandarlo. Cómo se lee, se usa y se
  * borra está en ia/CUESTIONARIO.md.
  * Lo personal solo se vuelve a abrir en el teléfono donde se escribió, y deja de abrirse al enviarlo.

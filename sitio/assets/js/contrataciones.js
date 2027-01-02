@@ -95,6 +95,8 @@
   const larga = (f, l, conAnio = true) => { const d = new Date(`${f}T12:00:00Z`), s = isNaN(d) ? f : new Intl.DateTimeFormat(l, { timeZone: "UTC", day: "numeric", month: "long", ...(conAnio && { year: "numeric" }) }).format(d); return /^fr/.test(l) ? s.replace(/^1 /, "1er ") : s; };
   const lista = (partes, l) => { try { return new Intl.ListFormat(l).format(partes); } catch { return partes.join(", "); } };
 
+  /** Con varios días, una cantidad sola no dice si es por día o por todos: se pide por día. */
+  const porDia = () => para() !== "disquera" && /varios|semana/.test(elegido("modo"));
   /** El 4 de enero de 2027 fue lunes: de ahí salen los nombres de los días en cada idioma. */
   const unDiaDe = (i) => `2027-01-${String(4 + i).padStart(2, "0")}`;
   /** ¿Ese día es de los que marcó? */
@@ -118,6 +120,7 @@
     valen.forEach((o) => { o.textContent = t(o.dataset.t); });
     const parte = sirve("trato") && /orcentaje/.test(trato.value);
     ver("porciento", parte); ver("boleto", parte && !/venta/.test(trato.value));
+    campo("plazo-nota").hidden = !sirve("plazo") || !/^(Mitad antes|A )/.test(valor("plazo")); // en línea solo se cobra antes del evento
     ver("orden-c", /casino|marca|gobierno/.test(p));
     // El régimen y el uso del CFDI son de una factura mexicana. En español se quedan aunque elija dólares: puede ser un hotel de aquí.
     const deAqui = VD.idioma === "es" || campo("moneda").value === "MXN";
@@ -134,6 +137,7 @@
     acomodar();
     const texto = (n, claveTexto) => { $(`#p-${n}-d`).textContent = t(claveTexto); };
     texto("empresa", `sol.empresa.${p}`); texto("desde", modo === "uno" ? "sol.desde.uno" : "sol.desde"); texto("cuando", p === "disquera" ? "sol.cuando.disquera" : "sol.cuando");
+    texto("presupuesto", porDia() ? "sol.presupuesto.dia" : "sol.presupuesto"); $("#p-listo-sigue").textContent = t(modo === "sin" ? "sol.listo.sigue.sin" : "sol.listo.sigue");
     const pide = (n, falta) => { campo(n).setAttribute("aria-required", String(falta)); $(".opcional", campo(n).closest(".campo")).hidden = falta; };
     pide("hasta", modo === "varios"); pide("cuando", p !== "disquera");
     $("#sol-t").textContent = segun("sol.titulo"); $("#g-evento").textContent = segun("sol.evento"); $("#p-resumen-t").textContent = segun("sol.resumen");
@@ -180,7 +184,7 @@
         ...["espacio", "sonido", "hospedaje", "imagen"].map((n) => [`sol.res.${n}`, visto(n)]), ["sol.res.exclusividad", valor("exclusividad") && visto("exclusividad")],
         ["sol.res.pago", junta(trato, trato ? minuscula(plazo) : plazo)],
       ]),
-      ["sol.presupuesto", dinero("presupuesto")], ["sol.moneda", monedaTocada && !dinero("presupuesto") && !dinero("boleto") && visto("moneda")],
+      [porDia() ? "sol.presupuesto.dia" : "sol.presupuesto", dinero("presupuesto")], ["sol.moneda", monedaTocada && !dinero("presupuesto") && !dinero("boleto") && visto("moneda")],
       ["sol.res.orden", sirve("orden") && campo("orden").checked && t("sol.si")], ["sol.res.factura", campo("factura").checked && (fiscales || t("sol.si"))],
     ].filter(([, v]) => v);
   }
@@ -199,7 +203,8 @@
   const ningunoCae = () => { const de = valor("desde"), a = valor("hasta"); if (!a || mal.desde() || mal.hasta()) return false; for (let i = 0; i < 7 && diaMas(de, i) <= a; i += 1) if (caeEn(diaMas(de, i))) return false; return true; };
   /** El número fiscal de otro país cambia de forma en cada uno: basta con que lo parezca. */
   const FISCAL = { rfc: [/^[A-ZÑ&]{3,4}\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z\d]{2}[A\d]$/, /^(?=(.*\d){5})[A-Z\d][A-Z\d .\/-]{5,18}[A-Z\d]$/i], cp: [/^\d{5}$/, /^[A-Z\d][A-Z\d -]{1,8}[A-Z\d]$/i] };
-  const fiscalMal = (n) => () => Boolean(valor(n)) && !FISCAL[n][mexicana() ? 0 : 1].test(valor(n));
+  const deAqui = (n) => FISCAL[n][0].test(n === "rfc" ? valor(n).replace(/[\s-]/g, "").toUpperCase() : valor(n));
+  const fiscalMal = (n) => () => Boolean(valor(n)) && !deAqui(n) && (mexicana() || !FISCAL[n][1].test(valor(n)));
   const mal = {
     empresa: corto("empresa"), interes: () => sirve("interes") && !valor("interes"), ciudad: corto("ciudad"),
     dias: () => sirve("dias") && (!dias().length || ningunoCae()),

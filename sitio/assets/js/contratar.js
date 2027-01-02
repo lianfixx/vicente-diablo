@@ -14,7 +14,7 @@
   if (/^(marca|festival)$/.test(VD.consulta.get("quien"))) { location.replace(`/contrataciones/?para=${VD.consulta.get("quien")}`); return; }
   const FORMATOS = ["solo", "duo", "trio", "banda"];
   const ZONA = { es: "costa", en: "costa", nl: "europa", fr: "europa" };
-  const CAMPOS = ["lugar", "hora", "nombre", "correo", "telefono", "acepto"], PEDIR = CAMPOS.slice(0, -1);
+  const CAMPOS = ["lugar", "hora", "nombre", "correo", "telefono", "acepto"], DE_FACTURA = ["rfc", "cp"], PEDIR = [...CAMPOS.slice(0, -1), ...DE_FACTURA];
   const FISCAL = ["razon", "rfc", "regimen", "cp", "cfdi"]; // los mismos datos que pide /contrataciones/
   const campo = (n) => document.getElementById(`r-${n}`);
   const boton = $("#r-pagar"), falla = $("#r-falla"), aviso = $("#trato-aviso"), cuentas = $("#trato-cuentas"), sinDia = $("#r-dia"), enEuropa = $("#r-temporada");
@@ -134,7 +134,7 @@
 
   /* ---------- Pantalla ---------- */
   /** Lo que falta o no se puede del día se dice junto al calendario, que es donde se corrige. */
-  const decirDia = (claveTexto) => { sinDia.textContent = claveTexto ? t(claveTexto) : ""; sinDia.dataset.clave = claveTexto; sinDia.hidden = !claveTexto; };
+  const decirDia = (claveTexto) => { sinDia.dataset.clave = claveTexto; sinDia.hidden = !claveTexto; sinDia.textContent = claveTexto ? t(claveTexto) : ""; }; // primero a la vista: así lo lee un lector de pantalla
   /** Lo pedido en un renglón: es lo que se repite al confirmar. */
   const enUnRenglon = () => `${[t(`formato.${elegido("formato")}`), campo("lugar").value.trim(), fecha && enPalabras(fecha, { day: "numeric", month: "long", year: "numeric" }), campo("hora").value, campo("factura").checked && t("contratar.confactura")].filter(Boolean).join(", ")}.`;
   function pintar() {
@@ -172,9 +172,7 @@
     campo("telefono").setAttribute("aria-required", String(linea));
     boton.classList.toggle("quieto", linea && !fecha);
     boton.setAttribute("aria-busy", String(enviando));
-    $("#r-quien").textContent = [t("contratar.quien", { domicilio: estado.domicilio || "Puerto Escondido, Oaxaca, México" }), estado.telefono && t("contratar.quien.tel", { telefono: estado.telefono })].filter(Boolean).join(" ");
-    $("#r-nota").textContent = t(linea ? "contratar.nota" : "contratar.nota.pide");
-    $("#r-listo-r").textContent = enUnRenglon(); $("#r-listo-p").textContent = t("contratar.listo.p", { correo: campo("correo").value.trim() }); // la confirmación también cambia de idioma
+    $("#r-listo-r").textContent = enUnRenglon(); $("#r-listo-p").textContent = t(fecha ? "contratar.listo.p" : "contratar.listo.p.sin", { correo: campo("correo").value.trim() }); // la confirmación también cambia de idioma
   }
   function decir(claveTexto) {
     falla.textContent = claveTexto ? t(claveTexto) : ""; falla.dataset.clave = claveTexto; falla.hidden = !claveTexto;
@@ -183,13 +181,18 @@
   }
   function marcar(n, mal) {
     const p = document.getElementById(`r-${n}-f`), c = campo(n);
-    c.setAttribute("aria-invalid", String(mal)); p.textContent = mal ? t(`contratar.falta.${n}`) : ""; p.hidden = !mal;
+    c.setAttribute("aria-invalid", String(mal)); p.textContent = mal ? t(`contratar.falta.${n}${DE_FACTURA.includes(n) && !mexicana() ? ".otro" : ""}`) : ""; p.hidden = !mal;
   }
-  /** El número como se manda, o "" si le falta la clave de país. Diez dígitos en español son de México; el servidor solo cuenta dígitos. */
+  /** El RFC y el código postal de una factura mexicana, o los de otro país, que solo se revisan por encima. Es la misma regla de contrataciones.js y del servidor. */
+  const FORMA = { rfc: [/^[A-ZÑ&]{3,4}\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[A-Z\d]{2}[A\d]$/, /^(?=(.*\d){5})[A-Z\d][A-Z\d .\/-]{5,18}[A-Z\d]$/i], cp: [/^\d{5}$/, /^[A-Z\d][A-Z\d -]{1,8}[A-Z\d]$/i] };
+  const mexicana = () => (!cuentas.hidden && VD.moneda === "mxn") || Boolean(campo("regimen").value || campo("cfdi").value);
+  const deAqui = (n, v) => FORMA[n][0].test(n === "rfc" ? v.replace(/[\s-]/g, "").toUpperCase() : v);
+  const fiscalMal = (n) => { const v = campo(n).value.trim(); return !$("#r-fiscal").hidden && Boolean(v) && !deAqui(n, v) && (mexicana() || !FORMA[n][1].test(v)); };
+  /** El número como se manda, o "" si le falta la clave de país. Diez dígitos en español, para una fiesta en México, son de México; el servidor solo cuenta dígitos. */
   function telefono() {
     const v = campo("telefono").value.trim(), n = v.replace(/\D/g, "");
     if (/^(\+|00)/.test(v)) return n.length >= 8 && n.length <= 15 ? v : "";
-    if (n.length === 10 && VD.idioma === "es" && n[0] !== "0") return `+52 ${v}`;
+    if (n.length === 10 && VD.idioma === "es" && /^(costa|mexico)$/.test(elegido("region")) && n[0] !== "0") return `+52 ${v}`;
     return n.length >= 11 && n.length <= 15 && n[0] !== "0" ? `+${n}` : "";
   }
   const mal = {
@@ -197,8 +200,9 @@
     hora: () => campo("hora").validity.badInput,
     telefono: () => !telefono() && (enLinea() || Boolean(campo("telefono").value.trim())), // para pedir el precio basta el correo
     correo: () => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(campo("correo").value.trim()), acepto: () => !campo("acepto").checked,
+    rfc: () => fiscalMal("rfc"), cp: () => fiscalMal("cp"),
   };
-  CAMPOS.forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
+  [...CAMPOS, ...DE_FACTURA].forEach((n) => campo(n).addEventListener("input", () => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, mal[n]()); }));
   // Con algo ya elegido o escrito, cambiar de idioma no mueve la zona ni, con ella, el precio.
   forma.addEventListener("input", () => { zonaTocada = true; guardar(); });
   forma.addEventListener("change", (e) => {
@@ -211,7 +215,7 @@
   /** Una clave por intento: si se pulsa dos veces o se vuelve de Stripe, el servidor reconoce que es la misma reserva. */
   const nuevaClave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   /** Quien quiere factura o algo distinto cambia el pago por una cotización, y puede volver. */
-  cotizar.addEventListener("click", () => { pidiendo = !pidiendo; decir(""); decirDia(""); CAMPOS.forEach((n) => marcar(n, false)); pintar(); guardar(); campo("lugar").focus({ preventScroll: true }); $(".datos", forma).closest(".paso").scrollIntoView({ block: "start" }); });
+  cotizar.addEventListener("click", () => { pidiendo = !pidiendo; decir(""); decirDia(""); [...CAMPOS, ...DE_FACTURA].forEach((n) => marcar(n, false)); pintar(); guardar(); campo("lugar").focus({ preventScroll: true }); $(".datos", forma).closest(".paso").scrollIntoView({ block: "start" }); });
 
   /** Pide el precio o una cotización: las opciones viajan en español porque quien las lee es Vicente. */
   const EN_ESPANOL = { costa: "Costa de Oaxaca", mexico: "Otra parte de México", europa: "Europa", otro: "Otro país", solo: "Vicente solo", duo: "A dúo", trio: "En trío", banda: "Con banda" };
@@ -318,6 +322,6 @@
     pintar();
     if (!falla.hidden) decir(falla.dataset.clave);
     if (!sinDia.hidden) decirDia(sinDia.dataset.clave);
-    CAMPOS.forEach((n) => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, true); });
+    [...CAMPOS, ...DE_FACTURA].forEach((n) => { if (campo(n).getAttribute("aria-invalid") === "true") marcar(n, true); });
   });
 })();

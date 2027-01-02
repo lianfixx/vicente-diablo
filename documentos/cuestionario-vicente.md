@@ -90,7 +90,7 @@ Marca todo lo que ofreces.
 - En dúo ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
 - En trío ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
 - Con banda ☐ Voz   ☐ Guitarra   ☐ Bajo   ☐ Percusiones   ☐ Batería   ☐ Acordeón   ☐ Teclado   ☐ Metales
-- ¿Cuántos son en la banda, contándote? ☐ 4   ☐ 5   ☐ 6   ☐ 7   ☐ 8 o más
+- ¿Cuántos son en la banda, contándote? ☐ 4   ☐ 5   ☐ 6   ☐ 7   ☐ 8 o más ______
 - Con banda te anunciamos como ☐ Vicente Diablo   ☐ Maíz d’Elvis   ☐ Diablo con Manteca   ☐ Maíz d’Elvis en la costa y Diablo con Manteca en Mallorca
 
 <sub>Se usa en: Formatos de la portada y del panel, contrato, lista técnica.</sub>
@@ -327,7 +327,7 @@ Para cuidarte de quien se tarda o no paga.
 
 *Personal*
 
-Con esto revisamos que tus precios no te dejen perdiendo.
+Con esto revisamos que no salgas perdiendo.
 
 - Te fijas en ☐ Cuánta gente va   ☐ Qué tan lejos es   ☐ Cuántos músicos llevo   ☐ Quién me contrata   ☐ La temporada   ☐ Lo que pueden pagar   ☐ Siempre cobro lo mismo
 - De lo que cobras, tú pagas ☐ A los músicos   ☐ Al del sonido   ☐ Renta de equipo   ☐ Gasolina o boletos   ☐ Hospedaje y comidas   ☐ Impuestos   ☐ Nada de esto
@@ -401,7 +401,7 @@ Así nadie lo discute esa noche. En todo México cuesta lo mismo.
 - ☐ No hago visitas cortas
 
 - ¿Cuánto duran? ☐ 30 minutos   ☐ 45 minutos   ☐ 1 hora
-- Solo, en la costa (deja vacío como no vayas) $ ____________
+- Solo, en la costa (deja vacío lo que no ofrezcas) $ ____________
 - Dúo, en la costa $ ____________
 - Trío, en la costa $ ____________
 - Si no hay dónde conectarse ☐ Canto sin bocina   ☐ Llevo bocina de pila   ☐ Necesito un contacto
@@ -847,7 +847,7 @@ Para buscarte fechas donde ya vas a estar.
 
 ### 55. ¿Dónde te encontramos?
 
-No sale en tu página. Solo se le da a quien ya te contrató.
+No sale en tu página.
 
 - WhatsApp ______________________________
 - Correo ______________________________
@@ -942,7 +942,7 @@ Es lo primero que pregunta una disquera o quien quiere usar una.
 
 *Solo si te interesa grabar, escribir, cine o disquera*
 
-Con lo que dirías que sí. Deja vacío lo que no ofrezcas.
+Por cuánto dirías que sí. Deja vacío lo que no ofrezcas.
 
 - Cantar o tocar en la canción de otro $ ____________
 - Escribir una canción por encargo $ ____________

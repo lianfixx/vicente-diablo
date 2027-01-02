@@ -28,13 +28,14 @@
   }
   const decir = (texto) => { const v = $("#voz"); v.textContent = ""; setTimeout(() => { v.textContent = texto; }, 60); };
 
-  const LOCAL = { es: "es-MX", en: "en-GB", nl: "nl-NL", fr: "fr-FR" };
+  const LOCAL = { es: "es-MX", en: "en-US", nl: "nl-NL", fr: "fr-FR" };
   const cifra = (centavos, idioma = "es") => new Intl.NumberFormat(LOCAL[idioma], { minimumFractionDigits: centavos % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centavos / 100);
   function dinero(centavos, moneda, idioma = "es") {
-    const n = cifra(centavos, idioma);
-    if (moneda === "usd") return `US$${n}`;
-    if (moneda === "eur") return idioma === "fr" ? `${n} €` : `€${n}`;
-    return `$${n}\u00a0MXN`;
+    const n = cifra(centavos, idioma); // en otro idioma va en un mensaje al cliente: igual que en su cotización (cotizacion.js)
+    const s = moneda === "eur" ? "€" : moneda === "usd" ? (idioma === "fr" ? "$US" : "US$") : idioma === "es" ? "$" : idioma === "fr" ? "$MX" : "MX$";
+    if (idioma === "fr") return `${n}\u00a0${s}`;
+    if (idioma === "nl") return `${s}\u00a0${n}`;
+    return `${s}${n}${moneda === "mxn" && idioma === "es" ? "\u00a0MXN" : ""}`;
   }
   /* «1,200.50» → 120050; null si no se entiende como cantidad. */
   function centavos(texto) {
@@ -82,7 +83,7 @@
    * Si trae «+» o «00», la clave ya viene. Vacío si no parece un número completo: mejor elegir el contacto que escribirle a otra persona.
    */
   function numeroWhatsapp(telefono) {
-    const s = String(telefono || "").replace(/\(0\)/g, ""), n = s.replace(/\D/g, "");
+    const s = String(telefono || "").replace(/\(0\)/g, "").replace(/[\s,;(]*(?<![a-z])(ext(ensi[oó]n)?|int|x|#)[.:]?\s*\d{1,6}\)?\s*$/i, ""), n = s.replace(/\D/g, "");
     if (s.includes("+") || n.startsWith("00")) return n.replace(/^0+/, "");
     if (n.startsWith("0") || n.length < 10) return "";
     return n.length === 10 ? `52${n}` : n;
@@ -320,55 +321,55 @@
     return c.vale && c.caducada ? [`Venció el ${fechaCorta(c.vale)} sin que pagara`, "apagado"] : ["Falta que pague el anticipo", ""];
   }
   const MENSAJES = {
-    es: { nueva: "Hola, {nombre}. Esta es la cotización de Vicente Diablo para el {fecha}. Ahí ves el detalle y puedes apartar la fecha: {url}",
-      recordar: "Hola, {nombre}. Tu fecha con Vicente Diablo, el {fecha}, se aparta con el anticipo de {monto}. Puedes pagarlo aquí: {url}",
-      saldo: "Hola, {nombre}. El saldo de {monto} de la presentación de Vicente Diablo vence el {vence}. Puedes pagarlo aquí: {url}",
-      saldoVencido: "Hola, {nombre}. El saldo de {monto} de la presentación de Vicente Diablo venció el {vence}. Puedes pagarlo aquí: {url}",
+    es: { nueva: "Hola, {nombre}. Esta es la cotización de Vicente Diablo para el {fecha}. Ahí ves el detalle y puedes apartar la fecha. {url}",
+      recordar: "Hola, {nombre}. Tu fecha con Vicente Diablo, el {fecha}, se aparta con el anticipo de {monto}. Puedes pagarlo aquí. {url}",
+      saldo: "Hola, {nombre}. El saldo de {monto} de la presentación de Vicente Diablo vence el {vence}. Puedes pagarlo aquí. {url}",
+      saldoVencido: "Hola, {nombre}. El saldo de {monto} de la presentación de Vicente Diablo venció el {vence}. Puedes pagarlo aquí. {url}",
       saldoFuera: "Hola, {nombre}. Falta el saldo de {monto} de la presentación de Vicente Diablo, que se paga a más tardar el {vence}. Aquí ves el detalle. {url}",
-      sitio: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. La fecha se aparta con el anticipo de {monto}. Si tienes alguna duda, escríbenos por aquí. Puedes terminar tu reserva en este enlace: {url}",
+      sitio: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. La fecha se aparta con el anticipo de {monto}. Si tienes alguna duda, escríbenos por aquí. Puedes terminar tu reserva en este enlace. {url}",
       caducada: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. Tu reserva quedó sin pagar y su enlace ya no sirve. ¿Quieres que te mandemos una cotización nueva?",
       vencida: "Hola, {nombre}. La cotización de Vicente Diablo para el {fecha} ya venció. ¿Quieres que te mandemos una nueva?",
       pagada: "Hola, {nombre}. Tu pago llegó y Vicente Diablo ya tiene apartado el {fecha} para ti. Si quieres contarnos algo más del evento, escríbenos por aquí.",
-      cambio: "Hola, {nombre}. La presentación de Vicente Diablo quedó para el {fecha}{hora}, en {lugar}. Lo que ya pagaste se conserva. Aquí ves el detalle: {url}",
+      cambio: "Hola, {nombre}. La presentación de Vicente Diablo quedó para el {fecha}{hora}, en {lugar}. Lo que ya pagaste se conserva. Aquí ves el detalle. {url}",
       cancelada: "Hola, {nombre}. La presentación de Vicente Diablo del {fecha} quedó cancelada. Aquí ves el detalle y qué pasa con lo que pagaste. {url}",
       otraFecha: "Hola, {nombre}. Gracias por querer a Vicente Diablo en tu evento del {fecha}. Esa fecha ya no está disponible. ¿Quieres que busquemos otra?",
       otroDia: "Hola, {nombre}. Uno de los días que pediste con Vicente Diablo ya no está disponible. ¿Quieres que busquemos otro?" },
-    en: { nueva: "Hello, {nombre}. This is the Vicente Diablo quote for {fecha}. You can see the details and hold the date here: {url}",
-      recordar: "Hello, {nombre}. Your date with Vicente Diablo, {fecha}, is held once the {monto} deposit is paid. You can pay it here: {url}",
-      saldo: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance is due by {vence}. You can pay it here: {url}",
-      saldoVencido: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance was due on {vence}. You can pay it here: {url}",
+    en: { nueva: "Hello, {nombre}. This is the Vicente Diablo quote for {fecha}. You can see the details and hold the date here. {url}",
+      recordar: "Hello, {nombre}. Your date with Vicente Diablo, {fecha}, is held once the {monto} deposit is paid. You can pay it here. {url}",
+      saldo: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance is due by {vence}. You can pay it here. {url}",
+      saldoVencido: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance was due on {vence}. You can pay it here. {url}",
       saldoFuera: "Hello, {nombre}. The {monto} balance for Vicente Diablo’s performance is still open, and it’s due by {vence}. You can see the details here. {url}",
-      sitio: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. The date is held once the {monto} deposit is paid. If you have any questions, just write here. You can finish your booking at this link: {url}",
+      sitio: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. The date is held once the {monto} deposit is paid. If you have any questions, just write here. You can finish your booking at this link. {url}",
       caducada: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. Your booking wasn’t paid and its link no longer works. Would you like us to send you a new quote?",
       vencida: "Hello, {nombre}. The Vicente Diablo quote for {fecha} has expired. Would you like us to send you a new one?",
       pagada: "Hello, {nombre}. Your payment arrived and Vicente Diablo is holding {fecha} for you. If there’s anything else we should know about the event, just write here.",
-      cambio: "Hello, {nombre}. Vicente Diablo’s performance is now set for {fecha}{hora}, {lugar}. What you’ve already paid still counts. You can see the details here: {url}",
-      cancelada: "Hello, {nombre}. Vicente Diablo’s performance on {fecha} has been cancelled. Here you can see the details and what happens with what you paid. {url}",
+      cambio: "Hello, {nombre}. Vicente Diablo’s performance is now set for {fecha}{hora}, {lugar}. What you’ve already paid still counts. You can see the details here. {url}",
+      cancelada: "Hello, {nombre}. Vicente Diablo’s performance on {fecha} has been canceled. Here you can see the details and what happens with what you paid. {url}",
       otraFecha: "Hello, {nombre}. Thank you for wanting Vicente Diablo at your event on {fecha}. That date is no longer available. Would you like us to look for another one?",
       otroDia: "Hello, {nombre}. One of the days you asked for with Vicente Diablo is no longer available. Would you like us to look for another one?" },
-    nl: { nueva: "Hallo {nombre}. Dit is de offerte van Vicente Diablo voor {fecha}. Hier zie je de details en kun je de datum vastleggen: {url}",
-      recordar: "Hallo {nombre}. Je datum met Vicente Diablo, {fecha}, ligt vast zodra de aanbetaling van {monto} binnen is. Je betaalt hier: {url}",
-      saldo: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo betaal je uiterlijk {vence}. Dat kan hier: {url}",
-      saldoVencido: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo had op {vence} betaald moeten zijn. Betalen kan hier: {url}",
+    nl: { nueva: "Hallo {nombre}. Dit is de offerte van Vicente Diablo voor {fecha}. Hier zie je de details en kun je de datum vastleggen. {url}",
+      recordar: "Hallo {nombre}. Je datum met Vicente Diablo, {fecha}, ligt vast zodra de aanbetaling van {monto} binnen is. Je betaalt hier. {url}",
+      saldo: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo betaal je uiterlijk {vence}. Dat kan hier. {url}",
+      saldoVencido: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo had op {vence} betaald moeten zijn. Betalen kan hier. {url}",
       saldoFuera: "Hallo {nombre}. Het restbedrag van {monto} voor het optreden van Vicente Diablo staat nog open. Je betaalt het uiterlijk {vence}. Hier zie je de details. {url}",
-      sitio: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. De datum ligt vast zodra de aanbetaling van {monto} binnen is. Heb je een vraag, stel die gerust hier. Je rondt je boeking af via deze link: {url}",
+      sitio: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. De datum ligt vast zodra de aanbetaling van {monto} binnen is. Heb je een vraag, stel die gerust hier. Je rondt je boeking af via deze link. {url}",
       caducada: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. Je boeking is niet betaald en de link werkt niet meer. Zullen we je een nieuwe offerte sturen?",
       vencida: "Hallo {nombre}. De offerte van Vicente Diablo voor {fecha} is verlopen. Zullen we je een nieuwe sturen?",
       pagada: "Hallo {nombre}. Je betaling is binnen en Vicente Diablo houdt {fecha} voor je vrij. Wil je nog iets over het evenement vertellen, stuur dan gerust een bericht.",
-      cambio: "Hallo {nombre}. Het optreden van Vicente Diablo staat nu op {fecha}{hora}, {lugar}. Wat je al hebt betaald, blijft staan. Hier zie je de details: {url}",
+      cambio: "Hallo {nombre}. Het optreden van Vicente Diablo staat nu op {fecha}{hora}, {lugar}. Wat je al hebt betaald, blijft staan. Hier zie je de details. {url}",
       cancelada: "Hallo {nombre}. Het optreden van Vicente Diablo op {fecha} gaat niet door. Hier zie je de details en wat er met je betaling gebeurt. {url}",
       otraFecha: "Hallo {nombre}. Leuk dat je Vicente Diablo op {fecha} wilt laten spelen. Die datum is niet meer vrij. Zullen we samen een andere zoeken?",
       otroDia: "Hallo {nombre}. Een van de dagen die je met Vicente Diablo wilde, is niet meer vrij. Zullen we samen een andere zoeken?" },
-    fr: { nueva: "Bonjour {nombre}. Voici le devis de Vicente Diablo pour le {fecha}. Vous y trouvez le détail et vous pouvez réserver la date : {url}",
-      recordar: "Bonjour {nombre}. Votre date avec Vicente Diablo, le {fecha}, est réservée dès que l’acompte de {monto} est payé. Vous pouvez le payer ici : {url}",
-      saldo: "Bonjour {nombre}. Le solde de {monto} pour le concert de Vicente Diablo est à payer au plus tard le {vence}. Vous pouvez le payer ici : {url}",
-      saldoVencido: "Bonjour {nombre}. Le solde de {monto} pour le concert de Vicente Diablo était à payer au plus tard le {vence}. Vous pouvez le payer ici : {url}",
+    fr: { nueva: "Bonjour {nombre}. Voici le devis de Vicente Diablo pour le {fecha}. Vous y trouvez le détail et vous pouvez réserver la date. {url}",
+      recordar: "Bonjour {nombre}. Votre date avec Vicente Diablo, le {fecha}, est réservée dès que l’acompte de {monto} est payé. Vous pouvez le payer ici. {url}",
+      saldo: "Bonjour {nombre}. Le solde de {monto} pour le concert de Vicente Diablo est à payer au plus tard le {vence}. Vous pouvez le payer ici. {url}",
+      saldoVencido: "Bonjour {nombre}. Le solde de {monto} pour le concert de Vicente Diablo était à payer au plus tard le {vence}. Vous pouvez le payer ici. {url}",
       saldoFuera: "Bonjour {nombre}. Il reste le solde de {monto} pour le concert de Vicente Diablo, à payer au plus tard le {vence}. Vous trouvez le détail ici. {url}",
-      sitio: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à votre événement du {fecha}. La date est réservée dès que l’acompte de {monto} est payé. Si vous avez une question, écrivez-nous ici. Vous pouvez terminer votre réservation avec ce lien : {url}",
+      sitio: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à votre événement du {fecha}. La date est réservée dès que l’acompte de {monto} est payé. Si vous avez une question, écrivez-nous ici. Vous pouvez terminer votre réservation avec ce lien. {url}",
       caducada: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à votre événement du {fecha}. Votre réservation n’a pas été payée et son lien ne fonctionne plus. Voulez-vous que nous vous envoyions un nouveau devis ?",
       vencida: "Bonjour {nombre}. Le devis de Vicente Diablo pour le {fecha} a expiré. Voulez-vous que nous vous en envoyions un nouveau ?",
       pagada: "Bonjour {nombre}. Votre paiement est arrivé et Vicente Diablo vous réserve le {fecha}. Si vous voulez nous en dire plus sur l’événement, écrivez-nous ici.",
-      cambio: "Bonjour {nombre}. Le concert de Vicente Diablo est maintenant prévu le {fecha}{hora}, {lugar}. Ce que vous avez déjà payé reste valable. Vous trouvez le détail ici : {url}",
+      cambio: "Bonjour {nombre}. Le concert de Vicente Diablo est maintenant prévu le {fecha}{hora}, {lugar}. Ce que vous avez déjà payé reste valable. Vous trouvez le détail ici. {url}",
       cancelada: "Bonjour {nombre}. Le concert de Vicente Diablo du {fecha} est annulé. Vous trouvez ici le détail et ce que devient ce que vous avez payé. {url}",
       otraFecha: "Bonjour {nombre}. Merci de vouloir Vicente Diablo à votre événement du {fecha}. Cette date n’est plus disponible. Voulez-vous que nous en cherchions une autre ?",
       otroDia: "Bonjour {nombre}. L’un des jours que vous vouliez avec Vicente Diablo n’est plus disponible. Voulez-vous que nous en cherchions un autre ?" },
@@ -439,7 +440,7 @@
   }
   /* Lo que conviene tener antes de cobrarle a alguien de verdad. No impide encender, pero se dice. */
   function faltaAntesDeCobrar() {
-    const q = D.cuestionario, r = q?.respuestas || {};
+    const q = D.cuestionario, r = q?.respuestas || {}, descuenta = (Array.isArray(r.rebaja?.ops) ? r.rebaja.ops : []).filter((x) => x !== "Ninguno").map((x) => x.charAt(0).toLowerCase() + x.slice(1));
     return [
       !q?.terminado ? "Vicente no ha mandado el cuestionario." : ["trato", "trato_cancelas", "tabla", "permiso"].some((k) => r[k]?.ok !== true) && "Vicente no ha aceptado todo lo del cuestionario.",
       // La reserva en línea no conoce estas reglas suyas: mientras tanto, se dicen y se cuidan a mano.
@@ -447,6 +448,9 @@
       r.ritmo?.semana?.length > 0 && !r.ritmo.semana.includes("Ninguno") && `Vicente no toca en ${VD_REGLAS.unir(r.ritmo.semana.map((x) => x.toLowerCase()))}. Bloquea esos días en la agenda.`,
       r.ritmo?.fijas?.length > 0 && !r.ritmo.fijas.includes("Ninguno") && "Vicente ya toca cada semana en algún lugar. Bloquea esos días en la agenda.",
       r.fechas_altas?.ops?.length > 0 && !r.fechas_altas.ops.includes("Ninguna") && "En las fechas en que Vicente cobra más, en línea se aparta al precio normal. Bloquéalas en la agenda y contéstalas tú.",
+      descuenta.length > 0 && `Vicente descuenta ${r.rebaja.cuanto || "algo"} ${VD_REGLAS.unir(descuenta).replace("me contrató", "lo contrató")}, y en línea se aparta al precio normal. Dalo tú en una cotización.`,
+      /más$/.test(r.fechas_altas?.adelante) && `Para fechas de 2028 Vicente cobra ${r.fechas_altas.adelante}, y en línea se aparta al precio de hoy. Cambia los precios antes de que lleguen esas fechas.`,
+      r.zona_costa?.ops?.length > 0 && r.zona_costa.ops.length < 6 && `En línea cualquier lugar de la costa se aparta al mismo precio, y Vicente solo lo da en ${VD_REGLAS.unir(["Puerto Escondido", ...r.zona_costa.ops.filter((x) => x !== "Solo Puerto Escondido")])}. Si es en otro, arréglalo antes del evento.`,
       /más|doble/.test(r.precio_costa?.gente) && "Vicente cobra más si van más de 150 personas, y en línea se aparta al mismo precio. Pregúntalo antes del evento.",
       !D.ajustes.domicilio && "Falta poner el domicilio de Vicente, que la ley pide mostrar antes de que alguien pague. Va en Ajustes.",
       !D.ajustes.telefono && "Falta un teléfono para aclaraciones, que la ley también pide. Pon uno de trabajo, no el personal de Vicente. Va en Ajustes.",
@@ -848,13 +852,13 @@
   const cfdi = (d, falta = []) => `La necesita${falta.length ? `. ${d.rfc || d.razon ? "Falta pedirle" : "Antes de que pague, pídele"} ${enLista(falta.map((k) => PIDELE[k]))}` : " y ya mandó sus datos"}.${d.rfc && !d.regimen && !falta.includes("regimen") ? " Su número fiscal es de otro país, así que no lleva régimen." : ""} El recibo de Stripe no es una factura fiscal.`;
   const PIDE = { motivo: "Motivo", interes: "Interés", cancion: "Canción", uso: "Uso", zona: "Zona", desde: "Primer día", hasta: "Último día", dias: "Días", hora: "Hora", formato: "Formato", duracion: "Tiempo", aforo: "Público", entrada: "Entrada", espacio: "Escenario", sonido: "Sonido y luces", hospedaje: "Viaje y hospedaje", imagen: "Grabación e imagen", exclusividad: "Exclusividad", trato: "Pago", porciento: "Porcentaje", boleto: "Boleto", plazo: "Cuándo paga", presupuesto: "Ofrece", moneda: "Moneda", razon: "Razón social", rfc: "RFC o número fiscal", regimen: "Régimen fiscal", cp: "Código postal", cfdi: "Uso del CFDI", orden: "Orden de compra" };
   /** Lo que escribió, renglón por renglón y con las fechas en palabras. La moneda sola se dice si no puso una cantidad. */
-  const loPedido = (d, sin = []) => Object.entries(PIDE).filter(([k]) => d[k] && !sin.includes(k) && !(k === "moneda" && d.presupuesto)).map(([k, nombre]) => [nombre, esFecha(d[k]) ? mayuscula(fechaCorta(d[k])) : d[k]]);
+  const loPedido = (d, sin = []) => Object.entries(PIDE).filter(([k]) => d[k] && !sin.includes(k) && !(k === "moneda" && d.presupuesto)).map(([k, nombre]) => [k === "presupuesto" && d.desde ? "Ofrece por día" : nombre, esFecha(d[k]) ? mayuscula(fechaCorta(d[k])) : d[k]]);
   /* [saludo, asunto] según lo que pidió. {de} es la empresa o, en una fiesta, el lugar. */
   const GRACIAS = {
     es: { negocio: ["Hola, {nombre}. Recibimos tu solicitud de cotización de Vicente Diablo para {de}. Gracias por escribir. Te mandamos la cotización con el enlace para apartar la fecha.", "Tu solicitud de cotización de Vicente Diablo"], disquera: ["Hola, {nombre}. Recibimos tu propuesta de {de} para Vicente Diablo. Gracias por escribir. La revisamos y te contestamos por este medio.", "Tu propuesta para Vicente Diablo"], fiesta: ["Hola, {nombre}. Recibimos tu solicitud para llevar a Vicente Diablo a {de}. Gracias por escribir.", "Vicente Diablo en tu fiesta"], duda: ["Hola, {nombre}. Recibimos tu mensaje sobre Vicente Diablo. Gracias por escribir.", "Tu mensaje sobre Vicente Diablo"], propina: ["Hola. Ya puedes dejarle tu propina a Vicente Diablo aquí {enlace}", "Tu propina para Vicente Diablo"] },
     en: { negocio: ["Hello, {nombre}. We received your request for a Vicente Diablo quote for {de}. Thank you for writing. We will send you the quote with a link to book the date.", "Your quote request for Vicente Diablo"], disquera: ["Hello, {nombre}. We received your proposal from {de} for Vicente Diablo. Thank you for writing. We will review it and reply here.", "Your proposal for Vicente Diablo"], fiesta: ["Hello, {nombre}. We received your request to have Vicente Diablo play in {de}. Thank you for writing.", "Vicente Diablo at your party"], duda: ["Hello, {nombre}. We received your message about Vicente Diablo. Thank you for writing.", "Your message about Vicente Diablo"], propina: ["Hello. You can now leave Vicente Diablo your tip here {enlace}", "Your tip for Vicente Diablo"] },
     nl: { negocio: ["Hallo {nombre}. We hebben je aanvraag voor een offerte van Vicente Diablo voor {de} ontvangen. Bedankt voor je bericht. We sturen je de offerte met een link om de datum vast te leggen.", "Je offerteaanvraag voor Vicente Diablo"], disquera: ["Hallo {nombre}. We hebben je voorstel van {de} voor Vicente Diablo ontvangen. Bedankt voor je bericht. We bekijken het en antwoorden je hier.", "Je voorstel voor Vicente Diablo"], fiesta: ["Hallo {nombre}. We hebben je aanvraag voor een optreden van Vicente Diablo in {de} ontvangen. Bedankt voor je bericht.", "Vicente Diablo op je feest"], duda: ["Hallo {nombre}. We hebben je bericht over Vicente Diablo ontvangen. Bedankt voor je bericht.", "Je bericht over Vicente Diablo"], propina: ["Hallo. Je kunt Vicente Diablo nu hier je fooi geven {enlace}", "Je fooi voor Vicente Diablo"] },
-    fr: { negocio: ["Bonjour {nombre}. Nous avons bien reçu votre demande de devis de Vicente Diablo pour {de}. Merci de nous avoir écrit. Nous vous enverrons le devis avec un lien pour réserver la date.", "Votre demande de devis pour Vicente Diablo"], disquera: ["Bonjour {nombre}. Nous avons bien reçu votre proposition de {de} pour Vicente Diablo. Merci de nous avoir écrit. Nous l’étudions et vous répondons ici.", "Votre proposition pour Vicente Diablo"], fiesta: ["Bonjour {nombre}. Nous avons bien reçu votre demande pour faire venir Vicente Diablo à {de}. Merci de nous avoir écrit.", "Vicente Diablo à votre fête"], duda: ["Bonjour {nombre}. Nous avons bien reçu ton message au sujet de Vicente Diablo. Merci de nous avoir écrit.", "Ton message au sujet de Vicente Diablo"], propina: ["Bonjour. Tu peux maintenant laisser ton pourboire à Vicente Diablo ici {enlace}", "Ton pourboire pour Vicente Diablo"] },
+    fr: { negocio: ["Bonjour {nombre}. Nous avons bien reçu votre demande de devis de Vicente Diablo pour {de}. Merci de nous avoir écrit. Nous vous enverrons le devis avec un lien pour réserver la date.", "Votre demande de devis pour Vicente Diablo"], disquera: ["Bonjour {nombre}. Nous avons bien reçu votre proposition de {de} pour Vicente Diablo. Merci de nous avoir écrit. Nous l’étudions et vous répondons ici.", "Votre proposition pour Vicente Diablo"], fiesta: ["Bonjour {nombre}. Nous avons bien reçu votre demande pour faire venir Vicente Diablo à {de}. Merci de nous avoir écrit.", "Vicente Diablo à votre fête"], duda: ["Bonjour {nombre}. Nous avons bien reçu votre message au sujet de Vicente Diablo. Merci de nous avoir écrit.", "Votre message au sujet de Vicente Diablo"], propina: ["Bonjour. Tu peux maintenant laisser ton pourboire à Vicente Diablo ici {enlace}", "Ton pourboire pour Vicente Diablo"] },
   };
   const propuestas = () => D.propuestas || [];
   const deDonde = (p) => [p.empresa, p.ciudad].filter(Boolean).join(", ");
@@ -884,7 +888,9 @@
   const DE_EUROPA = /\b(espana|spain|spanje|espagne|francia|france|frankrijk|paises bajos|holanda|holland|netherlands|nederland|pays-bas|belgica|belgium|belgie|belgique|alemania|germany|duitsland|deutschland|allemagne|italia|italy|italie|portugal|austria|irlanda|ireland|grecia|greece|luxemburgo|luxembourg|finlandia|finland)\b/;
   const DE_MEXICO = /\b(mexico|mexique|cdmx|oaxaca|puerto escondido|mazunte|zipolite|huatulco)\b/;
   function monedaDe(p) {
-    const d = p.datos || {}, dicha = [d.moneda, d.presupuesto, d.boleto].map((x) => /\b(MXN|USD|EUR)$/.exec(x || "")?.[1].toLowerCase()).find(Boolean);
+    const d = p.datos || {}, de = (...l) => l.map((x) => /\b(MXN|USD|EUR)$/.exec(x || "")?.[1].toLowerCase()).find(Boolean), escrita = de(d.presupuesto, d.boleto), dicha = escrita || de(d.moneda);
+    // En español el formulario ya trae pesos: sin una cantidad escrita y con el evento en Europa, puede que no los haya elegido.
+    if (dicha === "mxn" && !escrita && DE_EUROPA.test(llano(p.ciudad))) return "";
     if (dicha) return dicha;
     const zona = llano(d.zona), lugar = llano(p.ciudad);
     if (zona === "europa" || DE_EUROPA.test(lugar)) return "eur";
@@ -901,40 +907,52 @@
     imagen: ["Sin grabar", "Fragmentos en redes", "Todo el show, grabado o en vivo", "En anuncios pagados", "Solo en el evento", "En redes de la marca"], // las dos últimas, del formulario anterior
   };
   const INCLUYE = {
-    es: { solo: "Vicente Diablo solo", duo: "Vicente Diablo a dúo", trio: "Vicente Diablo en trío", banda: "Vicente Diablo con banda", libre: "Presentación de Vicente Diablo", tiempo: ["30 minutos", "45 minutos", "1 hora", "1 hora y media", "2 horas", "3 horas", "más de 3 horas"], diario: " cada día", una: "una presentación cada día",
+    es: { quien: "Para {x}.", solo: "Vicente Diablo solo", duo: "Vicente Diablo a dúo", trio: "Vicente Diablo en trío", banda: "Vicente Diablo con banda", libre: "Presentación de Vicente Diablo", tiempo: ["30 minutos", "45 minutos", "1 hora", "1 hora y media", "2 horas", "3 horas", "más de 3 horas"], diario: " cada día", una: "una presentación cada día",
       sonido: ["El sonido y las luces los pone quien contrata.", "Quien contrata pone una parte del sonido y las luces.", "Vicente lleva el sonido y las luces."], hospedaje: ["El viaje y el hospedaje los cubre quien contrata.", "Quien contrata cubre una parte del viaje y el hospedaje.", "El precio incluye viaje y hospedaje."],
       exclusividad: ["Exclusividad de dos semanas en la ciudad.", "Exclusividad de un mes en la ciudad.", "Exclusividad de tres meses en la ciudad."],
       imagen: ["Sin grabación.", "Se pueden grabar fragmentos para redes.", "Se puede grabar o transmitir todo el show.", "Su imagen se puede usar en anuncios pagados.", "Su imagen se usa solo en el evento.", "Su imagen se puede usar en las redes de la marca."],
       antes: "Todo se paga antes del evento.", boleto: ", con boletos de {x}", entrada: "Además, el {p} % de la entrada{boleto}, que se paga al cerrar la noche.", venta: "Además, el {p} % de la venta, que se paga al cerrar la noche." },
-    en: { solo: "Vicente Diablo solo", duo: "Vicente Diablo as a duo", trio: "Vicente Diablo as a trio", banda: "Vicente Diablo with his band", libre: "Performance by Vicente Diablo", tiempo: ["30 minutes", "45 minutes", "1 hour", "1 hour and a half", "2 hours", "3 hours", "more than 3 hours"], diario: " each day", una: "one show each day",
+    en: { quien: "For {x}.", solo: "Vicente Diablo solo", duo: "Vicente Diablo as a duo", trio: "Vicente Diablo as a trio", banda: "Vicente Diablo with his band", libre: "Performance by Vicente Diablo", tiempo: ["30 minutes", "45 minutes", "1 hour", "an hour and a half", "2 hours", "3 hours", "more than 3 hours"], diario: " each day", una: "one show each day",
       sonido: ["The client provides the sound and lights.", "The client provides part of the sound and lights.", "Vicente brings the sound and lights."], hospedaje: ["The client covers travel and lodging.", "The client covers part of the travel and lodging.", "Travel and lodging are included in the price."],
       exclusividad: ["Two weeks of exclusivity in the city.", "One month of exclusivity in the city.", "Three months of exclusivity in the city."],
       imagen: ["No recording.", "Clips may be recorded for social media.", "The full show may be recorded or streamed.", "His image may be used in paid ads.", "His image is used only at the event.", "His image may be used on the brand’s social media."],
       antes: "Everything is paid before the event.", boleto: ", with tickets at {x}", entrada: "Plus {p}% of the door{boleto}, paid at the end of the night.", venta: "Plus {p}% of sales, paid at the end of the night." },
-    nl: { solo: "Vicente Diablo solo", duo: "Vicente Diablo als duo", trio: "Vicente Diablo als trio", banda: "Vicente Diablo met band", libre: "Optreden van Vicente Diablo", tiempo: ["30 minuten", "45 minuten", "1 uur", "anderhalf uur", "2 uur", "3 uur", "meer dan 3 uur"], diario: " per dag", una: "één optreden per dag",
+    nl: { quien: "Voor {x}.", solo: "Vicente Diablo solo", duo: "Vicente Diablo als duo", trio: "Vicente Diablo als trio", banda: "Vicente Diablo met band", libre: "Optreden van Vicente Diablo", tiempo: ["30 minuten", "45 minuten", "1 uur", "anderhalf uur", "2 uur", "3 uur", "meer dan 3 uur"], diario: " per dag", una: "één optreden per dag",
       sonido: ["De opdrachtgever regelt het geluid en het licht.", "De opdrachtgever regelt een deel van het geluid en het licht.", "Vicente neemt het geluid en het licht mee."], hospedaje: ["De opdrachtgever betaalt reis en verblijf.", "De opdrachtgever betaalt een deel van reis en verblijf.", "Reis en verblijf zitten in de prijs."],
       exclusividad: ["Twee weken exclusiviteit in de stad.", "Eén maand exclusiviteit in de stad.", "Drie maanden exclusiviteit in de stad."],
       imagen: ["Geen opnames.", "Er mogen fragmenten worden opgenomen voor sociale media.", "De hele show mag worden opgenomen of live uitgezonden.", "Zijn beeld mag in betaalde advertenties worden gebruikt.", "Zijn beeld wordt alleen op het evenement gebruikt.", "Zijn beeld mag op de sociale media van het merk worden gebruikt."],
       antes: "Alles wordt vóór het evenement betaald.", boleto: ", met kaartjes van {x}", entrada: "Daarnaast {p}% van de entree{boleto}, te betalen aan het eind van de avond.", venta: "Daarnaast {p}% van de omzet, te betalen aan het eind van de avond." },
-    fr: { solo: "Vicente Diablo en solo", duo: "Vicente Diablo en duo", trio: "Vicente Diablo en trio", banda: "Vicente Diablo avec son groupe", libre: "Concert de Vicente Diablo", tiempo: ["30 minutes", "45 minutes", "1 heure", "1 heure et demie", "2 heures", "3 heures", "plus de 3 heures"], diario: " par jour", una: "un concert par jour",
+    fr: { quien: "Pour {x}.", solo: "Vicente Diablo en solo", duo: "Vicente Diablo en duo", trio: "Vicente Diablo en trio", banda: "Vicente Diablo avec son groupe", libre: "Concert de Vicente Diablo", tiempo: ["30 minutes", "45 minutes", "1 heure", "1 heure et demie", "2 heures", "3 heures", "plus de 3 heures"], diario: " par jour", una: "un concert par jour",
       sonido: ["Le son et les lumières sont fournis par l’organisateur.", "L’organisateur fournit une partie du son et des lumières.", "Vicente apporte le son et les lumières."], hospedaje: ["Le voyage et l’hébergement sont à la charge de l’organisateur.", "L’organisateur prend en charge une partie du voyage et de l’hébergement.", "Le voyage et l’hébergement sont compris dans le prix."],
       exclusividad: ["Deux semaines d’exclusivité dans la ville.", "Un mois d’exclusivité dans la ville.", "Trois mois d’exclusivité dans la ville."],
       imagen: ["Aucun enregistrement.", "Des extraits peuvent être enregistrés pour les réseaux sociaux.", "Le concert entier peut être enregistré ou diffusé en direct.", "Son image peut être utilisée dans des publicités payantes.", "Son image n’est utilisée que pendant l’événement.", "Son image peut être utilisée sur les réseaux sociaux de la marque."],
       antes: "Tout est payé avant l’événement.", boleto: ", avec des billets à {x}", entrada: "En plus, {p} % des entrées{boleto}, à régler en fin de soirée.", venta: "En plus, {p} % des ventes, à régler en fin de soirée." },
   };
   const conPorcentaje = (d) => /orcentaje/.test(d.trato || ""), porciento = (d) => parseInt(d.porciento, 10) || 0;
+  const formatoDe = (d) => ["solo", "duo", "trio", "banda"].find((f) => new RegExp(`\\b${f}$`).test(llano(d.formato)));
+  /* Lo que el sitio cobra hoy por lo que pidió para su fiesta. Null si no hay precio publicado. */
+  function publicado(p) {
+    const d = p?.datos || {}, t = p?.para === "fiesta" && D.ajustes.tarifas, zona = { "Costa de Oaxaca": "costa", "Otra parte de México": "mexico", Europa: "europa" }[d.zona], f = formatoDe(d), precio = t && zona && f && t.precios?.[zona]?.[f];
+    if (!precio) return null;
+    const base = zona === "europa" ? "eur" : "mxn", vio = monedaDe(p) || base; // en la moneda en que lo va a pagar, con la misma cuenta del sitio
+    return { precio: enOtraMoneda(precio, base, vio, t.cambio), moneda: vio, horas: t.formatos?.[f]?.horas, sonido: t.sonido };
+  }
+  /* A una marca o a un gobierno no se les conoce por el lugar: su nombre va en lo que incluye y no en «Lugar y ciudad». */
+  const ajena = (p) => ["marca", "gobierno"].includes(p.para);
   /* Un renglón por cada cosa que dijo. De cuándo paga solo entra «Todo antes», que es como cobra el sitio: lo demás se avisa junto al anticipo. */
   function loQueIncluye(p, dias) {
-    const d = p.datos || {}, l = INCLUYE[p.idioma] || INCLUYE.es, formato = ["solo", "duo", "trio", "banda"].find((f) => new RegExp(`\\b${f}$`).test(llano(d.formato)));
-    const elegida = (que, dato = d[que]) => l[que][OPCIONES[que].indexOf(dato)], tiempo = elegida("tiempo", d.duracion), muchos = dias > 1;
+    const d = p.datos || {}, l = INCLUYE[p.idioma] || INCLUYE.es, formato = formatoDe(d);
+    const elegida = (que, dato = d[que]) => l[que][OPCIONES[que].indexOf(dato)], tiempo = elegida("tiempo", d.duracion) || l.tiempo[[.5, .75, 1, 1.5, 2, 3].indexOf(publicado(p)?.horas)], muchos = dias > 1;
     const toca = tiempo ? `${formato ? l[formato] : l.libre}, ${tiempo}${muchos ? l.diario : ""}` : muchos ? `${formato ? l[formato] : "Vicente Diablo"}, ${l.una}` : formato && l[formato];
     const parte = conPorcentaje(d) && porciento(d) > 0 && l[/venta/.test(d.trato) ? "venta" : "entrada"].replace("{p}", porciento(d)).replace("{boleto}", d.boleto ? l.boleto.replace("{x}", d.boleto) : "");
-    return [toca && `${toca}.`, elegida("sonido"), elegida("hospedaje"), elegida("imagen"), elegida("exclusividad"), parte, d.plazo === "Todo antes" && l.antes].filter(Boolean).join("\n");
+    const pide = [toca && `${toca}.`, elegida("sonido"), elegida("hospedaje"), elegida("imagen"), elegida("exclusividad"), parte, d.plazo === "Todo antes" && l.antes].filter(Boolean);
+    if (pide.length && ajena(p) && p.empresa) pide.unshift(l.quien.replace("{x}", () => p.empresa)); // solo, el nombre no dice qué incluye
+    return pide.join("\n");
   }
   function borradorDe(p) {
     const d = p.datos || {}, dias = diasPedidos(p), [fecha, ...mas] = dias.slice(0, TOPE_DIAS);
     return {
-      de: p.id, ajeno: true, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: [p.empresa, d.espacio, p.ciudad].filter(Boolean).join(", ").slice(0, 160), idioma: p.idioma,
+      de: p.id, ajeno: true, nombre: sinPuesto(p), correo: p.correo, telefono: p.telefono, lugar: [!ajena(p) && p.empresa, d.espacio, p.ciudad].filter(Boolean).join(", ").slice(0, 160), idioma: p.idioma,
       ...(fecha && { fecha }), mas, ...(/^\d\d:\d\d$/.test(d.hora || "") && { hora: d.hora }), moneda: monedaDe(p), detalle: loQueIncluye(p, dias.length),
       ...(d.factura && { fiscal: Object.fromEntries(Object.keys(FISCAL).filter((k) => d[k]).map((k) => [k, d[k]])) }),
     };
@@ -949,7 +967,8 @@
   }
   function fichaPropuesta(p) {
     const par = (a, b) => b && h("div", {}, h("dt", {}, a), h("dd", {}, b)), d = p.datos || {}, contrato = d.contrato && D.cotizaciones.find((c) => c.id === d.contrato);
-    const cobrable = !["duda", "propina"].includes(p.para);
+    // Con una disquera se acuerdan derechos, no un día: la cotización del panel aparta fechas y es un contrato de presentación.
+    const cobrable = !["duda", "propina"].includes(p.para), seCotiza = cobrable && p.para !== "disquera";
     const [saludo, asunto] = (GRACIAS[p.idioma] || GRACIAS.es)[GRACIAS.es[p.para] ? p.para : "negocio"];
     const hola = saludo.replace("{nombre}", () => sinPuesto(p)).replace("{de}", () => p.empresa || p.ciudad).replace("{enlace}", () => `${location.origin}/${GRACIAS[p.idioma] ? p.idioma : "es"}/`);
     const deDias = cobrable && !p.atendida && sobreSusDias(p), cotizar = (clase) => h("a", { class: clase, href: "#contratos/nueva", onclick: () => { if (borrador.de !== p.id) borrador = borradorDe(p); } }, "Hacer cotización");
@@ -968,8 +987,8 @@
       p.telefono && !numeroWhatsapp(p.telefono) && h("p", { class: "nota" }, "El teléfono no trae la clave de su país. Al abrir WhatsApp vas a tener que elegir el contacto."),
       h("div", { class: "acciones" },
         // La página promete contestar por correo, y lo que cierra el trato es la cotización: WhatsApp va al final.
-        cobrable && cotizar("boton"),
-        h("a", { class: cobrable ? "boton-claro" : "boton", href: conCorreo(p.correo, asunto, hola) }, "Correo"),
+        seCotiza && cotizar("boton"),
+        h("a", { class: seCotiza ? "boton-claro" : "boton", href: conCorreo(p.correo, asunto, hola) }, "Correo"),
         p.telefono && h("a", { class: "boton-claro", href: whatsapp(hola, p.telefono), ...afuera }, "WhatsApp"),
         h("button", { type: "button", class: "enlace", "data-foco": `a-${p.id}`, onclick: (e) => marcar(p, !p.atendida, e.currentTarget) }, p.atendida ? "Regresar a sin atender" : "Atendida"),
         h("button", { type: "button", class: "enlace peligro", "data-foco": `b-${p.id}`, onclick: (e) => borrarPropuesta(p, e.currentTarget) }, "Borrar"))));
@@ -996,7 +1015,8 @@
     const b = borrador, manda = h("p", { class: "nota", id: "reparto", "aria-live": "polite" }), choque = h("p", { class: "nota", "aria-live": "polite" });
     const boton = h("button", { class: "boton", type: "submit" }, "Crear cotización"), dia1 = campo({ id: "fecha", etiqueta: "Fecha", type: "date", min: masDias(D.hoy, 1), value: b.fecha || "" });
     // Viene de una solicitud: lo que pidieron queda a la vista mientras se le pone precio.
-    const pedida = propuestas().find((p) => p.id === b.de), pide = pedida?.datos || {}, mas = [...(b.mas || [])], resto = { de: b.de, ajeno: b.ajeno, fiscal: b.fiscal, mas }, dato = (a, x) => x && h("div", {}, h("dt", {}, a), h("dd", {}, x));
+    const pedida = propuestas().find((p) => p.id === b.de), pide = pedida?.datos || {}, mas = [...(b.mas || [])], enSitio = publicado(pedida), resto = { de: b.de, ajeno: b.ajeno, fiscal: b.fiscal, mas }, dato = (a, x) => x && h("div", {}, h("dt", {}, a), h("dd", {}, x));
+    const aparte = [pide.exclusividad && "exclusividad en la ciudad", /anuncios/.test(pide.imagen || "") && "usar su imagen en anuncios pagados", /^Todo el show/.test(pide.imagen || "") && "grabar o transmitir todo el show"].filter(Boolean);
     const f = h("form", { novalidate: true, class: "formulario" }, sinCobro(),
       pedida && h("details", { class: "mas pedida", open: true }, h("summary", {}, `Lo que pidió ${deQuien(pedida)}`), h("dl", { class: "ficha" }, dato("Cuándo", cuandoDe(pedida)), loPedido(pide, ["desde", "hasta", "dias"]).map(([a, x]) => dato(a, x)), pide.factura && dato("Factura", cfdi(pide, pedida.fiscal_falta)), dato("Agrega", pide.mas))),
       campo({ id: "nombre", etiqueta: "Cliente", ayuda: "Como quieres que lo lea en su cotización.", maxlength: 80, autocomplete: "off", value: b.nombre || "" }),
@@ -1010,12 +1030,14 @@
       h("div", { class: "par" },
         campo({ id: "total", etiqueta: "Precio total", inputmode: "decimal", autocomplete: "off", value: b.total || "" }),
         campo({ id: "moneda", etiqueta: "Moneda", opciones: [...(b.moneda === "" ? [["", "Elige la moneda"]] : []), ["mxn", "Pesos"], ["usd", "Dólares"], ["eur", "Euros"]], value: b.moneda ?? "mxn" })),
+      enSitio && h("p", { class: "nota" }, `En el sitio esto cuesta ${dinero(enSitio.precio, enSitio.moneda)}${enSitio.horas ? `, ${enSitio.horas} ${enSitio.horas === 1 ? "hora" : "horas"}` : ""}${{ incluido: " y con el sonido incluido", aparte: " y con el sonido aparte", cliente: " y el sonido lo pone quien contrata" }[enSitio.sonido] || ""}.`),
+      aparte.length > 0 && h("p", { class: "nota" }, `Pidió ${enLista(aparte)}. Se cobra aparte, así que súmalo al precio o quítalo de «Qué incluye».`),
       conPorcentaje(pide) && h("p", { class: "nota" }, `Pidió ${porciento(pide) ? `el ${porciento(pide)} %` : "un porcentaje"} de la ${/venta/.test(pide.trato) ? "venta" : "entrada"}. Aquí va la cantidad garantizada, que es lo que se cobra en línea. El porcentaje ${porciento(pide) ? "queda escrito" : "escríbelo"} en «Qué incluye».`),
       h("div", { class: "par" },
         campo({ id: "porcentaje", etiqueta: "Anticipo (%)", inputmode: "numeric", maxlength: 3, value: b.porcentaje || "50" }),
         campo({ id: "idioma", etiqueta: "Idioma del cliente", opciones: [["es", "Español"], ["en", "Inglés"], ["nl", "Neerlandés"], ["fr", "Francés"]], value: b.idioma || "es" })),
       manda,
-      /^(Mitad|A \d)/.test(pide.plazo || "") && h("p", { class: "nota" }, `Pidió pagar ${pide.plazo.charAt(0).toLowerCase()}${pide.plazo.slice(1)}. En línea el anticipo y el saldo se cobran antes del evento. Ponte de acuerdo antes de mandarla.`),
+      /^(Mitad antes|A \d)/.test(pide.plazo || "") && h("p", { class: "nota" }, `Pidió pagar ${pide.plazo.charAt(0).toLowerCase()}${pide.plazo.slice(1)}. En línea el anticipo y el saldo se cobran antes del evento. Ponte de acuerdo antes de mandarla.`),
       campo({ id: "correo", etiqueta: "Correo del cliente (opcional)", ayuda: "Solo para tenerlo a la mano. El cliente escribe el suyo al pagar.", type: "email", maxlength: 200, autocomplete: "off", value: b.correo || "" }),
       campo({ id: "telefono", etiqueta: "Teléfono del cliente (opcional)", ayuda: "Con él, WhatsApp abre directo su conversación.", type: "tel", maxlength: 30, autocomplete: "off", value: b.telefono || "" }),
       h("div", { class: "acciones" }, boton, h("a", { class: "enlace", href: "#contratos" }, "Volver sin crear")));
@@ -1594,7 +1616,7 @@
           trabajando($("button[type=submit]", f), async () => {
             try {
               const url = completo((await api("POST", "acceso", { nombre })).url);
-              resultado("dispositivos", `Enlace listo para «${nombre}». Sirve una sola vez y vence en 24 horas. Ábrelo en el dispositivo que va a entrar.`, { extra: entregar(url, `Este enlace te da acceso al panel de Vicente Diablo. Sirve una sola vez y vence en 24 horas: ${url}`) });
+              resultado("dispositivos", `Enlace listo para «${nombre}». Sirve una sola vez y vence en 24 horas. Ábrelo en el dispositivo que va a entrar.`, { extra: entregar(url, `Este enlace te da acceso al panel de Vicente Diablo. Sirve una sola vez y vence en 24 horas. ${url}`) });
             } catch (x) { if (x.codigo !== "sesion") resultadoSinBorrar("dispositivos", explicar(x)); }
           });
         } }, campo({ id: "quien", etiqueta: "¿De quién es?", ayuda: "Por ejemplo, iPhone de Vicente. Quien entre puede ver y cambiar todo lo de este panel.", maxlength: 60, autocomplete: "off" }), h("div", { class: "acciones" }, h("button", { class: "boton", type: "submit" }, "Crear enlace de acceso")))),

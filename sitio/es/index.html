@@ -113,7 +113,7 @@
       <div class="campo espera" id="donar-espera" hidden><label for="donar-correo" data-t="donar.correo">Tu correo</label><input id="donar-correo" type="email" maxlength="120" autocomplete="email" spellcheck="false" aria-describedby="donar-falla"></div>
       <p class="falla" id="donar-falla" role="alert" hidden></p>
       <button class="boton-dar" id="dar" type="submit">Darle $200 al Diablo</button>
-      <p class="nota"><span id="donar-nota" data-t="donar.nota">Un solo pago con tarjeta, Apple Pay o Google Pay. Lo cobra Sistemas Digitales por encargo de Vicente, con Stripe.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Condiciones</a></p>
+      <p class="nota"><span id="donar-nota" data-t="donar.nota">Un solo pago con tarjeta, Apple Pay o Google Pay.</span> <a href="/legal/propinas/" data-t="donar.condiciones">Condiciones</a></p>
       <p class="atajos"><a href="#contratar" data-t="donar.atajo">Llévalo a tu fiesta</a> <a href="/contrataciones/" data-t="nav.negocio">Empresas y festivales</a></p>
     </form>
   </section>
@@ -241,9 +241,9 @@
         <label class="casilla campo-ancho" data-pide hidden><input type="checkbox" id="r-factura" name="factura"><span data-t="contratar.factura">Necesito factura (CFDI)</span></label>
         <div class="datos campo-ancho" id="r-fiscal" hidden>
           <div class="campo campo-ancho"><label for="r-razon"><span data-t="contratar.razon">Razón social</span> <span class="opcional" data-t="opcional">(opcional)</span></label><input id="r-razon" name="razon" type="text" maxlength="120" autocomplete="organization"></div>
-          <div class="campo"><label for="r-rfc"><span data-t="contratar.rfc">RFC o número fiscal</span> <span class="opcional" data-t="opcional">(opcional)</span></label><input id="r-rfc" name="rfc" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-          <div class="campo"><label for="r-regimen"><span data-t="contratar.regimen">Régimen fiscal</span> <span class="opcional" data-t="opcional">(opcional)</span></label><input id="r-regimen" name="regimen" type="text" maxlength="80" autocomplete="off"></div>
-          <div class="campo"><label for="r-cp"><span data-t="contratar.cp">Código postal fiscal</span> <span class="opcional" data-t="opcional">(opcional)</span></label><input id="r-cp" name="cp" type="text" maxlength="10" autocomplete="postal-code"></div>
+          <div class="campo"><label for="r-rfc"><span data-t="contratar.rfc">RFC o número fiscal</span> <span class="opcional" data-t="opcional">(opcional)</span></label><input id="r-rfc" name="rfc" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="r-rfc-f"><p class="falla" id="r-rfc-f" hidden></p></div>
+          <div class="campo"><label for="r-regimen"><span data-t="contratar.regimen">Régimen fiscal</span> <span class="opcional" data-t="opcional">(opcional)</span></label><select id="r-regimen" name="regimen"><option value="" data-t="contratar.cfdi.0">Sin definir</option><option lang="es">605 Sueldos y Salarios e Ingresos Asimilados a Salarios</option><option lang="es">616 Sin obligaciones fiscales</option><option lang="es">626 Régimen Simplificado de Confianza</option><option lang="es">612 Personas Físicas con Actividades Empresariales y Profesionales</option><option lang="es">606 Arrendamiento</option><option lang="es">601 General de Ley Personas Morales</option><option lang="es">603 Personas Morales con Fines no Lucrativos</option><option lang="es">620 Sociedades Cooperativas de Producción</option><option lang="es">621 Incorporación Fiscal</option><option lang="es">622 Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras</option><option lang="es">623 Opcional para Grupos de Sociedades</option><option lang="es">624 Coordinados</option><option lang="es">625 Plataformas Tecnológicas</option></select></div>
+          <div class="campo"><label for="r-cp"><span data-t="contratar.cp">Código postal fiscal</span> <span class="opcional" data-t="opcional">(opcional)</span></label><input id="r-cp" name="cp" type="text" maxlength="10" autocomplete="postal-code" aria-describedby="r-cp-f"><p class="falla" id="r-cp-f" hidden></p></div>
           <div class="campo"><label for="r-cfdi"><span data-t="contratar.cfdi">Uso del CFDI</span> <span class="opcional" data-t="opcional">(opcional)</span></label><select id="r-cfdi" name="cfdi"><option value="" data-t="contratar.cfdi.0">Sin definir</option><option lang="es">G03 Gastos en general</option><option lang="es">S01 Sin efectos fiscales</option></select></div>
         </div>
         <div class="campo campo-ancho trampa" aria-hidden="true"><label for="r-sitio">Sitio web</label><input id="r-sitio" name="sitio" type="text" tabindex="-1" autocomplete="off"></div>
@@ -253,16 +253,7 @@
       <p class="falla" id="r-falla" role="alert" hidden></p>
       <div class="cierre">
         <button class="boton-dar" id="r-pagar" type="submit" data-t="contratar.boton.fecha">Elige el día</button>
-        <p class="nota" data-t="contratar.cobra" data-pago>Cobra Sistemas Digitales por encargo de Vicente.</p>
-        <p class="nota" id="r-nota" data-t="contratar.nota">Si te arrepientes en los primeros cinco días hábiles, se te devuelve todo.</p>
-        <details class="mas" data-pago><summary data-t="contratar.cambios">Cambios, cancelaciones y quién te cobra</summary>
-          <dl class="plazos">
-            <div><dt data-t="contratar.plazo.1">Más de 30 días antes</dt><dd data-t="contratar.plazo.1.p">Cambias la fecha o se te devuelve lo pagado, menos gastos ya hechos con terceros.</dd></div>
-            <div><dt data-t="contratar.plazo.2">De 30 a 8 días antes</dt><dd data-t="contratar.plazo.2.p">Pierdes el anticipo.</dd></div>
-            <div><dt data-t="contratar.plazo.3">7 días antes o menos</dt><dd data-t="contratar.plazo.3.p">Pagas todo.</dd></div>
-          </dl>
-          <p class="nota" id="r-quien"></p>
-        </details>
+        <p class="nota" id="r-nota" data-t="contratar.nota.pide" data-pide hidden>Te contestamos por correo o por WhatsApp, con un enlace para revisar todo y apartar la fecha.</p>
         <p class="nota"><span data-t="contratar.datos">Vicente García Torres cuida tus datos. Solo se usan para tu evento y tu pago.</span> <a href="/legal/privacidad/" target="_blank" rel="noopener" data-t="pie.privacidad">Privacidad</a></p>
         <p class="cotizar" id="r-cotizar" hidden><button type="button" class="enlace" data-t="contratar.cotizar">¿Necesitas factura (CFDI) o algo distinto? Pide una cotización</button></p>
       </div>

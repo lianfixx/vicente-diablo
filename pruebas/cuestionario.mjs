@@ -106,7 +106,7 @@ async function ventana({ env, token, tel = telefono(), larga = false }) {
   const mundo = {
     document: doc, location: { hash: `#${token}`, reload() {} }, fetch: buscar, addEventListener: (t, f) => (oyentes[t] ||= []).push(f), scrollTo() {}, scrollY: 0, scrollBy: () => { red.bajo = true; }, innerHeight: 800, matchMedia: () => ({ matches: true }),
     history: { pushState: (s) => historia.push(s), replaceState: (s) => { historia[Math.max(0, historia.length - 1)] = s; } }, setTimeout: reloj, clearTimeout: (t) => { relojes.delete(t); clearTimeout(t); },
-    localStorage: { getItem: (k) => tel.almacen[k] ?? null, setItem: (k, v) => { tel.almacen[k] = v; }, removeItem: (k) => { delete tel.almacen[k]; } },
+    localStorage: { getItem: (k) => tel.almacen[k] ?? null, setItem: (k, v) => { if (tel.lleno) throw new Error("QuotaExceededError"); tel.almacen[k] = v; }, removeItem: (k) => { delete tel.almacen[k]; } },
     IntersectionObserver: class { constructor(f) { this.f = f; } observe(n) { ojos.push(this); reloj(() => this.f([{ isIntersecting: !larga, boundingClientRect: { top: 900 } }]), 1); } disconnect() { this.f = () => {}; } },
   };
   new Function(...Object.keys(mundo), "window", `${PREGUNTAS_JS};const { VD_PREGUNTAS, VD_ENPALABRAS, VD_REGLAS } = window;${CUESTIONARIO_JS}`)(...Object.values(mundo), mundo);
@@ -129,6 +129,7 @@ async function ventana({ env, token, tel = telefono(), larga = false }) {
     dice: (id) => campo(id)?.textContent.replaceAll("\u00a0", " ") || "", visible: (id) => !!campo(id)?.seVe,
     async vuelve() { doc.oculta = true; doc.emitir("visibilitychange"); doc.oculta = false; doc.emitir("visibilitychange"); await calma(); },
     async conexion() { for (const f of oyentes.online || []) f(); await calma(); },
+    apaga() { for (const t of relojes) clearTimeout(t); relojes.clear(); }, // se queda sin batería: la página no alcanza a hacer nada
     cierra() { doc.oculta = true; doc.emitir("visibilitychange"); for (const t of relojes) clearTimeout(t); },
   };
   /* Contesta la pregunta a la vista: lo que diga `pide`, y en lo demás la primera opción o algo que sirva. */
@@ -229,6 +230,7 @@ await grupo("se manda así y se termina después", async () => {
   es("faltan dos", [v.boton, /Faltan 2/.test(v.texto)], ["Contestar lo que falta", true]);
   await v.toca("Enviar así y terminar después");
   const wa = () => new URL(v.main.querySelector("a").getAttribute("href")).searchParams.get("text");
+  es("dice qué personal ya no se abre", /Lo personal ya no se abre y se borra a más tardar el/.test(v.texto));
   es("el mensaje no dice que ya acabó", [v.titulo, wa().startsWith("Hola, Emi. Ya envié una parte de las preguntas de mi página. Me faltan 2 y las contesto después. Te mando fotos recientes, con el nombre")], ["Ya casi, Vicente", true]);
   await v.toca("Contestar las 2 que faltan"); await v.sigue(); v.contesta(); await v.sigue();
   es("va de una en una y regresa", v.paso, "domicilio"); v.contesta(); await v.sigue();
@@ -303,11 +305,31 @@ await grupo("sin conexión", async () => {
   v.red.corta = true; v.escribe("trio", "12000"); v.cierra();
   const otra = await ventana({ env, token, tel: v.tel });
   es("lo que no alcanzó a guardar se recupera al abrir", guardado().precio_costa.trio, "12000"); otra.cierra();
+  // Un teléfono que no deja guardar nada, como en modo privado o sin espacio.
+  const lleno = await ventana({ env, token, tel: Object.assign(telefono(), { lleno: true }) });
+  await lleno.ve("festival"); lleno.red.corta = true; lleno.escribe("solo", "12000"); await new Promise((r) => setTimeout(r, 40));
+  es("si el teléfono no lo puede guardar, no dice que ahí se queda", lleno.aviso, "Sin conexión. No cierres esta página hasta que vuelva, para no perder lo que escribiste."); lleno.cierra();
+});
+
+await grupo("lo personal desde dos teléfonos abiertos a la vez", async () => {
+  const { env, token, v: a, guardado } = await abrir(), b = await ventana({ env, token });
+  await a.toca("Empezar"); await b.toca("Empezar"); await a.ve("llegaste"); await b.ve("llegaste");
+  a.escribe("r", "Llegué en camión."); await a.calma();
+  b.escribe("r", "Me quedé"); await b.calma(); b.escribe("r", "Me quedé por el mar."); await b.calma();
+  es("lo que escribe el segundo se agrega, sin borrar lo del primero ni repetirse", guardado().llegaste, "Llegué en camión.\nMe quedé por el mar.");
+  await a.ve("apodo"); await b.ve("apodo"); a.escribe("cuento", "Una noche en Zicatela"); await a.calma();
+  b.marca("El Diablo", true, b.main.querySelector('[data-campo="r-dicen"]')); await b.calma();
+  es("ni lo que el segundo dejó vacío porque no lo vio", guardado().apodo, { cuento: "Una noche en Zicatela", dicen: "El Diablo" });
 });
 
 await grupo("lo personal, después de enviarlo", async () => {
   const { env, token, v, guardado, sql } = await abrir();
   await v.toca("Empezar"); await v.recorre(SOLO_FIESTAS); await v.sigue();
+  // Cambia una ya enviada y el teléfono se apaga antes de que salga.
+  await v.toca("Ver mis respuestas"); v.main.querySelector('[data-ir="llegaste"]').emitir("click"); await v.calma(); v.escribe("r", "Llegué en 1998."); v.apaga();
+  const tras = await ventana({ env, token, tel: v.tel });
+  es("lo que volvió a contestar y no alcanzó a salir se manda al abrir", guardado().llegaste, "Llegué en 1998.");
+  await tras.toca("Ver mis respuestas"); tras.main.querySelector('[data-ir="llegaste"]').emitir("click"); await tras.calma(); await tras.sigue(); tras.cierra(); // «Siguiente» la da por terminada
   const otro = await ventana({ env, token });
   await otro.toca("Ver mis respuestas");
   es("en otro teléfono solo dice que ya está guardada", [/Lo que contestó/.test(otro.main.querySelector('[data-ir="apodo"]').textContent), /Ya está guardada\./.test(otro.main.querySelector('[data-ir="apodo"]').textContent)], [false, true]);

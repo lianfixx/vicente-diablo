@@ -37,7 +37,7 @@ const faltan = PREGUNTAS.filter((p) => !PARA[p.id] || (p.si && !SOLO_SI[p.id])),
 if (faltan.length || sobran.length) throw new Error(`Falta decir para qué sirve o cuándo aplica: ${faltan.map((p) => p.id).join(", ")}. Ya no existen: ${sobran.join(", ")}`);
 
 const RAYA = "________", raya = (n) => "_".repeat(n);
-const casilla = (o) => { const t = [].concat(o)[0]; return `☐ ${t}${/^Otr[ao]$/.test(t) ? ` ${raya(6)}` : /^(Más|Menos)$/.test(t) ? ` ${raya(4)} %` : ""}`; };
+const casilla = (o) => { const t = [].concat(o)[0]; return `☐ ${t}${/^(Otr[ao]|8 o más)$/.test(t) ? ` ${raya(6)}` : /^(Más|Menos)$/.test(t) ? ` ${raya(4)} %` : ""}`; };
 /* [etiqueta, lo que se llena] de cada campo; lo que ya dice otro campo no se repite. */
 const renglones = (p) => (p.campos || []).filter((c) => !c.callado).map((c) => [c.etiqueta + (p.id === "viaje" && c.id === "mas" ? ` (si no lo contestaste en la ${lugar("cuanto_viaje")})` : "") + (c.ayuda ? ` (${c.ayuda.charAt(0).toLowerCase()}${c.ayuda.slice(1).replace(/\.$/, "")})` : ""),
   c.opciones ? c.opciones.map(casilla).join("   ") : `${{ pesos: "$ ", euros: "€ " }[c.tipo] || ""}${p.puesto?.[c.id] || raya(c.tipo === "largo" ? 60 : ["pesos", "euros", "numero", "horas"].includes(c.tipo) ? 12 : 30)}`]);

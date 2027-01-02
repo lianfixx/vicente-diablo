@@ -344,7 +344,7 @@
       pintar(null, conFoco);
     } catch {
       ponerIdioma(idioma);
-      solo(t("errorT"), t("errorP"), h("button", { class: "boton", type: "button", onclick: () => cargar() }, t("reintentar")), botonDudas("boton-claro"));
+      solo(t("errorT"), t("errorP"), h("button", { class: "boton", type: "button", onclick: (e) => { const b = e.currentTarget; if (b.getAttribute("aria-busy")) return; b.setAttribute("aria-busy", "true"); cargar(); } }, t("reintentar")), botonDudas("boton-claro"));
     } finally { hoja.setAttribute("aria-busy", "false"); }
   }
 

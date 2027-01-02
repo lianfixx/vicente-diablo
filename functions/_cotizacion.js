@@ -253,9 +253,15 @@ async function mandarFactura(env, c, origen, fondo) {
   }
   // Sin factura, o si la borraron o anularon en Stripe antes de mandarla.
   if (!f || f.status === "void") f = await crearFactura(env, c, origen);
+  if (!f) return;
 
   if (f.status === "draft") {
-    if (!f.lines?.data?.length) await agregarConcepto(env, c, f);
+    if (!f.lines?.data?.length) {
+      try { await agregarConcepto(env, c, f); } catch (e) {
+        if (!(e.estado >= 400 && e.estado < 500)) await stripe(env, "DELETE", `/v1/invoices/${f.id}`).catch(() => {});
+        throw e;
+      }
+    }
     const manana = sumarDias(hoyMexico(), 1);
     if (f.due_date && f.due_date < horaLimite(manana)) {
       // Se reanudó tarde: el plazo guardado ya pasó.
@@ -280,7 +286,7 @@ async function mandarFactura(env, c, origen, fondo) {
       await anularFactura(env, f.id);
       return;
     }
-    await stripe(env, "POST", `/v1/invoices/${f.id}/send`, {}, { idempotencia: `${SITIO}-enviar-${f.id}-${hoyMexico()}` });
+    await stripe(env, "POST", `/v1/invoices/${f.id}/send`, {}, { idempotencia: `${SITIO}-enviar-${f.id}-${hoyMexico()}-${c.factura_fallo || ""}` });
   }
   // Con los días que faltaban al mandarla se sabe qué recordatorios ya no hacen falta.
   await env.DB.prepare(
@@ -301,12 +307,14 @@ async function crearFactura(env, c, origen) {
     // En qué idioma le escribe Stripe. Si no se puede guardar, la factura sale igual.
     await stripe(env, "POST", `/v1/customers/${c.cliente}`, { preferred_locales: [idiomaDeStripe(c.idioma)] }).catch((e) => console.error(e.message));
     f = await stripe(env, "POST", "/v1/invoices", parametrosFactura(env, c, origen, vence), {
-      idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || c.factura_fallo || "primera"}-${(await huella(descripcionDe(c))).slice(0, 12)}`,
+      idempotencia: `${SITIO}-saldo-${c.id}-${vence}-${c.factura || "primera"}-${c.factura_fallo || ""}-${c.movido || ""}-${(await huella(descripcionDe(c))).slice(0, 12)}`,
     });
     await env.DB.prepare(`UPDATE cotizaciones SET factura_vence = ? WHERE ${MISMO}`).bind(vence, ...mismo(c)).run();
   }
-  await env.DB.prepare(`UPDATE cotizaciones SET factura = ? WHERE ${MISMO}`).bind(f.id, ...mismo(c)).run();
-  return f;
+  const suya = await env.DB.prepare(`UPDATE cotizaciones SET factura = ?1 WHERE id = ?2 AND movido IS ?3 AND (factura IS ?4 OR factura = ?1) RETURNING id`).bind(f.id, c.id, c.movido, c.factura).first();
+  if (suya) return f;
+  await anularFactura(env, f.id);
+  return null;
 }
 
 /** La factura del saldo, todavía sin concepto. La comprobación del panel hace una igual y la borra. */
