@@ -79,7 +79,7 @@ grupo("las preguntas", () => {
   es("la lista del servidor no trae preguntas que ya no existen", SE_QUEDAN.filter((id) => !p(id)), []);
   es("lo que se queda no depende de lo que se borra", P.filter((x) => !x.borra && [x.si, ...(x.campos || []).map((c) => c.si)].some((f) => f && P.some((y) => y.borra && new RegExp(`\\br\\.${y.id}\\b|"${y.id}"`).test(String(f))))).map((x) => x.id), []);
   es("lo que se promete es lo que hace el servidor", [DIAS_PERSONAL, DIAS_PROMETIDOS, DIAS_ENVIADO + 30 <= DIAS_PROMETIDOS, DIAS_A_MEDIAS <= DIAS_PROMETIDOS], [60, 60, true, true]);
-  es("al tocar el candado dice quién la lee, cuándo se borra y que a Emi no le sale, en cuatro renglones", [/La lee Claude/, /se borra de aquí/, /60 días/, /No se publica ni le sale a Emi/].every((x) => x.test(CONFIANZA)) && CONFIANZA.length < 200);
+  es("al tocar el candado dice quién la lee, dónde se guarda, cuándo se borra y que a Emi no le sale en su panel", [/La lee Claude/, /se borra de ahí a más tardar 60 días/, /no se publica/, /Se guarda en la cuenta de Emi, no le sale en su panel/].every((x) => x.test(CONFIANZA)) && CONFIANZA.length < 210);
   // Emi es dueño de la base y podría abrirla: no se dice que nadie más puede leerlo, solo lo que sí cumple la página.
   es("no promete que nadie más puede leerlo", /\bsolo\b|nadie|únicamente/i.test(CONFIANZA), false);
   es("lo ya borrado no se vuelve a preguntar, y lo que nunca contestó, sí", [P.filter((x) => aplica(x, { _borradas: ["apodo", "metas"] }) && x.borra).length, falta("apodo", {}), falta("apodo", { _borradas: ["apodo"] }), falta("llegaste", { _borradas: ["apodo"] })], [10, "Sin contestar", "", "Sin contestar"]);

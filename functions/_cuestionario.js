@@ -1,8 +1,9 @@
 /*
  * Vicente Diablo · lo que se queda y lo que se borra de sus respuestas.
  *
- * En la pantalla se le promete que lo personal lo lee Claude, que no se publica ni le sale a Emi en el panel o al abrir el enlace, y
- * que se borra de aquí a más tardar 60 días después de mandarlo. Cómo se lee, se usa y se borra está en ia/CUESTIONARIO.md.
+ * En la pantalla se le promete que lo personal lo lee Claude, que no se publica, que se guarda en la cuenta de Emi sin
+ * salirle en el panel ni al abrir el enlace, y que se borra de ahí a más tardar 60 días después de mandarlo. Cómo se lee, se usa y se
+ * borra está en ia/CUESTIONARIO.md.
  * Lo personal solo se vuelve a abrir en el teléfono donde se escribió, y deja de abrirse al enviarlo.
  * Cada respuesta se borra a los 25 días de enviada, o de su último cambio si fue después, porque Cloudflare guarda hasta 30 más del
  * historial de la base, y quedan 5 de margen por si un día nadie entra a la página. Si nunca lo envía, 60 días después de su último

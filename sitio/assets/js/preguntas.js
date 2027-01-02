@@ -884,7 +884,7 @@
   window.VD_DIAS_DE = diasDe;
   /* Lo que se le promete en cada personal, al tocar el candado. Lo cumplen functions/_cuestionario.js (qué se borra y cuándo) y functions/api/panel/datos.js (lo personal no llega al panel). */
   const DIAS_PERSONAL = 60;
-  const CONFIANZA = `Esta es personal. La lee Claude, la inteligencia artificial que arma tu página. No se publica ni le sale a Emi en su panel, y se borra de aquí a más tardar ${DIAS_PERSONAL} días después de que la mandes.`;
+  const CONFIANZA = `Esta es personal. La lee Claude, la inteligencia artificial que arma tu página. Se guarda en la cuenta de Emi, no le sale en su panel, no se publica y se borra de ahí a más tardar ${DIAS_PERSONAL} días después de mandarla.`;
   /* Qué pasa con una respuesta, dicho junto a la pregunta. */
   const marcaDe = (p, r = {}) => ((typeof p.publica === "function" ? p.publica(r) : p.publica) ? "Sale en tu página" : p.borra ? "Personal" : "");
 
